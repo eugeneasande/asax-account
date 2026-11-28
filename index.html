@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ASAX ACCOUNT</title>
+<meta name="theme-color" content="#0c0d10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ASAX ACCOUNT">
+<link rel="icon" type="image/jpeg" href="/asax-account.jpeg">
+<link rel="shortcut icon" type="image/jpeg" href="/asax-account.jpeg">
+<link rel="apple-touch-icon" href="/asax-account.jpeg">
+<link rel="manifest" href="/manifest.json">
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#0c0d10;--surface:#14161b;--surface-2:#191b21;--rim:rgba(255,255,255,.09);--rim-hi:rgba(255,255,255,.16);
+  --text:#eceef2;--text-2:#a3a8b5;--text-3:#6c7280;--lumen:#f4f6fb;--danger:#ff8a8a;--ok:#9be6b4;
+  --grad:radial-gradient(120% 90% at 50% 120%,rgba(255,255,255,.075),transparent 62%),linear-gradient(180deg,#171920,#121318);
+  --ease:cubic-bezier(.15,.83,.66,1);--spring:cubic-bezier(.34,1.4,.5,1);
+  --shadow:0 1px 0 rgba(255,255,255,.05) inset,0 24px 60px -24px rgba(0,0,0,.8);
+  --sans:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',sans-serif;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{color-scheme:dark}
+body{background:var(--void);color:var(--text);font:400 15px/1.55 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden;letter-spacing:-.005em}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(60% 40% at 50% -10%,rgba(255,255,255,.07),transparent 70%),linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px) 0 0/56px 56px;mask-image:linear-gradient(#000,transparent 85%);pointer-events:none;z-index:0}
+button,input{font:inherit;color:inherit}
+.mono{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3)}
+
+/* dynamic island v2 — matte void, hairline rim, lumen accent */
+#island{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;z-index:100;display:none;background:#000;color:var(--text);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;will-change:transform,width,height;--c:var(--lumen);--cr:244,246,251;
+  box-shadow:0 0 0 1px var(--rim),0 1px 0 rgba(255,255,255,.07) inset,0 22px 50px -10px rgba(0,0,0,.85),0 0 30px -10px rgba(var(--cr),.35);isolation:isolate}
+#island.show{display:block}
+#island.ok{--c:var(--ok);--cr:155,230,180}#island.err{--c:var(--danger);--cr:255,138,138}
+#island::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:3;background:conic-gradient(from var(--a,0deg),transparent 0 68%,rgba(var(--cr),.9) 86%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:isrim 3.4s linear infinite}
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes isrim{to{--a:360deg}}
+#island .fx{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden;border-radius:inherit}
+#island .fx::before{content:"";position:absolute;inset:-40% -20%;background:radial-gradient(55% 90% at 12% 50%,rgba(var(--cr),.34),transparent 72%);filter:blur(12px);animation:isaur 5s ease-in-out infinite alternate}
+#island .fx::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.09) 50%,transparent 60%) -150% 0/60% 100% no-repeat;animation:issheen 3.6s 1s ease-in-out infinite}
+@keyframes isaur{to{transform:translate3d(30%,8%,0)}}@keyframes issheen{to{background-position:260% 0}}
+#island .row{position:absolute;left:0;top:0;z-index:2;display:flex;align-items:center;gap:11px;padding:9px 22px 9px 9px;height:100%;box-sizing:border-box}
+#island .ico{flex:none;position:relative;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#06100a;background:linear-gradient(150deg,var(--c),color-mix(in srgb,var(--c) 50%,#000));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 20px -2px rgba(var(--cr),.75)}
+#island.load .ico{background:rgba(255,255,255,.07);color:var(--lumen);box-shadow:inset 0 0 0 1px var(--rim)}
+#island .ico::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:1px solid var(--c);opacity:0}
+#island.go .ico::after{animation:isring 1.3s .15s ease-out}
+@keyframes isring{0%{transform:scale(.8);opacity:.8}100%{transform:scale(1.9);opacity:0}}
+#island .ico svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;overflow:visible;display:none}
+#island.ok .s-ok,#island.err .s-err,#island.load .s-load,#island.info .s-info{display:block}
+#island .d{stroke-dasharray:28;stroke-dashoffset:28}
+#island.go .d{animation:isdraw .5s .12s cubic-bezier(.65,0,.2,1) forwards}
+@keyframes isdraw{to{stroke-dashoffset:0}}
+#island.go.err .s-err{animation:isshake .55s .12s ease-in-out}
+@keyframes isshake{20%{transform:translateX(-2.5px)}40%{transform:translateX(2.5px)}60%{transform:translateX(-1.5px)}80%{transform:translateX(1.5px)}}
+#island .s-load{animation:spin .9s linear infinite}
+#island .ico.pop{animation:ispop .6s cubic-bezier(.34,1.9,.5,1)}
+@keyframes ispop{0%{transform:scale(.1) rotate(-60deg)}100%{transform:scale(1) rotate(0)}}
+#island .txt{display:flex;flex-direction:column;line-height:1.35;min-width:0;flex:1 1 auto;gap:1px;opacity:0;filter:blur(6px);transition:opacity .35s var(--ease) .1s,filter .35s var(--ease) .1s}
+#island.open .txt{opacity:1;filter:none}
+#island b{white-space:normal;overflow-wrap:anywhere;font-weight:650;font-size:14px;letter-spacing:-.01em;color:#fff}#island span.sub{font-size:12.5px;color:var(--text-2);white-space:normal;overflow-wrap:anywhere}
+#island .k{font:500 8.5px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--c);opacity:.85;margin-bottom:2px}
+#island .k:empty{display:none}
+#island .k::before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--c);margin-right:5px;vertical-align:1px;box-shadow:0 0 8px var(--c);animation:isblink 1.2s ease-in-out infinite}
+@keyframes isblink{50%{opacity:.25}}
+#island .bars{flex:none;margin-left:auto;display:flex;align-items:center;gap:2px;height:14px;opacity:0;transition:opacity .3s .2s}
+#island.open .bars{opacity:1}
+#island .bars i{display:block;width:2.5px;height:4px;border-radius:2px;background:var(--c);animation:isw 1s ease-in-out infinite}
+#island .bars i:nth-child(2){animation-delay:.15s}#island .bars i:nth-child(3){animation-delay:.3s}
+@keyframes isw{50%{height:13px}}
+#island .pg{position:absolute;left:14px;right:14px;bottom:0;height:2px;border-radius:2px;background:var(--c);transform-origin:left;transform:scaleX(0);opacity:0;z-index:4;box-shadow:0 0 8px var(--c)}
+#island.open:not(.load) .pg{opacity:.8;animation:ispg var(--dur,3200ms) linear forwards}
+#island.hold .pg{animation-play-state:paused}
+#island.load .pg{opacity:.7;width:40%;left:14px;right:auto;transform:none;animation:isind 1.1s ease-in-out infinite}
+@keyframes ispg{from{transform:scaleX(1)}to{transform:scaleX(0)}}@keyframes isind{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){#island *,#island::before{animation-duration:.01s!important}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* top bar */
+header{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:50;width:min(920px,calc(100% - 24px));height:54px;border-radius:999px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 18px;background:rgba(20,22,27,.62);backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4);border:1px solid var(--rim);box-shadow:var(--shadow);transition:.5s var(--ease)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.01em;cursor:pointer;white-space:nowrap}
+.logo{width:26px;height:26px;border-radius:8px;background:var(--grad);border:1px solid var(--rim-hi);display:grid;place-items:center;position:relative;overflow:hidden}
+.logo img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.brand small{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--text-3);font-weight:400}
+nav{display:flex;gap:2px}
+nav button{background:none;border:0;padding:8px 14px;border-radius:999px;color:var(--text-2);cursor:pointer;font-size:13.5px;font-weight:500;transition:.2s var(--ease)}
+nav button:hover{color:var(--text);background:rgba(255,255,255,.05)}nav button.on{color:#fff;background:rgba(255,255,255,.1);box-shadow:0 0 0 1px var(--rim) inset}
+nav button .finbadge{display:inline-block;margin-left:3px;padding:1px 5px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);font:600 7px/1.3 var(--mono);letter-spacing:.06em;color:var(--text-2);position:relative;top:-7px;vertical-align:baseline}nav button.on .finbadge{color:#fff;border-color:rgba(255,255,255,.35)}
+.avatar{width:38px;height:38px;border-radius:50%;border:1px solid var(--rim-hi);background:linear-gradient(145deg,#2b2e37,#15171c);display:grid;place-items:center;font-weight:600;font-size:13px;cursor:pointer;flex:none}
+.avatar.lg{width:84px;height:84px;font-size:28px;box-shadow:0 0 0 6px rgba(255,255,255,.03),0 20px 40px -10px rgba(0,0,0,.7)}
+header .right{display:flex;align-items:center;gap:8px}
+.hide{display:none!important}
+
+main{position:relative;z-index:1;width:min(920px,calc(100% - 32px));margin:0 auto;padding:140px 0 80px}
+.view{animation:rise .28s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.fresh{animation:rise .35s var(--ease) both}
+
+/* surfaces */
+.card{position:relative;background:var(--grad);border:1px solid var(--rim);border-radius:22px;padding:26px;box-shadow:var(--shadow);overflow:hidden;transition:border-color .3s var(--ease),transform .3s var(--ease)}
+.card::after{content:"";position:absolute;left:15%;width:70%;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);opacity:.2;transition:opacity .3s var(--ease)}
+.card:hover{border-color:var(--rim-hi)}.card:hover::after{opacity:1}
+.card.click{cursor:pointer}.card.click:hover{transform:translateY(-3px)}
+h1{font-size:clamp(30px,5vw,44px);font-weight:650;letter-spacing:-.035em;line-height:1.08}
+h2{font-size:22px;font-weight:600;letter-spacing:-.025em}h3{font-size:16px;font-weight:600;letter-spacing:-.015em}
+p.sub{color:var(--text-2);margin-top:8px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:760px){.g2,.g3{grid-template-columns:1fr}nav button{padding:8px 10px;font-size:12.5px}.brand small{display:none}header{padding-left:12px}.hero{flex-direction:column;align-items:flex-start!important}}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--rim);background:rgba(255,255,255,.03);font-family:var(--mono);font-size:10.5px;color:var(--text-2);letter-spacing:.06em}
+.chip.ok{color:var(--ok)}
+
+/* forms */
+.auth{max-width:440px;margin:0 auto}
+.auth .card{padding:34px}
+label{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);margin:18px 0 8px}
+input{width:100%;background:rgba(0,0,0,.28);border:1px solid var(--rim);border-radius:13px;padding:13px 15px;outline:0;transition:.5s var(--ease);font-size:15px}
+input::placeholder{color:#555b68}input:hover{border-color:var(--rim-hi)}
+input:focus{border-color:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(255,255,255,.35),0 0 18px rgba(255,255,255,.12);background:rgba(0,0,0,.4)}
+input[readonly]{color:var(--text-3)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{position:relative;border:1px solid var(--rim-hi);background:var(--grad);color:var(--text);padding:12px 20px;border-radius:13px;cursor:pointer;font-weight:550;font-size:14.5px;transition:.2s var(--ease);overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn::after{content:"";position:absolute;left:15%;width:70%;bottom:0;height:1px;background:linear-gradient(90deg,transparent,#fff,transparent);opacity:.25;transition:.2s var(--ease)}
+.btn:hover{border-color:rgba(255,255,255,.3);transform:translateY(-1px)}.btn:hover::after{opacity:1}.btn:active{transform:scale(.98)}
+.btn.primary{background:linear-gradient(180deg,#fafbfd,#cfd3dc);color:#0c0d10;border-color:transparent;box-shadow:0 10px 30px -10px rgba(255,255,255,.35)}
+.btn.primary::after{display:none}.btn.block{width:100%;margin-top:24px;padding:14px}
+.btn.ghost{background:transparent}.btn.danger{color:var(--danger)}.btn[disabled]{opacity:.5;pointer-events:none}
+.btn .sp{width:14px;height:14px;border-radius:50%;border:2px solid rgba(0,0,0,.25);border-top-color:#000;animation:spin .7s linear infinite}
+.link{background:none;border:0;color:var(--text-2);cursor:pointer;font-size:13.5px;padding:0;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.2)}.link:hover{color:#fff}
+.foot{display:flex;justify-content:space-between;margin-top:20px}
+.otp{display:flex;gap:9px;justify-content:center;margin:22px 0 4px}.otp input{width:48px;height:58px;padding:0;text-align:center;font:500 24px var(--mono);border-radius:14px}
+.meter{display:flex;gap:4px;margin-top:8px}.meter i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.08);transition:.5s var(--ease)}
+.meter i.on{background:#fff;box-shadow:0 0 8px rgba(255,255,255,.5)}
+.center{text-align:center}.mt{margin-top:22px}
+
+/* consent */
+.consent .pair{display:flex;align-items:center;justify-content:center;gap:16px;margin:8px 0 22px}
+.consent .line{width:64px;height:1px;background:linear-gradient(90deg,transparent,#fff,transparent);position:relative}
+.consent .line::after{content:"";position:absolute;top:-2px;left:0;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff;animation:travel 2.4s var(--ease) infinite}
+@keyframes travel{from{left:0;opacity:0}20%{opacity:1}to{left:calc(100% - 5px);opacity:0}}
+.tile{width:56px;height:56px;border-radius:17px;background:var(--grad);border:1px solid var(--rim-hi);display:grid;place-items:center;font-weight:700}
+.who{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--rim);border-radius:16px;background:rgba(0,0,0,.25);margin:16px 0 4px;text-align:left}
+.who .avatar{width:40px;height:40px}.who div b{display:block;font-weight:600}.who div span{color:var(--text-3);font-size:13px}
+.banner{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:18px}
+
+/* lists */
+.kv{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--rim)}.kv:last-child{border:0}.kv span:first-child{color:var(--text-2)}
+.item{display:flex;align-items:center;gap:14px;padding:15px 0;border-bottom:1px solid var(--rim)}.item:last-child{border:0;padding-bottom:0}.item:first-child{padding-top:0}
+.item .ic{flex:none;width:42px;height:42px;border-radius:13px;border:1px solid var(--rim);background:rgba(255,255,255,.03);display:grid;place-items:center}
+.item .meta{flex:1;min-width:0}.item .meta b{font-weight:550;display:block}.item .meta span{font-size:13px;color:var(--text-3)}
+svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sechead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 22px}
+.stat{font-size:34px;font-weight:650;letter-spacing:-.04em;margin:10px 0 2px}
+.tl{position:relative;padding-left:26px}.tl::before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:1px;background:linear-gradient(var(--rim-hi),transparent)}
+.tl .e{position:relative;padding:0 0 22px}.tl .e::before{content:"";position:absolute;left:-26px;top:7px;width:11px;height:11px;border-radius:50%;background:var(--void);border:1.5px solid var(--text-2)}
+.tl .e.hot::before{background:#fff;border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.7)}
+.empty{color:var(--text-3);text-align:center;padding:24px 0}
+.skel{height:14px;border-radius:7px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.1),rgba(255,255,255,.04));background-size:200% 100%;animation:sh 1.4s infinite}@keyframes sh{to{background-position:-200% 0}}
+.bell{position:relative;width:38px;height:38px;border-radius:50%;border:1px solid var(--rim);background:rgba(255,255,255,.04);display:grid;place-items:center;cursor:pointer;color:var(--text)}
+.badge{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:#fff;color:#0c0d10;font:700 10.5px/18px var(--sans);text-align:center;padding:0 5px;box-shadow:0 0 12px rgba(255,255,255,.6);font-style:normal}
+.so{padding:8px 14px;font-size:13px;border-radius:999px}
+.modal{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.62);backdrop-filter:blur(8px);display:grid;place-items:center;padding:16px;animation:rise .4s var(--ease)}
+.modal .card{max-width:440px;width:100%}
+.code{background:#08090c;border:1px solid var(--rim);border-radius:14px;padding:14px 16px;font:12.5px/1.6 var(--mono);color:#cfd3dc;overflow:auto;white-space:pre;max-height:340px;position:relative}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 10px}.tabs button{background:none;border:1px solid var(--rim);color:var(--text-2);padding:7px 13px;border-radius:999px;cursor:pointer;font-size:13px}.tabs button.on{background:rgba(255,255,255,.1);color:#fff}
+.step{display:flex;gap:14px;margin:14px 0}.step i{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--rim-hi);display:grid;place-items:center;font:600 12px var(--mono);font-style:normal}
+.sw{display:inline-flex;align-items:center;gap:12px;padding:11px 18px 11px 12px;border-radius:14px;background:#14161b;border:1px solid rgba(255,255,255,.18);color:#fff;font:600 14.5px var(--sans);cursor:pointer;box-shadow:0 8px 24px -10px #000}
+.sw svg{width:26px;height:26px}
+.nitem{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--rim)}.nitem:last-child{border:0}.dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:7px;background:#fff;box-shadow:0 0 10px #fff}.dot.r{background:transparent;box-shadow:none;border:1px solid var(--rim-hi)}
+.warn{color:#ffd98a}.mini{padding:7px 12px;font-size:13px}
+.spinr{width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.12);border-top-color:#fff;animation:spin 1s linear infinite;margin:18px auto}
+.tg{flex:none;width:46px;height:28px;border-radius:999px;border:1px solid var(--rim-hi);background:rgba(255,255,255,.06);position:relative;cursor:pointer;transition:.3s var(--ease);padding:0}
+.tg i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#9aa0ae;transition:.35s var(--spring)}
+.tg.on{background:rgba(155,230,180,.18);border-color:rgba(155,230,180,.5)}.tg.on i{left:21px;background:var(--ok);box-shadow:0 0 12px rgba(155,230,180,.6)}
+nav{min-width:0;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav button{white-space:nowrap;flex:none}
+.amt{font:500 14.5px var(--mono);text-align:right;white-space:nowrap}.amt small{display:block;font:400 10.5px var(--mono);letter-spacing:.06em;margin-top:2px}
+.wal{background:radial-gradient(90% 120% at 100% 0,rgba(155,230,180,.09),transparent 60%),var(--grad)}
+.so{white-space:nowrap;flex:none;line-height:1.2}header .right{flex:none}.item .meta span{overflow-wrap:anywhere}
+@media(max-width:600px){
+ header{top:calc(58px + env(safe-area-inset-top,0px));height:auto;width:calc(100% - 16px);border-radius:22px;flex-wrap:wrap;padding:8px 10px;row-gap:6px;column-gap:8px}
+ .brand{order:1;font-size:14px;gap:8px}.logo{width:22px;height:22px}
+ header .right{order:2;margin-left:auto;gap:6px}
+ nav{order:3;flex:0 0 100%;width:100%}nav button{padding:7px 12px;font-size:12.5px}
+ .so{padding:6px 12px;font-size:12px}.avatar{width:32px;height:32px;font-size:12px}.bell{width:32px;height:32px}.bell svg{width:17px;height:17px}.badge{min-width:16px;height:16px;font-size:9.5px;line-height:16px}
+ main{width:calc(100% - 20px);padding:178px 0 70px}
+ h1{font-size:26px}h2{font-size:19px}.card{padding:18px;border-radius:18px}.auth .card{padding:24px 20px}
+ .hero{padding:22px!important;gap:16px!important}.avatar.lg{width:64px;height:64px;font-size:22px}
+ .stat{font-size:28px}.wal .stat{font-size:32px!important}.wal{padding:20px!important}
+ .sechead{margin-bottom:16px}.kv{flex-wrap:wrap;gap:4px 12px}.item{gap:11px}.item .ic{width:36px;height:36px;border-radius:11px}
+ .tabs button{padding:6px 11px;font-size:12.5px}.code{font-size:11px;padding:12px}.modal{padding:10px}.tile{width:50px;height:50px;border-radius:15px}
+ .amt{font-size:13px}
+}
+@media(max-width:400px){
+ .row{grid-template-columns:1fr}.otp{gap:6px}.otp input{width:40px;height:50px;font-size:20px}
+ main{padding-top:172px}.brand small{display:none}.btn{padding:11px 16px;font-size:14px}
+ .item .meta b{font-size:14px}.chip{font-size:9.5px;padding:3px 8px}.g3,.g2{gap:10px}
+}
+header{width:min(1080px,calc(100% - 24px))}
+nav button:first-child{margin-left:auto}nav button:last-child{margin-right:auto}
+@media(max-width:1119px){
+ header{top:calc(58px + env(safe-area-inset-top,0px));height:auto;width:calc(100% - 24px);border-radius:22px;flex-wrap:wrap;padding:8px 12px;row-gap:6px;column-gap:8px}
+ .brand{order:1}header .right{order:2;margin-left:auto;gap:6px}
+ nav{order:3;flex:0 0 100%;width:100%}main{padding-top:176px}
+}
+@media(max-width:600px){main{padding-top:178px}}
+@media(max-width:400px){main{padding-top:172px}}
+.ic,.tile{overflow:hidden}.ic>img,.tile>img{width:100%;height:100%;object-fit:cover}
+/* nav overflow fix (desktop): stack nav on its own row when it doesn't fit */
+@media(min-width:1120px){
+ header.stack{top:calc(58px + env(safe-area-inset-top,0px));height:auto;width:min(1080px,calc(100% - 24px));border-radius:22px;flex-wrap:wrap;padding:8px 12px;row-gap:6px;column-gap:8px}
+ header.stack .brand{order:1}header.stack .right{order:2;margin-left:auto;gap:6px}
+ header.stack nav{order:3;flex:0 0 100%;width:100%}
+ body.stack main{padding-top:176px}
+}
+nav{scroll-behavior:smooth;overscroll-behavior-x:contain}
+
+/* ── top command strip ── */
+#topbar{position:fixed;z-index:49;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(1080px,calc(100% - 24px));height:38px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 6px;pointer-events:none}
+#topbar>*{pointer-events:auto}
+.tb-l{display:flex;align-items:baseline;gap:12px;min-width:0;white-space:nowrap}
+.tb-hi{font-size:13px;font-weight:550;color:var(--text);overflow:hidden;text-overflow:ellipsis}
+.tb-clock{font-size:11px;letter-spacing:.06em;text-transform:none;font-variant-numeric:tabular-nums}
+.tb-r{display:flex;gap:6px;align-items:center;flex:none}
+.tb-pill{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px;border-radius:999px;border:1px solid var(--rim);background:rgba(20,22,27,.62);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:var(--text-2);font-size:12px;cursor:pointer;white-space:nowrap;transition:.2s var(--ease)}
+button.tb-pill:hover{color:#fff;border-color:var(--rim-hi)}
+#tbNet{cursor:default}#tbNet i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px rgba(155,230,180,.7)}#tbNet.off i{background:#ffd98a;box-shadow:0 0 8px rgba(255,217,138,.6)}
+.tb-pill svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tb-pill kbd{font:500 10px var(--mono);padding:2px 6px;border-radius:6px;border:1px solid var(--rim);color:var(--text-3)}
+@media(max-width:1119px){#topbar{top:calc(10px + env(safe-area-inset-top,0px))}}
+@media(max-width:760px){.tb-hi,.tb-date,.tb-pill kbd,#tbNet span,#tbK span{display:none}.tb-pill{padding:0 9px}}
+/* command palette */
+#pal{position:fixed;inset:0;z-index:120;display:flex;justify-content:center;align-items:flex-start;padding-top:14vh}
+.pal-bg{position:absolute;inset:0;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.pal-box{position:relative;width:min(560px,calc(100% - 24px));background:var(--grad);border:1px solid var(--rim-hi);border-radius:18px;box-shadow:0 30px 80px -20px rgba(0,0,0,.9);overflow:hidden;animation:rise .2s var(--ease) both}
+#pal input#palQ{display:block;width:100%;background:transparent;border:0;border-bottom:1px solid var(--rim);border-radius:0;padding:16px 18px;font-size:15px;outline:none;box-shadow:none;color:var(--text)}
+#palL{max-height:min(52vh,380px);overflow:auto;padding:8px}
+.pal-g{font:500 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);padding:10px 10px 4px}
+.pal-i{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-radius:11px;cursor:pointer;font-size:14px;color:var(--text-2)}
+.pal-i small{font:400 11px var(--mono);color:var(--text-3);white-space:nowrap}
+.pal-i.on{background:rgba(255,255,255,.08);color:#fff}
+.pal-e{padding:22px;text-align:center;color:var(--text-3);font-size:14px}
+.pal-ft{display:flex;gap:16px;padding:10px 16px;border-top:1px solid var(--rim);font:400 11px var(--mono);color:var(--text-3)}
+@media(max-width:760px){.pal-ft{display:none}}
+
+/* ── passkey studio ── */
+.pkart{width:var(--s,42px);height:var(--s,42px);stroke:currentColor;stroke-width:var(--w,4.5);fill:none;stroke-linecap:round;overflow:visible;flex:none}
+.pkart path{stroke-dasharray:1;stroke-dashoffset:0}
+@keyframes pkdraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pkflow{to{stroke-dashoffset:-1}}
+@keyframes pkrim{to{--a:360deg}}
+.pkit.fresh{animation:pkpop .7s var(--spring) both}.pkit.fresh .pkart path{animation:pkdraw 1.1s cubic-bezier(.65,0,.2,1) both;animation-delay:calc(var(--i)*35ms)}
+@keyframes pkpop{0%{opacity:0;transform:translateY(14px) scale(.96);background:rgba(255,255,255,.12)}60%{background:rgba(255,255,255,.06)}100%{opacity:1;transform:none;background:transparent}}
+.pkit .ic.kart{width:48px;height:48px;border-radius:15px;color:var(--text-2);transition:.3s var(--ease)}
+.pkit:hover .ic.kart{color:#fff;border-color:var(--rim-hi);box-shadow:0 0 22px -6px rgba(255,255,255,.4)}
+.pkit:hover .pkart path{stroke-dasharray:.34 .66;animation:pkflow 1.4s linear infinite}
+.pkit.pk-out{animation:pkout2 .5s cubic-bezier(.55,0,.8,.3) forwards;pointer-events:none}
+@keyframes pkout2{to{opacity:0;filter:blur(10px);transform:scale(.94) translateX(24px)}}
+.pkv-hero{display:flex;gap:16px;align-items:center;margin:16px 0 18px}
+.pkmini{position:relative;flex:none;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:var(--grad);border:1px solid var(--rim-hi);overflow:hidden;color:#cfd3dc;box-shadow:0 0 30px -8px rgba(255,255,255,.35)}
+.pkmini::after{content:"";position:absolute;left:0;right:0;height:40%;background:linear-gradient(transparent,rgba(255,255,255,.28),transparent);animation:pkscan 2.6s ease-in-out infinite}
+@keyframes pkscan{0%{transform:translateY(-130%)}100%{transform:translateY(330%)}}
+.pkcap{display:flex;align-items:center;gap:5px;margin-top:11px}.pkcap i{width:22px;height:5px;border-radius:3px;background:rgba(255,255,255,.08);transition:.6s var(--ease);transition-delay:calc(var(--i)*70ms)}
+.pkcap i.on{background:#fff;box-shadow:0 0 10px rgba(255,255,255,.6)}.pkcap small{margin-left:6px;font:500 10.5px var(--mono);color:var(--text-3)}
+.pk-hint{margin:0 0 14px;padding:10px 13px;border-radius:13px;border:1px dashed rgba(255,217,138,.4);color:#ffd98a;font-size:13px;animation:rise .5s var(--ease) both}
+.pk-empty{text-align:center;padding:10px 0 4px;color:var(--text-3);font-size:13.5px}.pk-empty .pkart{color:var(--text-3);margin-bottom:8px;animation:pkfloat 3.4s ease-in-out infinite}.pk-empty .pkart path{stroke-dasharray:.06 .05;animation:pkflow 8s linear infinite}
+@keyframes pkfloat{50%{transform:translateY(-6px)}}
+.pk-btn{overflow:hidden;--a:0deg}.pk-btn::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:conic-gradient(from var(--a),transparent 0 62%,rgba(255,255,255,.95) 85%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:pkrim 3.2s linear infinite;opacity:.65;transition:opacity .3s}
+.pk-btn:hover::before{opacity:1;animation-duration:1.6s}.pk-btn:hover .pkart path{stroke-dasharray:.4 .6;animation:pkflow 1.1s linear infinite}.pk-btn .pkart{color:#fff}
+.pk-add{position:relative;overflow:hidden}.pk-add::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.7) 50%,transparent 60%) -150% 0/60% 100% no-repeat;animation:issheen 3.6s 1s ease-in-out infinite}
+.pkf-top{display:grid;place-items:center;margin-bottom:14px}.pkf-top .pkmini{width:84px;height:84px;color:#fff}
+.pkf-row{display:flex;gap:12px;align-items:center;margin:12px 0;color:var(--text-2);font-size:13.5px;opacity:0;animation:rise .5s var(--ease) forwards;animation-delay:calc(.15s + var(--n)*.1s)}
+.pkf-row .ic{flex:none;width:34px;height:34px;border-radius:11px;border:1px solid var(--rim);display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.04)}.pkf-row b{color:var(--text);font-weight:550}
+.pkh-art{display:grid;place-items:center;margin-bottom:14px;color:var(--danger)}
+.pk-hold{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}.pk-hold::before{content:"";position:absolute;inset:0;background:rgba(255,138,138,.28);transform:scaleX(0);transform-origin:left;transition:transform .2s}
+.pk-hold.on::before{transform:scaleX(1);transition:transform .9s linear}.pk-hold span{position:relative}
+#pkx{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:radial-gradient(70% 55% at 50% 40%,rgba(var(--cr),.11),transparent 70%),rgba(8,9,12,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);--c:var(--lumen);--cr:244,246,251;--p:0;perspective:900px;animation:pkin .55s cubic-bezier(.65,0,.2,1) both;overflow:hidden}
+#pkx.ok{--c:var(--ok);--cr:155,230,180}#pkx.err{--c:var(--danger);--cr:255,138,138}
+#pkx.out{animation:pkbye .6s cubic-bezier(.65,0,.2,1) forwards}
+@keyframes pkin{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(150% at 50% 50%)}}@keyframes pkbye{to{clip-path:circle(0% at 50% 50%);opacity:0}}
+#pkx canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pkx-st{position:relative;text-align:center;width:min(380px,calc(100% - 32px))}
+.pkx-orb{position:relative;width:208px;height:208px;margin:0 auto 28px;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s var(--ease)}
+.pkx-orb>i{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(var(--cr),.55);animation:pkpulse 2.7s ease-out infinite;animation-delay:calc(var(--n)*.9s)}
+@keyframes pkpulse{0%{transform:scale(.9);opacity:.6}100%{transform:scale(1.75);opacity:0}}
+#pkx.boom .pkx-orb>i{animation:pkboom 1.2s cubic-bezier(.1,.7,.3,1) both;animation-delay:calc(var(--n)*.13s);border-width:2px}
+@keyframes pkboom{0%{transform:scale(.9);opacity:1}100%{transform:scale(3.6);opacity:0}}
+.pkx-disc{position:absolute;inset:0;border-radius:50%;background:var(--grad);display:grid;place-items:center;overflow:hidden;box-shadow:0 0 0 1px var(--rim-hi),0 30px 80px -20px #000,0 0 80px -10px rgba(var(--cr),.4);transition:box-shadow .6s;--a:0deg;--mx:50%;--my:25%}
+.pkx-disc::before{content:"";position:absolute;inset:0;border-radius:50%;padding:2px;background:conic-gradient(from var(--a),transparent 0 55%,rgba(var(--cr),1) 85%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:pkrim 2.4s linear infinite;z-index:3}
+.pkx-disc::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at var(--mx) var(--my),rgba(255,255,255,.2),transparent 45%);pointer-events:none;z-index:2}
+#pkx.err .pkx-disc{animation:pkshake .6s ease-in-out}@keyframes pkshake{15%{transform:translateX(-12px)}35%{transform:translateX(10px)}55%{transform:translateX(-7px)}75%{transform:translateX(4px)}}
+.pkx-fp{--s:78%;position:absolute;color:#fff;transition:opacity .5s,transform .7s var(--spring)}.pkx-fp .fb path{stroke:rgba(255,255,255,.2);animation:pkdraw 1.3s cubic-bezier(.65,0,.2,1) both;animation-delay:calc(var(--i)*45ms)}
+.pkx-fp .fl path{stroke:var(--c);animation:pkdraw 1.3s cubic-bezier(.65,0,.2,1) both;animation-delay:calc(var(--i)*45ms);filter:drop-shadow(0 0 4px rgba(var(--cr),.9))}
+#pkx.ok .pkx-fp,#pkx.err .pkx-fp{opacity:0;transform:scale(.7) rotate(-20deg)}
+.pkx-g{position:absolute;width:84px;height:84px;stroke:var(--c);stroke-width:2.2;opacity:0;filter:drop-shadow(0 0 12px rgba(var(--cr),.8));transform:scale(.4);transition:opacity .3s .15s,transform .7s .15s var(--spring)}
+.pkx-g path{stroke-dasharray:30;stroke-dashoffset:30}#pkx.ok .pkx-ck,#pkx.err .pkx-xx{opacity:1;transform:none}#pkx.ok .pkx-ck path,#pkx.err .pkx-xx path{animation:pkdraw30 .7s .35s cubic-bezier(.65,0,.2,1) forwards}
+@keyframes pkdraw30{to{stroke-dashoffset:0}}
+.pkx-st h2{font-size:26px;letter-spacing:-.03em;min-height:32px}.pkx-st p{color:var(--text-2);margin-top:6px;min-height:24px;font-size:14.5px}
+#pkxH{display:block;margin-top:14px;font:400 11px var(--mono);letter-spacing:.08em;color:var(--text-3);min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pkx-steps{display:flex;margin:26px 0 24px;position:relative}.pkx-steps::before,.pkx-steps::after{content:"";position:absolute;left:12.5%;top:6px;height:1px}
+.pkx-steps::before{right:12.5%;background:var(--rim-hi)}.pkx-steps::after{width:calc(75%*var(--p));background:var(--c);box-shadow:0 0 10px var(--c);transition:width .8s var(--ease)}
+.pkx-steps .s{flex:1;position:relative;z-index:1;font:500 9.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);transition:color .4s}
+.pkx-steps .s i{display:block;width:13px;height:13px;margin:0 auto 9px;border-radius:50%;background:var(--void);border:1.5px solid var(--text-3);transition:.45s var(--spring)}
+.pkx-steps .s.on{color:var(--text)}.pkx-steps .s.on i{border-color:var(--c);box-shadow:0 0 0 4px rgba(var(--cr),.15),0 0 14px var(--c);animation:pkbeat 1.4s ease-in-out infinite}
+.pkx-steps .s.done{color:var(--text-2)}.pkx-steps .s.done i{background:var(--c);border-color:var(--c);box-shadow:0 0 12px rgba(var(--cr),.7);transform:scale(1.15)}
+@keyframes pkbeat{50%{box-shadow:0 0 0 8px rgba(var(--cr),0),0 0 14px var(--c)}}
+.pkx-b{display:flex;gap:10px;justify-content:center}
+@media(prefers-reduced-motion:reduce){#pkx *,#pkx,.pkit,.pkit *,.pk-btn::before,.pkmini::after,.pk-add::before{animation-duration:.01s!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<div id="island" role="status" aria-live="polite"><div class="fx"></div><div class="row"><div class="ico" id="isIco"><svg class="s-ok" viewBox="0 0 24 24"><path class="d" d="M5 12.5l4.5 4.5L19 7.5"/></svg><svg class="s-err" viewBox="0 0 24 24"><path class="d" d="M12 3.5L2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/></svg><svg class="s-load" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9" /></svg><svg class="s-info" viewBox="0 0 24 24"><circle class="d" cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.1"/></svg></div><div class="txt"><span class="k" id="isK"></span><b id="isT"></b><span class="sub" id="isS"></span></div><div class="bars"><i></i><i></i><i></i></div></div><div class="pg"></div></div>
+<header>
+  <div class="brand" onclick="go('home')"><div class="logo"><img src="/asax-account.jpeg" alt="ASAX ACCOUNT"></div>ASAX <small>ACCOUNT</small></div>
+  <nav id="nav" class="hide">
+    <button data-v="home">Home</button><button data-v="personal">Personal</button><button data-v="security">Security</button><button data-v="systems">Systems</button><button data-v="developers">Developers</button><button data-v="activity">Activity</button><button data-v="location">Location</button><button data-v="finance" id="navFin" class="hide">Finance<span class="finbadge">ASAX FINANCE</span></button><button data-v="settings">Settings</button>
+  </nav>
+  <div class="right"><button class="bell hide" id="bell" title="Notifications" onclick="go('notifications')"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg><i class="badge hide" id="badge">0</i></button>
+    <button class="btn ghost so hide" id="so" onclick="signOut()">Sign out</button><div class="avatar hide" id="hdrAv" onclick="go('personal')"></div><button class="btn ghost so" id="devLink" onclick="go('developers')">Developers</button><span class="chip" id="hdrChip">ONE ACCOUNT · EVERY ASAX SYSTEM</span></div>
+</header>
+<main id="app"></main>
+<footer style="position:relative;z-index:1;text-align:center;padding:0 0 32px;margin-top:-40px;font-size:12.5px;color:var(--text-3)">powered by <b style="color:var(--text-2);font-weight:600">ASAX CLOUD</b></footer>
+<script>
+const API='https://script.google.com/macros/s/AKfycbxKfWwKwG6k2__9QtPFuXkehQp76dZqiuqJJRo402K6KnWjmAqmZfxErJOK8yHUW2G_aA/exec';
+const HOME='https://accounts.asax.co.ke';
+const TK='asax_account_token',DK='asax_did';
+const qs=new URLSearchParams(location.search);
+const SERVICE=qs.get('service'),RETURN=qs.get('return'),PROMPT=qs.get('prompt'),LOGOUT=qs.get('logout');
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
+let DID=lsGet(DK);if(!DID||!/^[A-Za-z0-9]{16,40}$/.test(DID)){DID=Array.from(crypto.getRandomValues(new Uint8Array(20))).map(b=>(b%36).toString(36)).join('');lsSet(DK,DID)}
+let TOKEN=lsGet(TK),ME=null,SVC=null,pending={},GEO=null,chT=null,seenCh={};
+try{GEO=JSON.parse(lsGet('asax_geo')||'null')}catch(e){}
+const $=(s,r=document)=>r.querySelector(s),app=$('#app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function device(){const u=navigator.userAgent;let b=/Edg\//.test(u)?'Edge':/OPR\//.test(u)?'Opera':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':/Firefox\//.test(u)?'Firefox':'Browser';
+  let o=/iPhone|iPad/.test(u)?'iOS':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac OS/.test(u)?'macOS':/Linux/.test(u)?'Linux':'Device';return b+' on '+o}
+const ago=t=>{if(!t)return 'Never';const s=(Date.now()-t)/1000;if(s<60)return 'Just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400)return Math.floor(s/3600)+' h ago';if(s<604800)return Math.floor(s/86400)+' d ago';return new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
+const full=t=>new Date(t).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const ini=n=>(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+const host=u=>{try{return new URL(u).host}catch(e){return u}};
+
+/* ── location: IP first, then GPS + reverse geocoding for street-level accuracy ── */
+const ipP=fetch('https://ipwho.is/').then(r=>r.json()).then(g=>{if(!g||!g.ip)return;const ipl=[g.city,g.region,g.country].filter(Boolean).join(', '),keep=GEO&&GEO.src==='gps'&&(Date.now()-GEO.t<6e5||(GEO.ip===g.ip&&Date.now()-GEO.t<864e5));
+  GEO=keep?Object.assign({},GEO,{ip:g.ip,cc:GEO.cc||g.country_code,ilat:g.latitude,ilon:g.longitude,ipPlace:ipl}):{ip:g.ip,cc:g.country_code,place:ipl,lat:g.latitude,lon:g.longitude,acc:25000,src:'ip',t:Date.now(),ilat:g.latitude,ilon:g.longitude,ipPlace:ipl};lsSet('asax_geo',JSON.stringify(GEO))}).catch(()=>{});
+const kmd=(a,b,c,d)=>{const q=Math.PI/180,x=Math.sin((c-a)*q/2),y=Math.sin((d-b)*q/2);return 12742*Math.asin(Math.sqrt(x*x+Math.cos(a*q)*Math.cos(c*q)*y*y))};
+function precise(ms){return new Promise(res=>{if(!navigator.geolocation)return res(null);let best=null,wid=null,done=false;
+  const fin=async()=>{if(done)return;done=true;try{navigator.geolocation.clearWatch(wid)}catch(e){}if(!best)return res(null);const la=best.la,lo=best.lo;
+    {const far=(GEO&&GEO.ilat!=null)?kmd(GEO.ilat,GEO.ilon,la,lo):0;if(best.acc>5000)return res(Object.assign({},GEO||{},{kept:true,gacc:Math.round(best.acc),far:Math.round(far),place:(GEO&&(GEO.ipPlace||GEO.place))||''}))}let place='',cc='';
+    try{const j=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat='+la+'&lon='+lo).then(r=>r.json());const a=j.address||{};
+      place=[a.road,a.neighbourhood||a.suburb||a.quarter||a.city_district,a.city||a.town||a.village||a.county,a.state,a.country].filter((x,i,arr)=>x&&arr.indexOf(x)===i).join(', ');cc=(a.country_code||'').toUpperCase()}catch(e){}
+    GEO=Object.assign({},GEO||{},{lat:la,lon:lo,acc:Math.round(best.acc),place:place||(GEO&&GEO.place)||'',cc:cc||(GEO&&GEO.cc)||'',src:'gps',t:Date.now()});lsSet('asax_geo',JSON.stringify(GEO));res(GEO)};
+  setTimeout(fin,ms);
+  wid=navigator.geolocation.watchPosition(p=>{if(!best||p.coords.accuracy<best.acc)best={la:p.coords.latitude,lo:p.coords.longitude,acc:p.coords.accuracy};if(best.acc<=15)fin()},()=>{if(!best)fin()},{enableHighAccuracy:true,timeout:ms,maximumAge:0})})}
+async function geoReady(){await Promise.race([ipP,sleep(1500)]);if(!GEO||GEO.src!=='gps'||Date.now()-GEO.t>6e5){const go=()=>Promise.race([precise(9000),sleep(2500)]);try{const st=navigator.permissions?await navigator.permissions.query({name:'geolocation'}):null;if(!st||st.state!=='denied')await go()}catch(e){await go()}}}
+if(navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(g=>{if(g.state==='granted')precise(9000)}).catch(()=>{});
+
+/* ── island, api ── */
+let isTimer;
+const IS={el:null,P:{},raf:0,last:0,drag:null,mode:'hidden'};
+(function(){const sp=(x,k,c)=>({x,v:0,t:x,k:k||200,c:c||17});IS.P={w:sp(100),h:sp(36),y:sp(-70),x:sp(0),s:sp(.5),r:sp(0)}})();
+function isGo(key,to,k,c){const p=IS.P[key];p.t=to;if(k)p.k=k;if(c)p.c=c;isKick()}
+function isKick(){if(!IS.raf){IS.last=performance.now();IS.raf=requestAnimationFrame(isTick)}}
+function isSnap(key,v){const p=IS.P[key];p.x=p.t=v;p.v=0}
+function isTick(now){const dt=Math.min(.032,(now-IS.last)/1000);IS.last=now;let busy=false;
+  for(const k in IS.P){const p=IS.P[k],n=4,h=dt/n;for(let i=0;i<n;i++){const a=-p.k*(p.x-p.t)-p.c*p.v;p.v+=a*h;p.x+=p.v*h}
+    if(Math.abs(p.v)>.04||Math.abs(p.x-p.t)>.05)busy=true;else{p.x=p.t;p.v=0}}
+  isPaint();IS.raf=busy?requestAnimationFrame(isTick):0;
+  if(!busy&&IS.mode==='gone'){IS.el.classList.remove('show','open','go');IS.mode='hidden'}}
+function isPaint(){const el=IS.el,P=IS.P,w=Math.max(40,P.w.x),h=Math.max(20,P.h.x);
+  const sq=Math.max(-.14,Math.min(.14,P.w.v*.00018)),st=Math.max(-.14,Math.min(.14,P.h.v*.00028));
+  const sx=P.s.x*(1+sq-st*.5),sy=P.s.x*(1-sq*.6+st);
+  el.style.width=w+'px';el.style.height=h+'px';el.style.borderRadius=Math.min(h/2,30)+'px';
+  el.style.transform='translateX(-50%) translate3d('+P.x.x+'px,'+P.y.x+'px,0) rotate('+P.r.x+'deg) scale('+Math.max(.01,sx)+','+Math.max(.01,sy)+')';el.style.transformOrigin='50% 0'}
+function isSize(){const el=IS.el,row=el.querySelector('.row'),vw=Math.min(innerWidth,document.documentElement.clientWidth||innerWidth),maxW=Math.min(vw-24,400);
+  row.style.height='auto';row.style.width='max-content';row.style.maxWidth=maxW+'px';
+  const w=Math.min(maxW,Math.max(190,row.offsetWidth+6));row.style.width=w+'px';
+  const h=Math.max(44,row.offsetHeight+2);
+  row.style.height='';row.style.width='';row.style.maxWidth='';return{w:w,h:h}}
+function island(kind,title,sub,ms){
+  const el=IS.el=$('#island');clearTimeout(isTimer);const k={ok:'',err:'',load:'',info:''};
+  kind=k[kind]?kind:'info';const wasShown=el.classList.contains('show')&&IS.mode!=='gone';
+  el.className='show '+kind+(wasShown?' open':'');$('#isK').textContent=k[kind];$('#isT').textContent=title;$('#isS').textContent=sub||'';$('#isS').style.display=sub?'':'none';
+  const len=(title||'').length+(sub||'').length;const dur=Math.min(14000,Math.max(ms||0,(kind==='err'?4500:3800)+len*60));el.style.setProperty('--dur',dur+'ms');
+  if(!wasShown){isSnap('w',96);isSnap('h',34);isSnap('y',-64);isSnap('x',0);isSnap('s',.5);isSnap('r',0);isPaint()}
+  IS.mode='open';const ic=$('#isIco');ic.classList.remove('pop');void ic.offsetWidth;ic.classList.add('pop');el.classList.remove('go');void el.classList.add('go');
+  if(navigator.vibrate&&kind==='err')try{navigator.vibrate([14,30,10])}catch(e){}
+  isGo('y',0,210,17);isGo('s',1,210,17);isGo('x',0,220,20);isGo('r',0,220,16);
+  setTimeout(()=>{if(IS.mode!=='open')return;el.classList.add('open');const z=isSize();isGo('w',z.w,175,12);isGo('h',z.h,165,11)},wasShown?0:260);
+  if(kind!=='load')isTimer=setTimeout(()=>{if(IS.drag||el.classList.contains('hold')){isTimer=setTimeout(hideIsland,900);return}hideIsland()},dur)}
+function hideIsland(){const el=IS.el||$('#island');clearTimeout(isTimer);IS.mode='gone';el.classList.remove('open');isGo('w',84,220,20);isGo('h',28,220,20);isGo('y',-72,160,16);isGo('s',.5,200,20)}
+(function(){const el=$('#island');IS.el=el;
+  el.addEventListener('mouseenter',()=>el.classList.add('hold'));el.addEventListener('mouseleave',()=>el.classList.remove('hold'));
+  el.addEventListener('pointerdown',e=>{if(IS.mode==='gone'||IS.mode==='hidden')return;IS.drag={sx:e.clientX,sy:e.clientY,dx:0,dy:0,vx:0,vy:0,lx:e.clientX,ly:e.clientY,lt:performance.now(),m:false};try{el.setPointerCapture(e.pointerId)}catch(x){}el.classList.add('hold');isGo('s',1.035,400,24)});
+  el.addEventListener('pointermove',e=>{const d=IS.drag;if(!d)return;const n=performance.now(),dx=e.clientX-d.sx,dy=e.clientY-d.sy;
+    d.vx=(e.clientX-d.lx)/Math.max(1,n-d.lt);d.vy=(e.clientY-d.ly)/Math.max(1,n-d.lt);d.lx=e.clientX;d.ly=e.clientY;d.lt=n;d.dx=dx;d.dy=dy;
+    if(Math.hypot(dx,dy)>4)d.m=true;if(!d.m)return;const P=IS.P,y=dy<0?dy*.9:Math.pow(dy,.75)*1.4,x=Math.sign(dx)*Math.pow(Math.abs(dx),.82);
+    P.y.t=y;P.x.t=x;P.r.t=Math.max(-9,Math.min(9,x*.09));P.y.k=P.x.k=700;P.y.c=P.x.c=44;P.r.k=300;P.r.c=22;isKick()});
+  const end=()=>{const d=IS.drag;if(!d)return;IS.drag=null;el.classList.remove('hold');isGo('s',1,220,16);
+    if(!d.m){hideIsland();return}
+    if(d.dy<-34||d.vy<-.55){hideIsland();return}
+    if(Math.abs(d.dx)>90||Math.abs(d.vx)>.7){const s=d.dx>0?1:-1;IS.mode='gone';clearTimeout(isTimer);isGo('x',s*260,120,18);isGo('r',s*14,120,14);isGo('s',.6,160,20);return}
+    const z=isSize();isGo('y',0,210,17);isGo('x',0,220,20);isGo('r',0,220,16);isGo('w',z.w,175,12);isGo('h',z.h,165,11)};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)})();
+const ok=(t,s)=>island('ok',t,s),bad=(t,s)=>island('err',t,s,4200);
+const FP=()=>({wd:navigator.webdriver===true,tz:(Intl.DateTimeFormat().resolvedOptions().timeZone||''),lg:navigator.language||'',hr:new Date().getHours()});
+async function api(action,data={},auth=true){
+  const body=JSON.stringify(Object.assign({action,geo:GEO,did:DID,fp:FP()},data,auth&&TOKEN?{token:TOKEN}:{}));let r;
+  try{r=await fetch(API,{method:'POST',body,headers:{'Content-Type':'text/plain;charset=utf-8'}}).then(x=>x.json())}catch(e){throw{code:'NET',message:'No connection. Check your internet and try again.'}}
+  if(!r.ok){if(r.code==='AUTH'&&auth){dropSession();route()}throw{code:r.code,message:r.error}}return r.data}
+async function busy(btn,label,fn){const t=btn.innerHTML;btn.setAttribute('data-keep','1');btn.disabled=true;btn.innerHTML='<span class="sp"></span>';if(label)island('load',label);try{return await fn()}catch(e){bad(e.message||'Something went wrong');throw e}finally{btn.disabled=false;btn.innerHTML=t;btn.removeAttribute('data-keep')}}
+function modal(html){closeModal();const m=document.createElement('div');m.className='modal';m.id='modal';m.innerHTML='<div class="card">'+html+'</div>';document.body.appendChild(m);return m}
+function closeModal(){const m=$('#modal');if(m)m.remove()}
+function askPw(title,sub,cta,danger){return new Promise(res=>{modal(`<h2>${esc(title)}</h2><p class="sub">${sub}</p><label>Password</label><input id="mpw" type="password" autocomplete="current-password"><div style="display:flex;gap:10px;margin-top:22px"><button class="btn ghost" style="flex:1" id="mc">Cancel</button><button class="btn ${danger?'danger':'primary'}" style="flex:1" id="mo">${esc(cta)}</button></div>`);
+  $('#mpw').focus();$('#mc').onclick=()=>{closeModal();res(null)};const go1=()=>{const v=$('#mpw').value;closeModal();res(v||null)};$('#mo').onclick=go1;$('#mpw').onkeydown=e=>{if(e.key==='Enter')go1()}})}
+function copy(t,btn){navigator.clipboard.writeText(t).then(()=>{ok('Copied');if(btn){const o=btn.textContent;btn.textContent='Copied ✓';setTimeout(()=>btn.textContent=o,1400)}}).catch(()=>bad('Copy failed'))}
+
+const ICONS={user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',lock:'<svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
+  pulse:'<svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>',device:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16v4"/></svg>',phone:'<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="3"/><path d="M11 18.5h2"/></svg>',
+  arrow:'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',shield:'<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',code:'<svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>',pin:'<svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>'};
+const MARK='<img src="/asax-account.jpeg" alt="ASAX ACCOUNT" style="width:28px;height:28px;border-radius:9px;object-fit:cover;display:block">';
+
+/* ── data layer: cached state → instant paint → silent background sync (only what changed repaints) ── */
+const ST={},HS={},AGE={},ALL=['me','sessions','devices','passkeys','activity','notifs','services','prefs'],NEED={finance:['me','prefs'],settings:['me','prefs'],home:['me'],personal:['me'],security:['sessions','devices','passkeys'],systems:['me'],developers:['services'],activity:['activity'],notifications:['notifs']};
+let SECV=null,Q=Promise.resolve(),pend=0,tickN=0,failN=0,cT;
+const hsh=o=>{const t=JSON.stringify(o);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h};
+const curView=()=>{const v=(location.hash.slice(1)||'home').split('?')[0];return RV[v]?v:'home'};
+const SK=t=>head(t,'')+'<div class="card"><div class="skel"></div></div>';
+function setMe(d){ST.me=d;ME=Object.assign({},d.user,{_d:d});const a=$('#hdrAv');if(a)a.textContent=ini(ME.name);navSync()}
+function saveCache(){clearTimeout(cT);cT=setTimeout(()=>{if(!TOKEN)return;const o={tk:TOKEN.slice(0,16)};ALL.forEach(k=>{if(k!=='services'&&ST[k])o[k]=ST[k]});lsSet('asax_cache',JSON.stringify(o))},500)}
+function loadCache(){try{const c=JSON.parse(lsGet('asax_cache')||'null');if(!c||c.tk!==TOKEN.slice(0,16))return;ALL.forEach(k=>{if(c[k]){ST[k]=c[k];HS[k]=hsh(c[k])}});if(ST.me)setMe(ST.me)}catch(e){}}
+function clearStore(){FIN.pin=null;FIN.perr='';FIN.token=null;FIN.data=null;FIN.err='';FIN.unl=false;try{sessionStorage.removeItem('asax_fin')}catch(e){}[ST,HS,AGE].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));lsSet('asax_cache',null);seenCh={}}
+function dropSession(){TOKEN=null;lsSet(TK,null);ME=null;clearStore()}
+function applySec(k,v){AGE[k]=Date.now();const h=hsh(v);if(HS[k]===h)return false;HS[k]=h;ST[k]=v;if(k==='me')setMe(v);if(k==='notifs')setBadge(v.unread);if(k==='activity')setTimeout(pollAlerts,0);return true}
+function patchSec(k,fn){if(!ST[k])return;const v=fn(ST[k]);ST[k]=v;HS[k]=hsh(v);if(k==='me')setMe(v);if(k==='notifs')setBadge(v.unread);repaint();saveCache()}
+async function run(want){if(!TOKEN)return;const d=await Promise.race([api('sync',{want}),sleep(20000).then(()=>{throw{code:'NET',message:'timeout'}})]);let ch=false;want.forEach(k=>{if(d[k]!==undefined&&applySec(k,d[k]))ch=true});if(d.pulse)handlePulse(d.pulse);if(ch){repaint();saveCache()}}
+function syncNow(want){want=[...new Set(want||[])];pend++;const p=Q.then(()=>run(want)).finally(()=>pend--);Q=p.catch(()=>{});return p}
+function need(secs,force){if(!TOKEN)return Promise.resolve();const n=Date.now(),w=secs.filter(k=>force||!ST[k]||n-(AGE[k]||0)>4500);return w.length?syncNow(w).catch(()=>{}):Promise.resolve()}
+function tick(){if(!TOKEN||!ME||document.hidden||!navigator.onLine||pend)return;tickN++;if(curView()==='finance'&&tickN%6===3)finLoad(true,true);if(failN&&tickN%Math.min(6,failN+1))return;let w=NEED[curView()]||[];if(tickN%6===1)w=ALL;else if(alertsOn()&&tickN%12===0)w=w.concat('activity');syncNow(w).then(()=>{failN=0}).catch(()=>{failN++})}
+
+const same=(a,b)=>a.nodeType===b.nodeType&&a.nodeName===b.nodeName,kOf=n=>n.dataset&&n.dataset.k;
+function kids(a,b){const L=[...a.childNodes],N=[...b.childNodes],K=new Map(),U=new Set(),out=[];L.forEach(n=>{if(kOf(n))K.set(kOf(n),n)});let i=0;
+  N.forEach(n=>{let m=null;const k=kOf(n);
+    if(k){m=K.get(k)||null;if(m&&U.has(m))m=null}
+    else{while(i<L.length&&(U.has(L[i])||kOf(L[i])))i++;const c=L[i];if(c&&same(c,n)){m=c;i++}}
+    if(m){U.add(m);node(m,n);out.push(m)}else{if(k&&n.classList)n.classList.add('fresh');out.push(n)}});
+  L.forEach(n=>{if(!U.has(n)&&n.parentNode===a)a.removeChild(n)});
+  out.forEach((n,j)=>{if(a.childNodes[j]!==n)a.insertBefore(n,a.childNodes[j]||null)})}
+function node(a,b){if(a.nodeType!==1){if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue;return}
+  if(a.hasAttribute('data-keep'))return;
+  [...a.attributes].forEach(x=>{if(!b.hasAttribute(x.name))a.removeAttribute(x.name)});
+  [...b.attributes].forEach(x=>{if(a.getAttribute(x.name)!==x.value)a.setAttribute(x.name,x.value)});
+  if(a.nodeName==='INPUT'||a.nodeName==='TEXTAREA')return;kids(a,b)}
+function patch(cur,html){const t=document.createElement('template');t.innerHTML=html;kids(cur,t.content)}
+function mount(v,html){const cur=app.firstElementChild;if(cur&&cur.dataset.v===v){patch(cur,html);return}clearInterval(chT);app.innerHTML='<div class="view" data-v="'+v+'">'+html+'</div>';window.scrollTo({top:0})}
+function repaint(){try{navSync()}catch(e){}const cur=app.firstElementChild;if(!cur||!cur.dataset.v||!TOKEN||!ME&&cur.dataset.v!=='developers')return;const v=curView();if(cur.dataset.v===v)patch(cur,RV[v]())}
+const RV={finance:RFinance,settings:RSettings,home:RHome,personal:RPersonal,security:RSecurity,systems:RSystems,developers:RDev,activity:RActivity,notifications:RNotifs};
+function view(v){try{navSync()}catch(e){}mount(v,RV[v]());need(NEED[v]);if(v==='finance')finLoad();else if(FIN.pin||FIN.data)finLock(true)}
+function vHome(){view('home')}function vPersonal(){view('personal')}function vSecurity(){view('security')}function vSystems(){view('systems')}function vDev(){view('developers')}function vActivity(){view('activity')}function vNotifs(){view('notifications')}
+
+/* ── router ── */
+function show(html){clearInterval(chT);app.innerHTML='<div class="view">'+html+'</div>';window.scrollTo({top:0})}
+async function route(){
+  const h=location.hash.slice(1),v=(h||'home').split('?')[0],authed=!!TOKEN;
+  const am=/^approve=([a-z0-9]+)\.([a-f0-9]+)$/.exec(h);if(am)return renderApprove(am[1],am[2]);
+  if(SERVICE&&!SVC){try{SVC=await api('serviceInfo',{service:SERVICE,returnUrl:RETURN||''},false)}catch(e){SVC={id:SERVICE,name:'ASAX system',description:'',bad:true}}}
+  if(LOGOUT&&SERVICE&&RETURN&&SVC&&SVC.allowed){if(TOKEN){try{await api('logout')}catch(e){}dropSession()}return renderLoggedOut()}
+  if(authed&&!ME){loadCache();if(!ME){show('<div class="auth"><div class="card center"><div class="spinr"></div></div></div>');try{await syncNow(['me'])}catch(e){}}}
+  const inn=!!(TOKEN&&ME);
+  ['#nav','#bell','#so'].forEach(x=>$(x).classList.toggle('hide',!inn));$('#hdrAv').classList.toggle('hide',!inn);$('#hdrChip').classList.toggle('hide',inn);$('#devLink').classList.toggle('hide',inn);
+  if(!inn){if(v==='developers'&&!pending.auth)return vDev();if(SERVICE&&PROMPT==='none'&&RETURN&&SVC&&SVC.allowed)return location.replace(RETURN.split('#')[0]+'#asax_error=login_required');return renderAuth(pending.view||'signin')}
+  $('#hdrAv').textContent=ini(ME.name);startPulse();
+  if(SERVICE&&RETURN&&!pending.skipConsent){if(!ST.me)await need(['me'],1);return renderConsent()}
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));fitNav();
+  view(RV[v]?v:'home')}
+
+/* ── auth screens ── */
+function banner(){if(!SVC)return '';const o=RETURN?host(RETURN):'';return `<div class="banner" style="flex-direction:column;gap:6px"><span class="chip">${ICONS.shield.replace('<svg','<svg style="width:13px;height:13px"')} CONTINUING TO ${esc(SVC.name).toUpperCase()}</span>${o?`<span class="mono" style="font-size:10px">from ${esc(o)}</span>`:''}</div>`}
+function renderAuth(view){pending.view=view;
+  if(SVC&&SVC.bad)return show(`<div class="auth"><div class="card center"><h1 style="font-size:26px">Unknown system</h1><p class="sub">This sign-in link isn't registered with ASAX ACCOUNT.</p></div></div>`);
+  if(SVC&&RETURN&&SVC.allowed===false)return show(`<div class="auth"><div class="card center"><h1 style="font-size:26px">Address not authorised</h1><p class="sub"><b style="color:var(--text)">${esc(host(RETURN))}</b> isn't an allowed address for ${esc(SVC.name)}. The owner must add it in Developers › Systems.</p></div></div>`);
+  const f={
+    signin:`<h1 style="font-size:32px">Sign in</h1><p class="sub">${SVC?'to continue to '+esc(SVC.name):'with your ASAX ACCOUNT'}</p>
+      <form onsubmit="doLogin(event)"><label>Email</label><input id="em" type="email" autocomplete="username" placeholder="you@example.com" required value="${esc(pending.email||'')}"><label>Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="Your password" required>
+      <button class="btn primary block">Continue</button></form>${PK?`<div style="text-align:center;margin:14px 0 0;color:var(--text-3);font-size:12px">or</div><button type="button" class="btn block pk-btn" style="margin-top:12px" onclick="pkSignIn()">${pkArt('ico',22,7)} Sign in with a passkey</button>`:''}<div class="foot"><button class="link" onclick="renderAuth('forgot')">Forgot password?</button><button class="link" onclick="renderAuth('signup')">Create account</button></div>
+      <p style="margin-top:18px;color:var(--text-3);font-size:12.5px;text-align:center">${ICONS.pin.replace('<svg','<svg style="width:13px;height:13px;vertical-align:-2px"')} We check your device and location to keep your account safe.</p>`,
+    signup:`<h1 style="font-size:32px">Create your account</h1><p class="sub">One account for every ASAX system.</p>
+      <form onsubmit="doSignup(event)"><div class="row"><div><label>First name</label><input id="fn" required autocomplete="given-name"></div><div><label>Last name</label><input id="ln" autocomplete="family-name"></div></div>
+      <label>Email</label><input id="em" type="email" autocomplete="username" required placeholder="you@example.com"><label>Password</label><input id="pw" type="password" autocomplete="new-password" required placeholder="8+ characters, with a number" oninput="meter(this.value)"><div class="meter" id="mt" data-keep="1"><i></i><i></i><i></i><i></i></div>
+      <button class="btn primary block">Create account</button></form><div class="foot"><span></span><button class="link" onclick="renderAuth('signin')">I already have an account</button></div>`,
+    verify:`<div class="center"><div class="tile" style="margin:0 auto 18px">${ICONS.shield}</div><h1 style="font-size:28px">Check your email</h1><p class="sub">We sent a 6-digit code to<br><b style="color:var(--text)">${esc(pending.email)}</b></p></div>
+      <div class="otp" id="otp">${'<input inputmode="numeric" maxlength="1" autocomplete="one-time-code">'.repeat(6)}</div><button class="btn primary block" id="vb" onclick="doVerify()">Verify</button>
+      <div class="foot"><button class="link" onclick="renderAuth('signup')">Back</button><button class="link" onclick="resend()">Resend code</button></div>`,
+    forgot:`<h1 style="font-size:32px">Reset password</h1><p class="sub">We'll email you a one-time code.</p><form onsubmit="doForgot(event)"><label>Email</label><input id="em" type="email" required placeholder="you@example.com" value="${esc(pending.email||'')}"><button class="btn primary block">Send code</button></form>
+      <div class="foot"><button class="link" onclick="renderAuth('signin')">Back to sign in</button><span></span></div>`,
+    reset:`<div class="center"><div class="tile" style="margin:0 auto 18px">${ICONS.lock}</div><h1 style="font-size:28px">Choose a new password</h1><p class="sub">Enter the code sent to <b style="color:var(--text)">${esc(pending.email)}</b></p></div>
+      <div class="otp" id="otp">${'<input inputmode="numeric" maxlength="1" autocomplete="one-time-code">'.repeat(6)}</div><label>New password</label><input id="pw" type="password" autocomplete="new-password" placeholder="8+ characters, with a number" oninput="meter(this.value)"><div class="meter" id="mt" data-keep="1"><i></i><i></i><i></i><i></i></div>
+      <button class="btn primary block" id="vb" onclick="doReset()">Update password</button><div class="foot"><button class="link" onclick="renderAuth('forgot')">Back</button><button class="link" onclick="resendReset()">Resend code</button></div>`}[view];
+  show(`<div class="auth">${banner()}<div class="card">${f}</div></div>`);if(view==='signin'&&PK)pkWarm();if($('#otp'))wireOtp();else setTimeout(()=>($('#em')&&!$('#em').value?$('#em'):$('#pw')||$('#fn'))?.focus(),300)}
+function wireOtp(done){const ins=[...document.querySelectorAll('#otp input')];ins[0].focus();ins.forEach((el,i)=>{el.oninput=()=>{el.value=el.value.replace(/\D/g,'');if(el.value&&ins[i+1])ins[i+1].focus();if(ins.every(x=>x.value)&&$('#vb')&&(pending.view==='verify'||done))(done||doVerify)()};
+  el.onkeydown=e=>{if(e.key==='Backspace'&&!el.value&&ins[i-1])ins[i-1].focus()};el.onpaste=e=>{const d=(e.clipboardData.getData('text')||'').replace(/\D/g,'').slice(0,6);if(!d)return;e.preventDefault();d.split('').forEach((c,k)=>ins[k]&&(ins[k].value=c));ins[Math.min(d.length,5)].focus()}})}
+const code=()=>[...document.querySelectorAll('#otp input')].map(x=>x.value).join('');
+function meter(v){let s=0;if(v.length>=8)s++;if(/[A-Za-z]/.test(v)&&/\d/.test(v))s++;if(v.length>=12)s++;if(/[^A-Za-z0-9]/.test(v)&&v.length>=8)s++;document.querySelectorAll('#mt i').forEach((i,k)=>i.classList.toggle('on',k<s))}
+async function doLogin(e){e.preventDefault();const b=e.submitter||e.target.querySelector('button');pending.email=$('#em').value;pending.pw=$('#pw').value;
+  const r=await busy(b,'Checking your device…',async()=>{await geoReady();island('load','Signing in…');return api('login',{email:pending.email,password:pending.pw,device:device()},false)}).catch(()=>null);
+  if(!r)return;pending.pw='';if(r.challenge)return renderChallenge(r.challenge);if(r.deleted)return renderRestore(r);adopt(r,'Welcome back',r.user.firstName)}
+async function doSignup(e){e.preventDefault();const b=e.target.querySelector('button');pending.email=$('#em').value;
+  const r=await busy(b,'Creating account…',()=>api('register',{firstName:$('#fn').value,lastName:$('#ln').value,email:$('#em').value,password:$('#pw').value},false)).catch(()=>null);if(r){ok('Code sent','Check '+pending.email);renderAuth('verify')}}
+async function doVerify(){const c=code();if(c.length<6)return bad('Enter the 6-digit code');await geoReady();
+  const r=await busy($('#vb'),'Verifying…',()=>api('verifyEmail',{email:pending.email,code:c,device:device()},false)).catch(()=>{document.querySelectorAll('#otp input').forEach(x=>x.value='');wireOtp()});if(r)adopt(r,'Account created','Welcome, '+r.user.firstName)}
+async function resend(){try{await api('resendVerify',{email:pending.email},false);ok('New code sent')}catch(e){bad(e.message)}}
+async function doForgot(e){e.preventDefault();pending.email=$('#em').value;const r=await busy(e.target.querySelector('button'),'Sending code…',()=>api('recoverStart',{email:pending.email},false)).catch(()=>null);if(r){ok('Code sent','If the account exists, check your inbox');renderAuth('reset')}}
+async function resendReset(){try{await api('recoverStart',{email:pending.email},false);ok('New code sent')}catch(e){bad(e.message)}}
+async function doReset(){const c=code();if(c.length<6)return bad('Enter the 6-digit code');const r=await busy($('#vb'),'Updating password…',()=>api('recoverFinish',{email:pending.email,code:c,password:$('#pw').value,device:device()},false)).catch(()=>null);if(r){ok('Password updated','Sign in with your new password');renderAuth('signin')}}
+function adopt(r,t,s){clearStore();TOKEN=r.token;lsSet(TK,TOKEN);ME=r.user;ME._d=null;pending={};ok(t,s);route()}
+
+/* ── "is it you?" challenge (new device / new region) ── */
+function renderChallenge(c){pending.ch=c;
+  show(`<div class="auth">${banner()}<div class="card"><div class="center"><div class="tile" style="margin:0 auto 18px">${ICONS.shield}</div><h1 style="font-size:28px">Check it's you</h1>
+    <p class="sub">This looks like a new sign-in. We emailed <b style="color:var(--text)">${esc(c.email)}</b> — open the link on a device you trust, or approve from another signed-in device.</p></div>
+    <div class="who" style="flex-direction:column;align-items:flex-start;gap:6px"><div><b>${esc(c.device)}</b><span>${esc(c.place||'Location unknown')}</span></div><div>${c.reasons.map(r=>`<span class="chip warn" style="margin:2px 4px 2px 0">${esc(r.t)}</span>`).join('')}</div></div>
+    ${c.num?`<p class="center" style="color:var(--text-2);font-size:13.5px;margin-top:18px">On your trusted device, tap this number</p><div class="tile" style="width:auto;height:auto;padding:10px 30px;margin:10px auto 0;font:600 40px var(--mono);letter-spacing:.08em">${esc(c.num)}</div>`:''}<div class="spinr"></div><p class="center" style="color:var(--text-3);font-size:13px;margin-top:-6px">Waiting for approval…</p>
+    <label style="text-align:center">Or enter the 6-digit code from the email</label><div class="otp" id="otp">${'<input inputmode="numeric" maxlength="1" autocomplete="one-time-code">'.repeat(6)}</div>
+    <button class="btn primary block" id="vb" onclick="chCode()">Verify code</button><div class="foot"><button class="link" onclick="renderAuth('signin')">Cancel</button><button class="link" onclick="doForgotFromCh()">Not you? Reset password</button></div></div></div>`);
+  wireOtp(chCode);clearInterval(chT);chT=setInterval(async()=>{try{const r=await api('challengeStatus',{id:c.id,poll:c.poll},false);
+    if(r.status==='approved'){clearInterval(chT);adopt(r,'Device confirmed','Welcome back, '+r.user.firstName)}else if(r.status==='denied'){clearInterval(chT);bad('Sign-in blocked','You marked it as not you');renderAuth('signin')}else if(r.status==='expired'){clearInterval(chT);bad('Request expired','Sign in again');renderAuth('signin')}}catch(e){}},3000)}
+async function chCode(){const c=code();if(c.length<6)return bad('Enter the 6-digit code');const r=await busy($('#vb'),'Verifying…',()=>api('challengeCode',{id:pending.ch.id,poll:pending.ch.poll,code:c},false)).catch(()=>{document.querySelectorAll('#otp input').forEach(x=>x.value='');wireOtp(chCode)});if(r)adopt(r,'Device confirmed','Welcome back, '+r.user.firstName)}
+function doForgotFromCh(){renderAuth('forgot')}
+async function renderApprove(id,token){
+  show('<div class="auth"><div class="card center"><div class="skel"></div></div></div>');
+  let c;try{c=await api('approveInfo',{id,token},false)}catch(e){return show(`<div class="auth"><div class="card center"><div class="tile" style="margin:0 auto 16px">${ICONS.shield}</div><h1 style="font-size:26px">Link not valid</h1><p class="sub">${esc(e.message)}</p><button class="btn primary block" onclick="history.replaceState(null,'','/');location.reload()">Go to sign in</button></div></div>`)}
+  show(`<div class="auth"><div class="card center"><div class="tile" style="margin:0 auto 18px">${ICONS.shield}</div><h1 style="font-size:28px">Is this you?</h1><p class="sub">Someone entered your password on a new device.</p>
+    <div class="who" style="text-align:left;flex-direction:column;align-items:flex-start;gap:4px"><div><b>${esc(c.device)}</b><span>${esc(c.place||'Unknown location')}${c.ip?' · '+esc(c.ip):''}</span></div><span style="color:var(--text-3);font-size:13px">${full(c.at)}</span><div>${c.reasons.map(r=>`<span class="chip warn" style="margin:2px 4px 2px 0">${esc(r.t)}</span>`).join('')}</div></div>
+    <button class="btn primary block" id="ay" onclick="answerLink('${id}','${token}',true)">Yes, it was me</button><button class="btn danger block" style="margin-top:10px" id="an" onclick="answerLink('${id}','${token}',false)">No, secure my account</button></div></div>`)}
+async function answerLink(id,token,yes){const r=await busy($(yes?'#ay':'#an'),'Saving…',()=>api('approveAnswer',{id,token,yes},false)).catch(()=>null);if(!r)return;
+  show(`<div class="auth"><div class="card center"><div class="tile" style="margin:0 auto 16px">${yes?'✓':'!'}</div><h1 style="font-size:26px">${yes?'Thanks — you can go back':'Sign-in blocked'}</h1><p class="sub">${yes?'The device will finish signing in on its own.':'We signed out every device. Reset your password now to stay safe.'}</p><button class="btn primary block" onclick="history.replaceState(null,'','/');pending={view:'${yes?'signin':'forgot'}'};route()">${yes?'Open ASAX ACCOUNT':'Reset password'}</button></div></div>`)}
+function renderRestore(r){show(`<div class="auth"><div class="card center"><div class="tile" style="margin:0 auto 16px">${ICONS.user}</div><h1 style="font-size:26px">This account is scheduled for deletion</h1><p class="sub">It will be permanently removed in <b style="color:var(--text)">${r.daysLeft} day${r.daysLeft>1?'s':''}</b>. You can restore it now with everything intact.</p>
+  <button class="btn primary block" id="rs" onclick="doRestore()">Restore account</button><button class="btn ghost block" style="margin-top:10px" onclick="renderAuth('signin')">Leave it deleted</button></div></div>`)}
+async function doRestore(){const r=await busy($('#rs'),'Restoring…',()=>api('restoreAccount',{email:pending.email,password:pending.pw||''},false)).catch(()=>null);if(r){ok('Account restored','Sign in to continue');renderAuth('signin')}}
+
+/* ── hand-off to another ASAX system (remembers the system, signs back in silently) ── */
+function renderConsent(){
+  if(SVC&&(SVC.bad||SVC.allowed===false)){return show(`<div class="auth"><div class="card center"><h1 style="font-size:26px">Address not authorised</h1><p class="sub">${esc(host(RETURN||''))} can't receive sign-ins for ${esc(SVC.name)}.</p></div></div>`)}
+  const linked=!!(ME._d&&ME._d.systems||[]).find(s=>s.id===SERVICE),init=SVC.name.split(' ').pop()[0];
+  show(`<div class="auth consent"><div class="card center">${banner()}<div class="pair"><div class="tile">${ini(ME.name)}</div><div class="line"></div><div class="tile">${esc(init)}</div></div>
+    <h1 style="font-size:28px">${linked?'Signing you back in':'Continue to '+esc(SVC.name)}</h1><p class="sub">${linked?'to '+esc(SVC.name)+' as '+esc(ME.firstName)+'…':esc(SVC.name)+' will receive your name and email address. Nothing else is shared.'}</p>
+    <div class="who"><div class="avatar">${ini(ME.name)}</div><div><b>${esc(ME.name)}</b><span>${esc(ME.email)}</span></div></div>
+    <button class="btn primary block" id="cb" onclick="doContinue()">Continue as ${esc(ME.firstName)}</button><button class="btn ghost block" style="margin-top:10px" onclick="cancelAuto();switchAcc()">Use another account</button></div></div>`);
+  clearTimeout(autoT);autoT=setTimeout(()=>{if($('#cb')&&!$('#cb').disabled)doContinue()},linked?350:1400)}
+let autoT;const cancelAuto=()=>clearTimeout(autoT);
+async function doContinue(){cancelAuto();const r=await busy($('#cb'),'Securing your sign-in…',()=>api('issueTicket',{service:SERVICE,returnUrl:RETURN})).catch(()=>null);if(!r)return;ok('Signed in','Returning to '+host(r.returnUrl));setTimeout(()=>{location.href=r.returnUrl.split('#')[0]+'#asax_ticket='+r.ticket},550)}
+async function switchAcc(){try{await api('logout')}catch(e){}dropSession();pending={};route()}
+function renderLoggedOut(){$('#nav').classList.add('hide');show(`<div class="auth"><div class="card center"><div class="tile" style="margin:0 auto 16px">✓</div><h1 style="font-size:26px">You're signed out</h1><p class="sub">Returning you to ${esc(SVC.name)}…</p></div></div>`);setTimeout(()=>location.replace(RETURN.split('#')[0]+'#asax_signed_out=1'),900)}
+
+/* ── notifications + "is it you?" popups ── */
+let pulseT;function startPulse(){if(pulseT)return;pulseT=setInterval(tick,5000);tick()}
+const doPulse=()=>syncNow([]).catch(()=>{});function handlePulse(d){setBadge(d.unread);
+  d.challenges.filter(c=>!seenCh[c.id]).forEach(c=>{seenCh[c.id]=1;
+    try{if('Notification' in window&&Notification.permission==='granted')new Notification('Is this you signing in?',{body:c.device+' · '+(c.place||'Unknown location')})}catch(e){}
+    modal(`<div class="center"><div class="tile" style="margin:0 auto 16px">${ICONS.shield}</div><h2>Is this you signing in?</h2><p class="sub">Tap the number shown on the device that is signing in.</p></div><div class="who" style="flex-direction:column;align-items:flex-start;gap:4px"><div><b>${esc(c.device)}</b><span>${esc(c.place||'Unknown location')}${c.ip?' · '+esc(c.ip):''}</span></div><div>${c.reasons.map(r=>`<span class="chip warn" style="margin:2px 4px 2px 0">${esc(r.t)}</span>`).join('')}</div></div>
+    <div style="display:flex;gap:10px;margin-top:18px">${(c.opts||[]).map(n=>`<button class="btn" style="flex:1;font:600 26px var(--mono);padding:16px 0" onclick="ansCh('${c.id}',true,${n})">${n}</button>`).join('')}</div><button class="btn danger block" style="margin-top:12px" onclick="ansCh('${c.id}',false,0)">No, it's not me</button>`)})}
+async function ansCh(id,yes,pick){try{await api('answerChallenge',{id,yes,pick});closeModal();yes?ok('Approved','The new device is signing in'):bad('Blocked','All devices were signed out')}catch(e){closeModal();bad(e.message)}}
+function setBadge(n){const b=$('#badge');b.textContent=n>9?'9+':n;b.classList.toggle('hide',!n)}
+function RNotifs(){const d=ST.notifs,H=head('Notifications','Messages from ASAX CLOUD.');if(!d)return H+'<div class="card" id="nl"><div class="skel"></div></div>';
+  return H+'<div class="card" id="nl">'+(d.unread?'<div style="text-align:right;margin-bottom:6px"><button class="link" onclick="readAll()">Mark all as read</button></div>':'')+(d.items.length?d.items.map(n=>`<div class="nitem" data-k="${esc(n.id)}"><span class="dot ${n.read?'r':''}"></span><div style="flex:1"><b style="font-weight:550">${esc(n.title)}</b><div style="color:var(--text-2);font-size:14px;white-space:pre-wrap;word-break:break-word">${esc(n.body)}</div><div style="color:var(--text-3);font-size:12.5px;margin-top:2px">${ago(n.at)}${n.link?` · <a class="link" href="${esc(n.link)}" target="_blank" rel="noopener">Open</a>`:''}</div></div></div>`).join(''):'<div class="empty">You\'re all caught up</div>')+'</div>'}
+async function readAll(){try{patchSec('notifs',d=>({items:d.items.map(n=>Object.assign({},n,{read:true})),unread:0}));await api('notifRead',{all:true})}catch(e){bad(e.message);need(['notifs'],1)}}
+
+/* ── account views ── */
+function head(t,s){return `<div class="sechead"><div><span class="mono">ASAX ACCOUNT</span><h1 style="margin-top:6px">${t}</h1>${s?`<p class="sub">${s}</p>`:''}</div></div>`}
+function RHome(){const d=ST.me;if(!d)return SK('Home');const pwAge=ME.pwChangedAt?Math.floor((Date.now()-ME.pwChangedAt)/864e5):0;
+  return `<div class="hero card" style="display:flex;align-items:center;gap:26px;padding:34px;margin-bottom:14px"><div class="avatar lg">${ini(ME.name)}</div><div style="flex:1"><span class="mono">Welcome</span><h1 style="margin:6px 0 4px">${esc(ME.name)}</h1><div style="color:var(--text-2)">${esc(ME.email)}</div><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><span class="chip ok">● ACTIVE</span><span class="chip">ID ${esc(ME.uid)}</span>${GEO&&GEO.place?`<span class="chip">${esc(GEO.place.split(',').slice(0,2).join(','))}</span>`:''}</div></div></div>
+  <div class="grid g3"><div class="card click" onclick="go('systems')"><span class="mono">Systems</span><div class="stat">${d.systems.length}</div><div style="color:var(--text-2)">${d.systems.length?'remembered on this account':'None connected yet'}</div></div>
+  <div class="card click" onclick="go('security')"><span class="mono">Devices</span><div class="stat">${d.sessionCount}</div><div style="color:var(--text-2)">signed in right now</div></div>
+  <div class="card click" onclick="go('security')"><span class="mono">Password</span><div class="stat">${pwAge}<span style="font-size:16px;color:var(--text-3)"> days</span></div><div style="color:var(--text-2)">since last changed</div></div></div>
+  <div class="grid g2" style="margin-top:14px"><div class="card click" onclick="go('developers')"><div class="item" style="border:0;padding:0"><div class="ic">${ICONS.code}</div><div class="meta"><b>Developers</b><span>Add “Sign in with ASAX” to your own system</span></div>${ICONS.arrow}</div></div>
+  <div class="card click" onclick="go('activity')"><div class="item" style="border:0;padding:0"><div class="ic">${ICONS.pulse}</div><div class="meta"><b>Account activity</b><span>Review sign-ins and changes</span></div>${ICONS.arrow}</div></div></div>
+  <div class="card click" style="margin-top:14px" onclick="location.assign('location.html')"><div class="item" style="border:0;padding:0"><div class="ic">${ICONS.pin}</div><div class="meta"><b>Live location</b><span>Share, track and trace your devices on the map</span></div>${ICONS.arrow}</div></div>`}
+function RPersonal(){if(!ST.me)return SK('Personal info');return(head('Personal info','This is how you appear across every ASAX system.')+`<div class="card"><form onsubmit="saveProfile(event)">
+  <div style="display:flex;align-items:center;gap:18px;margin-bottom:6px"><div class="avatar lg" style="width:64px;height:64px;font-size:20px">${ini(ME.name)}</div><div><h3>${esc(ME.name)}</h3><span style="color:var(--text-3);font-size:13px">Member since ${new Date(ME.createdAt).toLocaleDateString(undefined,{month:'long',year:'numeric'})}</span></div></div>
+  <div class="row"><div><label>First name</label><input id="fn" value="${esc(ME.firstName)}" required></div><div><label>Last name</label><input id="ln" value="${esc(ME.lastName)}"></div></div>
+  <div class="row"><div><label>Email</label><input value="${esc(ME.email)}" readonly></div><div><label>Phone</label><input id="ph" value="${esc(ME.phone)}" placeholder="+254 700 000 000" inputmode="tel"></div></div>
+  <label>Account ID</label><input value="${esc(ME.uid)}" readonly><button class="btn primary" style="margin-top:26px">Save changes</button></form></div>
+  <div class="card" style="margin-top:14px"><h3>Data &amp; deletion</h3><p class="sub" style="margin-bottom:16px">Remove what we hold about you, or delete the account. Deleted accounts can be restored for 30 days.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" onclick="doErase()">Remove my details</button><button class="btn danger" onclick="doDelete()">Delete account</button></div></div>`)}
+async function saveProfile(e){e.preventDefault();const r=await busy(e.target.querySelector('button'),'Saving…',()=>api('updateProfile',{firstName:$('#fn').value,lastName:$('#ln').value,phone:$('#ph').value})).catch(()=>null);if(r){patchSec('me',d=>Object.assign({},d,{user:r.user}));ok('Saved','Your details were updated')}}
+async function doErase(){const pw=await askPw('Remove my details','Clears your phone number, activity history, system history and other known devices. Your account stays.','Remove');if(!pw)return;try{await api('eraseDetails',{password:pw});patchSec('me',d=>Object.assign({},d,{user:Object.assign({},d.user,{phone:''})}));ok('Details removed');need(['activity','devices'],1)}catch(e){bad(e.message)}}
+async function doDelete(){const pw=await askPw('Delete account','Everything is signed out now and permanently removed after <b style="color:var(--text)">30 days</b>. Sign in any time before then to restore it.','Delete account',true);if(!pw)return;
+  try{await api('deleteAccount',{password:pw});dropSession();pending={};ok('Account scheduled for deletion','Restore it within 30 days');route()}catch(e){bad(e.message)}}
+function RSecurity(){
+  return(head('Security','Keep your ASAX ACCOUNT protected.')+`<div class="grid g2" style="align-items:start"><div class="card"><h3>Change password</h3><form onsubmit="savePw(event)"><label>Current password</label><input id="op" type="password" autocomplete="current-password" required><label>New password</label><input id="np" type="password" autocomplete="new-password" required oninput="meter(this.value)"><div class="meter" id="mt" data-keep="1"><i></i><i></i><i></i><i></i></div>
+  <button class="btn primary" style="margin-top:24px">Update password</button></form>
+  <button class="btn ghost" id="nb" style="margin-top:18px;width:100%" onclick="toggleAlerts()">${alertsText()}</button><button class="btn ghost" style="margin-top:10px;width:100%" onclick="fixLoc(this)">${ICONS.pin.replace('<svg','<svg style="width:16px;height:16px"')} Improve location accuracy</button>
+  <p style="margin-top:16px;color:var(--text-3);font-size:13px">New devices and new regions must be confirmed by email or from a device you already trust.</p></div>
+  <div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><h3>Signed-in devices</h3><button class="btn ghost mini" onclick="revokeAll()">Sign out others</button></div><div id="sess">${SESS()}</div></div>
+  ${PK?PKCARD():''}<div class="card" style="margin-top:14px"><h3 style="margin-bottom:6px">Trusted devices</h3><p class="sub" style="margin:0 0 16px;font-size:13.5px">We learn which device and network you use most. Unknown devices must be approved from one of these.</p><div id="devs">${DEVS()}</div></div></div></div>`)}
+async function fixLoc(b){const r=await busy(b,'Checking your location…',()=>precise(12000));if(r&&r.kept)island('info','Kept your network location',(r.place||'Your network location')+' · your device\'s position (±'+r.gacc+' m) was only a rough guess (worse than 5 km), so it was not used. Try again with Wi-Fi or GPS on.');else if(r&&r.src==='gps')ok('Location updated','±'+r.acc+' m · '+(r.place||''));else bad('Couldn\'t get precise location','Allow location access in your browser')}
+async function untrust(did){try{patchSec('devices',d=>({devices:d.devices.filter(x=>x.did!==did)}));await api('untrust',{did});ok('Device removed');need(['devices','sessions'],1)}catch(e){bad(e.message);need(['devices'],1)}}
+const SEC_TYPES=['sign_in','password_changed','password_reset','locked','failed_signin','session_revoked','challenge','challenge_denied'];
+function alertsOn(){return lsGet('asax_alerts')==='1'&&'Notification' in window&&Notification.permission==='granted'}
+const alertsText=()=>alertsOn()?'🔔 Security alerts on · tap to turn off':'🔔 Turn on security alerts on this device';function paintAlerts(){repaint()}
+const SESS=()=>{const d=ST.sessions;if(!d)return '<div class="skel"></div>';return d.sessions.map(s=>`<div class="item" data-k="s${s.id}"><div class="ic">${/iOS|Android/.test(s.device)?ICONS.phone:ICONS.device}</div><div class="meta"><b>${esc(s.device||'Unknown device')}</b><span>${s.current?'<span style="color:var(--ok)">This device</span> · ':''}${esc(s.place||'Location unknown')}${s.ip?' · '+esc(s.ip):''}<br>Signed in ${full(s.createdAt)} · active ${ago(s.lastSeen)}</span></div>${s.current?'':`<button class="link" onclick="revoke('${s.id}')">Sign out</button>`}</div>`).join('')||'<div class="empty">No devices</div>'};
+const DEVS=()=>{const d=ST.devices;if(!d)return '<div class="skel"></div>';return d.devices.map(s=>`<div class="item" data-k="d${s.did}"><div class="ic">${/iOS|Android/.test(s.name)?ICONS.phone:ICONS.device}</div><div class="meta"><b>${esc(s.name)}</b><span>${s.current?'<span style="color:var(--ok)">This device</span> · ':''}${esc(s.place||'Unknown')} · last ${ago(s.lastAt)}<br>${s.usual?'<span class="chip ok">MOST USED</span> ':''}${s.pct}% of sign-ins${s.fresh?' · <span class="warn">new — sensitive actions locked for 24 h</span>':''}</span></div>${s.current?'':`<button class="link" onclick="untrust('${s.did}')">Remove</button>`}</div>`).join('')||'<div class="empty">None yet</div>'};
+const PKS=()=>{const d=ST.passkeys;if(!d)return '<div class="skel"></div>';return d.keys.length?d.keys.map(k=>`<div class="item pkit" data-k="p${esc(k.id)}"><div class="ic kart">${pkArt(k.id,42)}</div><div class="meta"><b>${esc(k.label)}</b><span>Added ${ago(k.at)} · ${k.last?'used '+ago(k.last):'never used'}</span></div><button class="link" onclick="pkDel('${esc(k.id)}')">Remove</button></div>`).join(''):`<div class="pk-empty">${pkArt('empty',64,10)}<br>No passkeys yet.<br><button class="btn primary mini" style="margin-top:14px" onclick="pkAdd()">Create your first passkey</button></div>`};
+const PKCARD=()=>{const n=ST.passkeys?ST.passkeys.keys.length:0;return `<div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3>Passkeys</h3><button class="btn primary mini pk-add" onclick="pkAdd()">Add passkey</button></div><div class="pkv-hero"><div class="pkmini">${pkArt('hero',58,11)}</div><div><p class="sub" style="margin:0;font-size:13.5px">Sign in with your fingerprint, face or screen lock — no password needed.</p><div class="pkcap">${[0,1,2,3,4,5].map(i=>`<i class="${i<n?'on':''}" style="--i:${i}"></i>`).join('')}<small>${n} of 6</small></div></div></div>${n===1?'<div class="pk-hint">Add a second passkey as a backup in case you lose this device.</div>':''}<div id="pks">${PKS()}</div></div>`};
+async function toggleAlerts(){if(alertsOn()){lsSet('asax_alerts','0');paintAlerts();return ok('Alerts off')}if(!('Notification' in window))return bad('Notifications not supported');const p=await Notification.requestPermission();if(p!=='granted')return bad('Permission denied');lsSet('asax_alerts','1');lsSet('asax_alerts_seen',String(Date.now()));paintAlerts();ok('Alerts on')}
+function pollAlerts(){const d=ST.activity;if(!d||!alertsOn())return;try{const seen=Number(lsGet('asax_alerts_seen')||0);
+  d.items.filter(a=>a.at>seen&&SEC_TYPES.includes(a.type)&&!(a.type==='sign_in'&&a.device===device()&&a.ip===(GEO&&GEO.ip))).reverse().forEach(a=>{try{new Notification('ASAX ACCOUNT · '+((ACT[a.type]||[a.type])[0]),{body:(a.detail||'')+(a.place?' · '+a.place:'')})}catch(e){}island('err',(ACT[a.type]||[a.type])[0],a.place||a.device||'')});if(d.items.length)lsSet('asax_alerts_seen',String(Math.max(seen,d.items[0].at)))}catch(e){}}
+async function savePw(e){e.preventDefault();const r=await busy(e.target.querySelector('button'),'Updating password…',()=>api('changePassword',{oldPassword:$('#op').value,newPassword:$('#np').value})).catch(()=>null);if(r){e.target.reset();meter('');ok('Password updated','Other devices were signed out');need(['sessions','me'],1)}}
+async function revoke(id){try{patchSec('sessions',d=>({sessions:d.sessions.filter(x=>x.id!==id)}));await api('revoke',{id});ok('Device signed out');need(['sessions','me'],1)}catch(e){bad(e.message);need(['sessions'],1)}}
+async function revokeAll(){try{patchSec('sessions',d=>({sessions:d.sessions.filter(x=>x.current)}));const r=await api('revokeOthers');ok(r.removed?'Signed out '+r.removed+' device'+(r.removed>1?'s':''):'No other devices');need(['sessions','me'],1)}catch(e){bad(e.message);need(['sessions'],1)}}
+function RSystems(){const d=ST.me,H=head('Systems','ASAX systems that remember your sign-in.');if(!d)return H+'<div class="card" id="sy"><div class="skel"></div></div>';
+  return H+'<div class="card" id="sy">'+(d.systems.length?d.systems.map(s=>`<div class="item" data-k="${esc(s.id)}"><div class="ic" style="font-weight:700">${esc(s.name.split(' ').pop()[0])}</div><div class="meta"><b>${esc(s.name)}</b><span>${esc(s.description||'ASAX system')} · Last used ${ago(s.lastAt)} · ${s.count} sign-in${s.count>1?'s':''}</span></div><button class="link" onclick="disc('${esc(s.id)}')">Remove</button></div>`).join(''):`<div class="empty">No systems yet. Choose <b style="color:var(--text)">Sign in with ASAX ACCOUNT</b> in any ASAX system and it will appear here.</div>`)+'</div>'}
+async function disc(id){try{patchSec('me',d=>Object.assign({},d,{systems:d.systems.filter(x=>x.id!==id)}));await api('disconnect',{service:id});ok('Removed from history')}catch(e){bad(e.message);need(['me'],1)}}
+const ACT={sign_in:['Signed in',1],sign_out:['Signed out'],account_created:['Account created',1],profile_updated:['Personal info updated'],password_changed:['Password changed',1],password_reset:['Password reset',1],session_revoked:['Device signed out'],service_signin:['System sign-in',1],service_removed:['System removed'],locked:['Sign-in blocked',1],failed_signin:['Failed sign-in attempt',1],challenge:['Sign-in needed confirmation',1],challenge_ok:['New device approved',1],challenge_denied:['Sign-in blocked by you',1],device_removed:['Trusted device removed'],service_created:['System registered'],service_deleted:['System deleted'],service_secret:['Secret rotated',1],account_deleted:['Account deletion scheduled',1],account_restored:['Account restored',1],details_erased:['Details removed'],passkey_added:['Passkey added',1],passkey_removed:['Passkey removed',1],passkey_signin:['Signed in with passkey',1],pay_enabled:['ASAX Pay turned on'],pay_disabled:['ASAX Pay turned off']};
+function RActivity(){const d=ST.activity,H=head('Activity','Recent sign-ins and changes to your account.');if(!d)return H+'<div class="card" id="ac"><div class="skel"></div></div>';
+  return H+'<div class="card" id="ac">'+(d.items.length?'<div class="tl">'+d.items.map(a=>`<div data-k="${esc(a.id||a.at+a.type)}" class="e ${(ACT[a.type]||[])[1]?'hot':''}"><b style="font-weight:550">${esc((ACT[a.type]||[a.type])[0])}</b><div style="color:var(--text-2);font-size:14px">${esc(a.detail)}</div><div style="color:var(--text-3);font-size:12.5px;margin-top:2px">${full(a.at)}${a.device?' · '+esc(a.device):''}${a.place?' · '+esc(a.place):''}${a.ip?' · IP '+esc(a.ip):''}</div></div>`).join('')+'</div>':'<div class="empty">No activity yet</div>')+'</div>'}
+async function signOut(){try{await api('logout')}catch(e){}dropSession();pending={};clearInterval(pulseT);pulseT=null;ok('Signed out','See you soon');route()}
+
+/* ── developers: integrate "Sign in with ASAX ACCOUNT" ── */
+let SEL=null,KIT={},KTAB='web';
+function btnHtml(){return `<button type="button" onclick="asaxSignIn()" style="display:inline-flex;align-items:center;gap:12px;padding:11px 20px 11px 12px;border-radius:14px;background:#14161b;border:1px solid rgba(255,255,255,.18);color:#fff;font:600 14.5px -apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer">
+  <img src="${HOME}/asax-account.jpeg" alt="ASAX ACCOUNT" style="width:28px;height:28px;border-radius:9px;object-fit:cover;display:block">
+  Sign in with ASAX ACCOUNT</button>`}
+function buildKit(s){const id=s?s.id:'YOUR_SYSTEM_ID',sec=s?s.secret:'YOUR_SECRET',og=s?s.origins[0].replace(/\/.*$/,'').replace(/^(https?:\/\/[^\/]+).*$/,'$1'):'https://yoursite.com';
+KIT.web=`<!-- 1. Paste where the button should appear -->
+${btnHtml()}
+
+<script>
+/* 2. Sign in / sign out helpers */
+var ASAX={service:'${id}',accounts:'${HOME}'};
+function asaxSignIn(){location.href=ASAX.accounts+'/?service='+ASAX.service+'&return='+encodeURIComponent(location.origin+location.pathname)}
+function asaxSignOut(){location.href=ASAX.accounts+'/?service='+ASAX.service+'&logout=1&return='+encodeURIComponent(location.origin+location.pathname)}
+/* optional: silently check if the visitor is already signed in (no UI if not) */
+function asaxSilent(){location.href=ASAX.accounts+'/?service='+ASAX.service+'&prompt=none&return='+encodeURIComponent(location.origin+location.pathname)}
+
+/* 3. Runs on page load: when ASAX sends the visitor back with a one-time ticket, give it to YOUR server */
+(function(){
+  var m=/asax_ticket=([a-f0-9]+)/.exec(location.hash);
+  if(!m)return;
+  history.replaceState(null,'',location.pathname+location.search);
+  fetch('/api/asax-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:m[1]})})
+    .then(function(r){return r.json()}).then(function(user){ /* user = {uid,email,name,firstName,lastName} → you are signed in */ });
+})();
+<\/script>`;
+KIT.gas=`// Google Apps Script — verify the ticket on YOUR server (never in the browser: the secret must stay private)
+const ASAX_API='${API}';
+const ASAX_SERVICE='${id}';
+const ASAX_SECRET='${sec}';
+
+function verifyAsaxTicket(ticket, origin){
+  const r=JSON.parse(UrlFetchApp.fetch(ASAX_API,{method:'post',contentType:'text/plain',muteHttpExceptions:true,
+    payload:JSON.stringify({action:'verifyTicket',service:ASAX_SERVICE,secret:ASAX_SECRET,ticket:ticket,origin:origin||''})}).getContentText());
+  if(!r.ok) throw new Error(r.error);
+  return r.data;
+}`;
+KIT.node=`// Node.js (Express) — POST /api/asax-login
+const API='${API}';
+app.post('/api/asax-login', async (req,res)=>{
+  const r = await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},
+    body:JSON.stringify({action:'verifyTicket',service:'${id}',secret:process.env.ASAX_SECRET,ticket:req.body.ticket,origin:'${og}'})}).then(x=>x.json());
+  if(!r.ok) return res.status(401).json({error:r.error});
+  req.session.user = r.data;
+  res.json(r.data);
+});`;
+KIT.php=`<?php // PHP — asax-login.php
+$ticket = json_decode(file_get_contents('php://input'), true)['ticket'] ?? '';
+$ch = curl_init('${API}');
+curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>true,CURLOPT_HTTPHEADER=>['Content-Type: text/plain'],
+  CURLOPT_POSTFIELDS=>json_encode(['action'=>'verifyTicket','service'=>'${id}','secret'=>getenv('ASAX_SECRET'),'ticket'=>$ticket,'origin'=>'${og}'])]);
+$r = json_decode(curl_exec($ch), true);
+if (!$r['ok']) { http_response_code(401); exit(json_encode(['error'=>$r['error']])); }
+session_start(); $_SESSION['user'] = $r['data'];
+echo json_encode($r['data']);`;}
+let SVCS=[];function RDev(){const inn=!!(TOKEN&&ME);if(inn){SVCS=ST.services?ST.services.services:[];if(!SEL||!SVCS.find(s=>s.id===SEL))SEL=SVCS[0]&&SVCS[0].id}const s=SVCS.find(x=>x.id===SEL);buildKit(s);return DevHtml(inn)}function paintDev(){repaint()}
+function DevHtml(inn){const s=SVCS.find(x=>x.id===SEL),tabs={web:'Browser',gas:'Apps Script',node:'Node.js',php:'PHP'};
+  return(`<div style="margin-bottom:22px"><span class="mono">ASAX ACCOUNT · API</span><h1 style="margin-top:6px">Sign in with ASAX</h1><p class="sub">Let people use their ASAX ACCOUNT to sign in to any system you build. No passwords to store — just verify a one-time ticket on your server.</p></div>
+  <div class="card"><h3>How it works</h3>
+    <div class="step"><i>1</i><div><b>Register your system</b><div style="color:var(--text-2);font-size:14px">${inn?'Below — pick an ID and the address(es) it lives on.':'Sign in, then register it under “Your systems”.'} You get a private <i>secret</i>.</div></div></div>
+    <div class="step"><i>2</i><div><b>Send people to ASAX</b><div style="color:var(--text-2);font-size:14px">Redirect to <span class="mono" style="text-transform:none;letter-spacing:0">${HOME}/?service=ID&amp;return=URL</span>. They sign in (with new-device checks) and come back with a ticket in the address.</div></div></div>
+    <div class="step"><i>3</i><div><b>Verify the ticket on your server</b><div style="color:var(--text-2);font-size:14px">Call <span class="mono" style="text-transform:none;letter-spacing:0">verifyTicket</span> with your secret. You receive their verified name &amp; email. Tickets work once and expire in 2 minutes.</div></div></div></div>
+  <div class="card" style="margin-top:14px"><h3>${inn?'Your systems':'Your systems'}</h3>${inn?`${SVCS.length?`<div class="tabs">${SVCS.map(x=>`<button class="${x.id===SEL?'on':''}" onclick="SEL='${x.id}';buildKit(SVCS.find(z=>z.id==='${x.id}'));paintDev(true)">${esc(x.name)}</button>`).join('')}</div>`:''}
+    ${s?`<div class="kv"><span>System ID</span><span class="mono" style="text-transform:none">${esc(s.id)}</span></div><div class="kv"><span>Allowed addresses</span><span style="text-align:right">${s.origins.map(esc).join('<br>')}</span></div><div class="kv"><span>Secret</span><span><span class="mono" id="sec" style="text-transform:none">${SECV===s.id?esc(s.secret):'••••••••••••••••'}</span> <button class="link" onclick="revealSec()">Show</button> · <button class="link" onclick="copy('${esc(s.secret)}',this)">Copy</button></span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn ghost mini" onclick="editSvc()">Edit</button><button class="btn ghost mini" onclick="rotSvc()">Rotate secret</button><button class="btn danger ghost mini" onclick="delSvc()">Delete</button></div>`:''}
+    <form onsubmit="addSvc(event)" style="margin-top:${s?22:0}px"><h3 style="font-size:15px;margin-bottom:4px">Register a new system</h3><div class="row"><div><label>Name</label><input id="sn" placeholder="My Shop" required></div><div><label>ID (optional)</label><input id="si" placeholder="my-shop"></div></div>
+    <label>Allowed addresses (comma separated)</label><input id="so2" placeholder="https://myshop.co.ke, http://localhost:3000" required><label>Description</label><input id="sd" placeholder="Orders and inventory"><button class="btn primary" style="margin-top:20px">Register system</button></form>`
+    :`<p class="sub">Sign in to register and manage your systems.</p><button class="btn primary" style="margin-top:14px" onclick="pending.view='signin';pending.auth=1;route()">Sign in</button>`}</div>
+  <div class="card" style="margin-top:14px"><h3>Integration kit</h3><p class="sub" style="margin-bottom:4px">${s?'Ready to paste — already filled in for <b style="color:var(--text)">'+esc(s.name)+'</b>.':'Replace YOUR_SYSTEM_ID and YOUR_SECRET after registering.'}</p>
+    <div class="tabs">${Object.keys(tabs).map(k=>`<button class="${k===KTAB?'on':''}" onclick="KTAB='${k}';paintDev(${inn})">${tabs[k]}</button>`).join('')}</div>
+    <div class="code" id="kc">${esc(KIT[KTAB])}</div><button class="btn primary" style="margin-top:12px" onclick="copy(KIT[KTAB],this)">Copy code</button></div>
+  <div class="grid g2" style="margin-top:14px"><div class="card"><h3>The button</h3><p class="sub" style="margin-bottom:16px">Drop it anywhere. It's included in the Browser snippet.</p><div class="sw" onclick="ok('That\\'s the ASAX button')">${MARK}<span>Sign in with ASAX ACCOUNT</span></div><div style="margin-top:14px"><button class="btn ghost mini" onclick="copy(btnHtml(),this)">Copy button HTML</button></div></div>
+  <div class="card"><h3>Good to know</h3><div style="color:var(--text-2);font-size:14px;line-height:1.7">• <b style="color:var(--text)">Remembered sessions</b> — returning users are signed back in automatically.<br>• <b style="color:var(--text)">Sign out</b> — send people to <span class="mono" style="text-transform:none">?logout=1&amp;return=…</span>.<br>• <b style="color:var(--text)">Silent check</b> — <span class="mono" style="text-transform:none">&amp;prompt=none</span> returns <span class="mono" style="text-transform:none">#asax_error=login_required</span> if nobody is signed in.<br>• Only your registered addresses can receive tickets. Keep the secret on the server.</div></div></div>`)}
+function revealSec(){SECV=SEL;repaint()}
+async function addSvc(e){e.preventDefault();const r=await busy(e.target.querySelector('button'),'Registering…',()=>api('registerService',{name:$('#sn').value,id:$('#si').value,origins:$('#so2').value,description:$('#sd').value})).catch(()=>null);if(r){SEL=r.service.id;ok('System registered',r.service.name);await need(['services'],1);showDetails(r.service,r.api,'registered')}}
+function editSvc(){const s=SVCS.find(x=>x.id===SEL);modal(`<h2>Edit ${esc(s.name)}</h2><label>Name</label><input id="en" value="${esc(s.name)}"><label>Allowed addresses</label><input id="eo" value="${esc(s.origins.join(', '))}"><label>Description</label><input id="ed" value="${esc(s.description)}"><div style="display:flex;gap:10px;margin-top:22px"><button class="btn ghost" style="flex:1" onclick="closeModal()">Cancel</button><button class="btn primary" style="flex:1" onclick="saveSvc()">Save</button></div>`)}
+async function saveSvc(){try{await api('updateService',{id:SEL,name:$('#en').value,origins:$('#eo').value,description:$('#ed').value});closeModal();ok('Saved');need(['services'],1)}catch(e){bad(e.message)}}
+function showDetails(sv,api,what){const L=[['System ID',sv.id],['Secret',sv.secret],['Allowed addresses',sv.origins.join(', ')],['API URL',api||API],['Sign-in link',HOME+'/?service='+sv.id+'&return=YOUR_URL']];
+  modal(`<div class="center"><div class="tile" style="margin:0 auto 14px">✓</div><h2>${esc(sv.name)} ${what}</h2><p class="sub">Save these now. A copy was also sent to your notifications and stays unread until you mark it read.</p></div>${L.map(x=>`<div class="kv" style="align-items:center"><span>${x[0]}</span><span style="text-align:right;min-width:0"><span class="mono" style="text-transform:none;letter-spacing:0;word-break:break-all;font-size:11.5px;color:var(--text)">${esc(x[1])}</span> <button class="link" onclick="copy(this.dataset.v,this)" data-v="${esc(x[1])}">Copy</button></span></div>`).join('')}<div style="display:flex;gap:10px;margin-top:20px"><button class="btn ghost" style="flex:1" onclick="closeModal();go('notifications')">Notifications</button><button class="btn primary" style="flex:1" onclick="closeModal()">Done</button></div>`);doPulse()}
+async function rotSvc(){const pw=await askPw('Rotate secret','The old secret stops working immediately. Update your server afterwards.','Rotate');if(!pw)return;try{const r=await api('rotateSecret',{id:SEL,password:pw});ok('New secret created');await need(['services'],1);showDetails(r.service,r.api,'has a new secret')}catch(e){bad(e.message)}}
+async function delSvc(){const pw=await askPw('Delete system','People will no longer be able to sign in to it with ASAX ACCOUNT.','Delete',true);if(!pw)return;try{await api('deleteService',{id:SEL,password:pw});SEL=null;ok('System deleted');need(['services'],1)}catch(e){bad(e.message)}}
+
+/* ── Finance menu · ASAX PAY (connected from ASAX FINANCE) ── */
+const FIN_API='https://script.google.com/macros/s/AKfycbxYUAqclRg8QeqmK1OWlKwoJEbHD-mVjE8y96vsopIU55yJXwHXbrUHfwjGFsuyfny7Zw/exec',FIN_HOME='https://finance.asax.co.ke';
+var FIN={busy:0,token:null,data:null,err:'',unl:false,at:0,pin:null,perr:''};try{FIN.token=sessionStorage.getItem('asax_fin')}catch(e){}
+let FTAB='all',FHIDE=lsGet('asax_pay_hide')==='1';
+const PL=`<img src="https://finance.asax.co.ke/asax-pay.jpeg" alt="ASAX PAY" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block" onerror="this.outerHTML=IW">`,IW='<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h13v3"/><path d="M3 7v10a2 2 0 002 2h15a1 1 0 001-1V9a1 1 0 00-1-1H5a2 2 0 01-2-2z"/><circle cx="16.5" cy="13.5" r="1.1"/></svg>',
+  IIN='<svg viewBox="0 0 24 24"><path d="M17 7L7 17M7 9v8h8"/></svg>',IOUT='<svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+const finSys=()=>ST.me&&(ST.me.systems||[]).find(x=>x.id==='finance'),finLinked=()=>!!finSys();
+function payOn(){const p=ST.prefs;if(p&&!p.local&&p.pay!==undefined)return !!+p.pay;return lsGet('asax_pay')!=='0'}
+function navSync(){const b=$('#navFin');if(b)b.classList.toggle('hide',!(ME&&finLinked()&&payOn()));fitNav()}
+/* keep every nav tab reachable on desktop */
+function fitNav(){try{const h=document.querySelector('header'),n=$('#nav');if(!h||!n)return;
+ const set=v=>{h.classList.toggle('stack',v);document.body.classList.toggle('stack',v)};
+ if(n.classList.contains('hide')||window.innerWidth<1120){set(false);return}
+ const fin=$('#navFin'),finOn=!!fin&&!fin.classList.contains('hide');
+ const tr=h.style.transition;h.style.transition='none';
+ set(false);void h.offsetWidth;
+ const over=n.scrollWidth>n.clientWidth+1;
+ set(finOn||over);void h.offsetWidth;
+ requestAnimationFrame(()=>{h.style.transition=tr});
+ const on=n.querySelector('button.on');if(on&&n.scrollWidth>n.clientWidth+1)n.scrollLeft=on.offsetLeft-(n.clientWidth-on.offsetWidth)/2}catch(e){}}
+window.addEventListener('resize',fitNav);window.addEventListener('load',fitNav);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitNav);
+document.addEventListener('DOMContentLoaded',()=>{const n=document.getElementById('nav');if(n)n.addEventListener('wheel',e=>{if(n.scrollWidth<=n.clientWidth)return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){n.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false})});
+
+const mny=(n,c)=>{n=Number(n)||0;c=c||'KES';try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:2}).format(n)}catch(e){return c+' '+n.toFixed(2)}};
+const txIn=t=>t.mode==='deposit'||t.mode==='in',txSt=t=>{const x=String(t.status||'').toUpperCase();return /FAIL|ERR|CANCEL|REJECT|INSUFF|DECLIN/.test(x)?'failed':/PEND|PROCESS|QUEUE|INIT|WAIT/.test(x)?'pending':'done'};
+const txTitle=t=>{const n=t.name||'ASAX PAY';return t.mode==='deposit'?'Top-up · '+n:t.mode==='in'?'Received from '+n:t.mode==='withdraw'?'Withdrawal · '+n:'Sent to '+n};
+async function finPost(body){let r;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000);try{r=await fetch(FIN_API,{method:'POST',body:JSON.stringify(body),signal:ac.signal,headers:{'Content-Type':'text/plain;charset=utf-8'}}).then(x=>x.json())}catch(e){throw{code:'NET',message:e&&e.name==='AbortError'?'ASAX FINANCE took too long to answer. Try again.':'Could not reach ASAX FINANCE. Check your connection.'}}finally{clearTimeout(tm)}
+  if(!r||!r.ok)throw{code:r&&r.code,message:(r&&(r.error||r.message))||'ASAX FINANCE did not respond.'};return r}
+async function finLogin(){const t=await api('issueTicket',{service:'finance',returnUrl:FIN_HOME+'/'});const r=await finPost({action:'asaxLogin',ticket:t.ticket,scope:'pay',device:device()});
+  FIN.token=r.token;try{sessionStorage.setItem('asax_fin',r.token)}catch(e){}ok('Connected to ASAX FINANCE','ASAX Pay is ready');return r}
+async function finLoad(force,silent){
+  if(FIN.busy&&Date.now()-(FIN.t0||0)<45000)return;await need(['me','prefs']);if(!TOKEN||!finLinked()||!payOn()||!FIN.pin)return;
+  if(!force&&FIN.data&&Date.now()-FIN.at<20000)return;
+  FIN.busy=1;FIN.t0=Date.now();try{repaint()}catch(e){}
+  try{const call=()=>finPost({action:'payLite',token:FIN.token,pin:FIN.pin});let r;
+    try{if(!FIN.token)await finLogin();r=await call()}
+    catch(e){if(FIN.token&&(e.code==='AUTH'||/session|sign in|expired/i.test(e.message||''))){FIN.token=null;await finLogin();r=await call()}else throw e}
+    const k=r.kian||{};FIN.data={bal:k.bal||0,tx:k.tx||[]};FIN.at=Date.now();FIN.err='';FIN.unl=false}
+  catch(e){const m=String(e.message||'');if(e&&(e.code==='PIN'||e.code==='LOCK')){FIN.pin=null;FIN.data=null;FIN.err='';FIN.perr=m;if(!silent)bad(e.code==='LOCK'?'ASAX Pay locked':'Wrong PIN',m)}else if(/ASAX_UNLINKED/.test(m)){FIN.unl=true;FIN.err=m.split('::')[2]||'Link your ASAX ACCOUNT inside ASAX FINANCE first.'}else{FIN.unl=false;FIN.err=(m||'Something went wrong.')+(e&&e.code&&e.code!=='NET'?' ['+e.code+']':'')}if(!silent&&FIN.err)bad(FIN.unl?'Link ASAX FINANCE first':'ASAX FINANCE',FIN.err)}
+  finally{FIN.busy=0;try{repaint()}catch(e){}}}
+async function finRefresh(){if(FIN.err||!FIN.data){FIN.token=null;try{sessionStorage.removeItem('asax_fin')}catch(e){}}FIN.err='';FIN.busy=0;await finLoad(true);if(!FIN.err)ok('ASAX Pay updated')}
+async function finUnlock(){const el=$('#fpin'),v=el?el.value.trim():'';if(!/^\d{4,8}$/.test(v))return bad('Enter your ASAX PAY PIN','4 to 8 digits');
+  FIN.pin=v;FIN.perr='';await finLoad(true);const e2=$('#fpin');if(e2)e2.value='';if(FIN.data)ok('ASAX Pay unlocked','Balance and transactions are visible')}
+function finLock(quiet){FIN.pin=null;FIN.data=null;FIN.err='';FIN.perr='';FIN.unl=false;if(!quiet)island('info','ASAX Pay locked','Enter your PIN to view it again');repaint()}
+function lockCard(){const b=FIN.busy;return `<div class="card wal" data-k="pay" style="padding:30px 24px"><div style="max-width:340px;margin:0 auto;text-align:center"><div class="tile" style="margin:0 auto 16px">${PL}</div><h2>ASAX PAY is locked</h2><p class="sub" style="font-size:14px">Enter your ASAX PAY PIN to see your balance and transactions.</p>
+  <label style="text-align:left">PIN</label><input id="fpin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••" style="text-align:center;font:500 22px var(--mono);letter-spacing:.3em" onkeydown="if(event.key==='Enter')finUnlock()">
+  ${FIN.perr?`<div style="color:var(--danger);font-size:13px;margin-top:10px">${esc(FIN.perr)}</div>`:''}<button class="btn primary block" onclick="finUnlock()" ${b?'disabled':''}>${b?'Unlocking…':'Unlock'}</button></div></div>`}
+function finEye(){FHIDE=!FHIDE;lsSet('asax_pay_hide',FHIDE?'1':'0');repaint()}
+async function setPay(on){lsSet('asax_pay',on?'1':'0');if(!ST.prefs){ST.prefs={pay:on?1:0};HS.prefs=hsh(ST.prefs)}patchSec('prefs',()=>({pay:on?1:0}));
+  try{await api('prefSet',{key:'pay',val:on?1:0})}catch(e){}
+  if(on){ok('ASAX Pay enabled','Showing in your Finance menu');if(curView()==='finance')finLoad(true)}else island('info','ASAX Pay disabled','Hidden until you turn it back on')}
+function RFinance(){const H=head('Finance','Your ASAX FINANCE services, right inside your ASAX ACCOUNT.');if(!ST.me)return H+'<div class="card"><div class="skel"></div></div>';
+  const s=finSys();if(!s)return H+'<div class="card"><div class="empty">ASAX FINANCE isn\'t connected yet.<br>Choose <b style="color:var(--text)">Sign in with ASAX ACCOUNT</b> in ASAX FINANCE and this menu will unlock.</div></div>';
+  return H+`<div class="card" data-k="fsrc" style="padding:18px 22px;margin-bottom:14px"><div class="item" style="border:0;padding:0"><div class="ic" style="font-weight:700">F</div><div class="meta"><b>ASAX FINANCE</b><span>${esc(s.description||'Payments, ledgers and staff operations')} · last used ${ago(s.lastAt)} · ${s.count} sign-in${s.count>1?'s':''}</span></div><span class="chip ok">● CONNECTED</span></div></div>`+payCard()}
+function payCard(){
+  if(!payOn())return `<div class="card" data-k="pay"><div class="item" style="border:0;padding:0"><div class="ic">${PL}</div><div class="meta"><b>ASAX PAY is off</b><span>Your wallet and transactions are hidden. Turn it back on any time.</span></div><button class="btn primary mini" onclick="setPay(true)">Enable ASAX Pay</button></div></div>`;
+  const d=FIN.data;
+  if(!d&&!FIN.pin)return lockCard();
+  if(!d&&FIN.err&&!FIN.busy)return `<div class="card" data-k="pay"><div class="item" style="border:0;padding:0"><div class="ic">${ICONS.shield}</div><div class="meta"><b>${FIN.unl?'Link your staff account first':/LOCKDOWN/.test(FIN.err)?'Account under security lockdown':'Couldn\'t load ASAX Pay'}</b><span>${esc(FIN.err)}</span></div><button class="btn primary mini" onclick="finRefresh()" ${FIN.busy?'disabled':''}>${FIN.busy?'Retrying…':FIN.unl?'Check again':'Retry'}</button></div></div>`;
+  if(!d)return `<div class="card" data-k="pay"><div class="skel" style="width:40%;height:12px"></div><div class="skel" style="width:62%;height:34px;margin:16px 0"></div><div class="skel" style="width:80%"></div></div>`;
+  const H=v=>FHIDE?'••••••':v,now=Date.now(),m30=d.tx.filter(t=>txSt(t)==='done'&&now-t.d<2592e6),tin=m30.filter(txIn).reduce((a,t)=>a+(+t.amt||0),0),tout=m30.filter(t=>!txIn(t)).reduce((a,t)=>a+(+t.amt||0),0);
+  const L=d.tx.filter(t=>FTAB==='all'||(FTAB==='in'?txIn(t):!txIn(t))).slice(0,60);
+  const rows=L.length?L.map((t,i)=>{const st=txSt(t),inn=txIn(t);return `<div class="item" data-k="t${i}${esc(t.ref)}"><div class="ic" style="color:${st==='failed'?'var(--danger)':inn?'var(--ok)':'var(--text-2)'}">${inn?IIN:IOUT}</div><div class="meta"><b>${esc(txTitle(t))}</b><span>${esc(t.ref)} · ${full(t.d)}</span></div><div class="amt" style="color:${st==='failed'?'var(--text-3)':inn?'var(--ok)':'var(--text)'};${st==='failed'?'text-decoration:line-through':''}">${H((inn?'+':'−')+mny(t.amt,t.cur))}<small style="color:${st==='failed'?'var(--danger)':st==='pending'?'#ffd98a':'var(--text-3)'}">${st==='failed'?'FAILED':st==='pending'?'PENDING':'COMPLETED'}</small></div></div>`}).join(''):'<div class="empty">No transactions here yet</div>';
+  return `<div class="card wal" data-k="pay" style="padding:28px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:12px"><div class="ic" style="width:42px;height:42px;border-radius:13px;border:1px solid var(--rim);display:grid;place-items:center">${PL}</div><div><span class="mono">ASAX PAY · KIAN ACCOUNT</span><div style="color:var(--text-3);font-size:12.5px;margin-top:2px">Connected from ASAX FINANCE · updated ${ago(FIN.at)}</div></div></div>
+    <div style="display:flex;gap:8px"><button class="btn ghost mini" onclick="finEye()">${FHIDE?'Show':'Hide'}</button><button class="btn ghost mini" onclick="finLock()">Lock</button><button class="btn ghost mini" onclick="finRefresh()" ${FIN.busy?'disabled':''}>${FIN.busy?'Updating…':'Refresh'}</button></div></div>
+    <div class="stat" style="font-size:44px;margin-top:24px">${H(mny(d.bal))}</div><div style="color:var(--text-2)">Available balance</div>
+    <div style="display:flex;gap:34px;flex-wrap:wrap;margin-top:22px"><div><span class="mono">In · 30 days</span><div style="font-size:18px;font-weight:600;margin-top:4px;color:var(--ok)">${H('+'+mny(tin))}</div></div><div><span class="mono">Out · 30 days</span><div style="font-size:18px;font-weight:600;margin-top:4px">${H('−'+mny(tout))}</div></div><div><span class="mono">Transactions</span><div style="font-size:18px;font-weight:600;margin-top:4px">${d.tx.length}</div></div></div>
+    <div style="margin-top:22px"><a class="btn ghost mini" style="text-decoration:none" href="${FIN_HOME}/" target="_blank" rel="noopener">Open ASAX FINANCE ${ICONS.arrow.replace('<svg','<svg style="width:14px;height:14px"')}</a></div></div>
+  <div class="card" data-k="ptx" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3>Transactions</h3><div class="tabs" style="margin:0">${[['all','All'],['in','Money in'],['out','Money out']].map(x=>`<button class="${FTAB===x[0]?'on':''}" onclick="FTAB='${x[0]}';repaint()">${x[1]}</button>`).join('')}</div></div><div style="margin-top:14px">${rows}</div></div>`}
+function RSettings(){const H=head('Settings','Choose what shows up in your ASAX ACCOUNT.');if(!ST.me)return H+'<div class="card"><div class="skel"></div></div>';const on=payOn(),fs=finSys(),others=(ST.me.systems||[]).filter(x=>x.id!=='finance');
+  const fin=fs?`<div class="item" data-k="spay"><div class="ic">${PL}</div><div class="meta"><b>${esc(fs.name||'ASAX FINANCE')}</b><span>Finance menu &amp; ASAX Pay wallet · ${on?'Showing in the top bar':'Hidden from the top bar'} · from your Systems</span></div><span class="chip ${on?'ok':''}">${on?'● ON':'OFF'}</span><button class="tg ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="ASAX FINANCE" onclick="setPay(${!on})"><i></i></button></div>`:'';
+  const rest=others.map(x=>`<div class="item" data-k="sv${esc(x.id)}"><div class="ic" style="font-weight:700">${esc(x.name.split(' ').pop()[0])}</div><div class="meta"><b>${esc(x.name)}</b><span>${esc(x.description||'ASAX system')} · from your Systems</span></div><span class="chip ok">● CONNECTED</span></div>`).join('');
+  return H+`<div class="card"><h3 style="margin-bottom:4px">Connected services</h3><p class="sub" style="margin:0 0 16px;font-size:13.5px">Systems you've signed in to with ASAX ACCOUNT. Turn one off to hide its menu from the top bar.</p>${fin}${rest}${(fin||rest)?'':'<div class="empty">No systems connected yet.<br>Choose <b style="color:var(--text)">Sign in with ASAX ACCOUNT</b> in any ASAX system and it will appear here.</div>'}</div>`}
+
+/* ── passkeys (WebAuthn) — studio ── */
+const PK=!!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create);
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=x=>{x=x.replace(/-/g,'+').replace(/_/g,'/');while(x.length%4)x+='=';return Uint8Array.from(atob(x),c=>c.charCodeAt(0))};
+const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+function pkRid(seed,n,R){let s=(seed>>>0)||1;const rnd=()=>(s=(s*1664525+1013904223)>>>0)/4294967296,cx=100+(rnd()-.5)*14,cy=104+(rnd()-.5)*14,sq=.8+rnd()*.25,out=[];
+  for(let i=0;i<n;i++){const r=6+i*(R-6)/n,gap=.35+rnd()*.55,a0=rnd()*6.283,pts=[];for(let k=0;k<=28;k++){const a=a0+(6.283-gap)*k/28,w=1+Math.sin(a*3+i)*.045*(1+i*.04);pts.push((cx+Math.cos(a)*r*w).toFixed(1)+' '+(cy+Math.sin(a)*r*w*sq).toFixed(1))}out.push('M'+pts.join('L'))}return out}
+const PKA={};
+function pkArt(id,s,n){n=n||14;const k=id+n;let P=PKA[k];if(!P){const h=hsh(id);P=PKA[k]={d:pkRid(h,n,92),rot:h%360}}
+  return `<svg class="pkart" viewBox="0 0 200 200" style="--s:${s}px;--w:${s<30?9:s<50?5.5:4}"><g style="transform:rotate(${P.rot}deg);transform-origin:100px 100px">${P.d.map((d,i)=>`<path pathLength="1" style="--i:${i}" d="${d}"/>`).join('')}</g></svg>`}
+let PKC=null;
+function pkWarm(){if(PKC&&Date.now()-PKC.t<150000)return;const c=PKC={t:Date.now(),p:api('passkeyChallenge',{},false).then(r=>r.challenge)};c.p.catch(()=>{if(PKC===c)PKC=null})}
+async function pkChal(){const c=PKC&&Date.now()-PKC.t<150000?PKC:null;PKC=null;if(c)try{return await c.p}catch(e){}return(await api('passkeyChallenge',{},false)).challenge}
+function pkErr(e){const m={NotAllowedError:'Cancelled or timed out. Try again when you’re ready.',InvalidStateError:'This device already has a passkey for your account.',NotSupportedError:'This device can’t create that kind of passkey.',SecurityError:'Passkeys only work on '+location.hostname+'.'};return{message:m[e&&e.name]||(e&&e.message)||'Something went wrong'}}
+function scr(el,txt,ms){const g='01abcdef#%$&*',t0=performance.now();clearInterval(el._i);el._i=setInterval(()=>{const p=Math.min(1,(performance.now()-t0)/(ms||500)),n=Math.floor(txt.length*p);el.textContent=txt.slice(0,n)+[...txt.slice(n)].map(c=>c===' '?' ':g[Math.random()*g.length|0]).join('');if(p>=1){clearInterval(el._i);el.textContent=txt}},32)}
+
+/* the ceremony: full-screen stage with a live fingerprint scanner, orbiting particles, a 4-step tracker and a success burst */
+function pkx(kind){
+  const add=kind==='add',L=add?['Challenge','Create key','Register','Done']:['Challenge','Passkey','Verify','Signed in'],RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const old=document.getElementById('pkx');if(old)old.remove();
+  const el=document.createElement('div');el.id='pkx';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
+  const P=pkRid(7,17,94).map((d,i)=>`<path pathLength="1" style="--i:${i}" d="${d}"/>`).join('');
+  el.innerHTML=`<canvas></canvas><div class="pkx-st"><div class="pkx-orb"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><div class="pkx-disc"><svg class="pkart pkx-fp" viewBox="0 0 200 200" style="--w:2.6"><defs><linearGradient id="pkg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="pkm" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><rect id="pkb" x="0" y="-60" width="200" height="60" fill="url(#pkg)"/></mask></defs><g class="fb">${P}</g><g class="fl" mask="url(#pkm)">${P}</g></svg>
+  <svg class="pkx-g pkx-ck" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><svg class="pkx-g pkx-xx" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
+  <h2 id="pkxT"></h2><p id="pkxS"></p><code id="pkxH"></code><div class="pkx-steps">${L.map(x=>`<div class="s"><i></i>${x}</div>`).join('')}</div><div class="pkx-b"><button class="btn primary" id="pkxR" hidden>Try again</button><button class="btn ghost" id="pkxC">Cancel</button></div></div>`;
+  document.body.appendChild(el);
+  const $e=s=>el.querySelector(s),T=$e('#pkxT'),S=$e('#pkxS'),H=$e('#pkxH'),cb=$e('#pkxC'),rb=$e('#pkxR'),steps=[...el.querySelectorAll('.s')],orb=$e('.pkx-orb'),disc=$e('.pkx-disc'),band=$e('#pkb'),cv=$e('canvas'),cx=cv.getContext('2d');
+  const ac=new AbortController();let dead=false,cancelled=false,state='wait',K=1,C=[244,246,251],W,Hh,raf=0,last=performance.now(),tk;const dpr=Math.min(2,devicePixelRatio||1),B=[];
+  const rs=()=>{W=innerWidth;Hh=innerHeight;cv.width=W*dpr;cv.height=Hh*dpr;cx.setTransform(dpr,0,0,dpr,0,0)};rs();addEventListener('resize',rs);
+  const O=Array.from({length:62},()=>({a:Math.random()*6.283,r:120+Math.random()*200,s:(.12+Math.random()*.45)*(Math.random()<.5?-1:1),z:.8+Math.random()*1.7,p:Math.random()*6}));
+  const spawn=(n,soft)=>{const b=orb.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;for(let i=0;i<n;i++){const a=Math.random()*6.283,v=(soft?40:90)+Math.random()*(soft?160:420);B.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,z:1+Math.random()*2})}};
+  const loop=t=>{if(dead)return;raf=requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1e3);last=t;const per=state==='verify'?650:1900;band.setAttribute('y',-60+((t%per)/per)*270);
+    if(RM)return;const b=orb.getBoundingClientRect(),ox=b.left+b.width/2,oy=b.top+b.height/2;K+=((state==='verify'?.5:state==='err'?2.6:state==='ok'?1.9:1)-K)*.05;cx.clearRect(0,0,W,Hh);cx.globalCompositeOperation='lighter';const rgb=C.join(',');
+    const pos=O.map(o=>{o.a+=o.s*dt*(state==='verify'?3.2:1);o.p+=dt*2;const x=ox+Math.cos(o.a)*o.r*K,y=oy+Math.sin(o.a)*o.r*K*.78;cx.fillStyle='rgba('+rgb+','+(.22+.3*Math.sin(o.p))+')';cx.beginPath();cx.arc(x,y,o.z,0,6.283);cx.fill();return[x,y]});
+    cx.lineWidth=.6;for(let i=0;i<pos.length;i++)for(let j=i+1;j<pos.length;j++){const d=Math.hypot(pos[i][0]-pos[j][0],pos[i][1]-pos[j][1]);if(d<70){cx.strokeStyle='rgba('+rgb+','+(.1*(1-d/70))+')';cx.beginPath();cx.moveTo(pos[i][0],pos[i][1]);cx.lineTo(pos[j][0],pos[j][1]);cx.stroke()}}
+    for(let i=B.length-1;i>=0;i--){const p=B[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.965;p.vy*=.965;p.l-=dt*.7;if(p.l<=0){B.splice(i,1);continue}cx.fillStyle='rgba('+rgb+','+p.l+')';cx.beginPath();cx.arc(p.x,p.y,p.z*p.l+.4,0,6.283);cx.fill()}};
+  raf=requestAnimationFrame(loop);
+  const mv=e=>{if(RM)return;const b=orb.getBoundingClientRect();orb.style.setProperty('--rx',(-(e.clientY-b.top-b.height/2)/Hh*18)+'deg');orb.style.setProperty('--ry',((e.clientX-b.left-b.width/2)/W*18)+'deg');disc.style.setProperty('--mx',Math.max(0,Math.min(100,(e.clientX-b.left)/b.width*100))+'%');disc.style.setProperty('--my',Math.max(0,Math.min(100,(e.clientY-b.top)/b.height*100))+'%')};
+  el.addEventListener('pointermove',mv);
+  const kd=e=>{if(e.key==='Escape'){e.preventDefault();cb.click()}};document.addEventListener('keydown',kd);
+  const hx=()=>{let r='';for(let i=0;i<30;i++)r+='0123456789abcdef'[Math.random()*16|0];return r};
+  tk=setInterval(()=>{H.textContent='challenge · '+hx()},90);
+  const X={signal:ac.signal,get cancelled(){return cancelled},
+    step(i,t,s){steps.forEach((x,j)=>{x.classList.toggle('done',j<i);x.classList.toggle('on',j===i)});el.style.setProperty('--p',i/(L.length-1));if(t)scr(T,t,420);if(s!=null)S.textContent=s;state=i>=2?'verify':'wait';vib(12)},
+    hash(v){clearInterval(tk);scr(H,'key · '+v.slice(0,12)+'…'+v.slice(-6),700)},
+    async ok(t,s,h,ms){state='ok';C=[155,230,180];clearInterval(tk);steps.forEach(x=>{x.classList.remove('on');x.classList.add('done')});el.style.setProperty('--p',1);el.classList.add('ok','boom');scr(T,t,450);S.textContent=s||'';if(h)scr(H,h,800);vib([14,50,22]);spawn(150);await sleep(ms||1500)},
+    err(m,retry){state='err';C=[255,138,138];clearInterval(tk);steps.forEach(x=>x.classList.remove('on'));el.classList.add('err');scr(T,'Couldn’t finish',380);S.textContent=m;H.textContent='';vib([30,40,30]);spawn(40,true);cb.textContent='Close';if(retry){rb.hidden=false;rb.onclick=()=>{X.close();setTimeout(retry,380)}}},
+    close(){if(dead)return;dead=true;cancelAnimationFrame(raf);clearInterval(tk);removeEventListener('resize',rs);document.removeEventListener('keydown',kd);try{ac.abort()}catch(e){}el.classList.add('out');setTimeout(()=>el.remove(),650)}};
+  cb.onclick=()=>{cancelled=state!=='err'&&state!=='ok';X.close()};
+  X.step(0,add?'Preparing your passkey':'Getting ready','Securing this request with a one-time challenge');return X}
+
+async function pkSignIn(){
+  if(!PK)return bad('Passkeys aren’t supported here','Try a newer browser or device');
+  const X=pkx('in');
+  try{const ch=await pkChal();if(X.cancelled)return;X.step(1,'Waiting for your passkey','Use your fingerprint, face or screen lock');
+    let cred;try{cred=await navigator.credentials.get({publicKey:{challenge:unb64u(ch),rpId:location.hostname,userVerification:'required',timeout:60000},signal:X.signal})}catch(e){throw pkErr(e)}
+    if(!cred)throw{message:'No passkey was selected.'};if(X.cancelled)return;X.step(2,'Verifying signature','Checking it with ASAX ACCOUNT');X.hash(b64u(cred.rawId));await geoReady();
+    const r=await api('passkeyLogin',{credId:b64u(cred.rawId),clientDataJSON:b64u(cred.response.clientDataJSON),authData:b64u(cred.response.authenticatorData),signature:b64u(cred.response.signature),device:device()},false);
+    await X.ok('Welcome back, '+r.user.firstName,'Signed in with a passkey',null,1300);adopt(r,'Signed in with passkey','Welcome back, '+r.user.firstName);X.close()
+  }catch(e){if(!X.cancelled)X.err(e.message||'Passkey sign-in failed',pkSignIn)}}
+
+function pkForm(){return new Promise(res=>{
+  const R=[[ICONS.shield,'Phishing-proof','It only works on '+location.hostname],[ICONS.lock,'Nothing to remember','Your fingerprint, face or screen lock is the key'],[ICONS.device,'Stays private','Only a public key is stored on our side']];
+  modal(`<div class="pkf-top"><div class="pkmini">${pkArt('form',60,12)}</div></div><h2 style="text-align:center">Create a passkey</h2><p class="sub" style="text-align:center">Sign in without a password.</p>${R.map((r,n)=>`<div class="pkf-row" style="--n:${n}"><div class="ic">${r[0]}</div><div><b>${r[1]}</b><br>${r[2]}</div></div>`).join('')}
+  <label>Name</label><input id="pkn" maxlength="40" value="${esc(device())}"><label>Password</label><input id="pkp" type="password" autocomplete="current-password" placeholder="Confirm it’s you"><div style="display:flex;gap:10px;margin-top:22px"><button class="btn ghost" id="pkc" style="flex:1">Cancel</button><button class="btn primary" id="pko" style="flex:1">Create passkey</button></div>`);
+  $('#pkp').focus();const go1=()=>{const name=$('#pkn').value.trim()||device(),pw=$('#pkp').value;if(!pw)return bad('Enter your password');closeModal();res({name,pw})};
+  $('#pkc').onclick=()=>{closeModal();res(null)};$('#pko').onclick=go1;$('#pkp').onkeydown=e=>{if(e.key==='Enter')go1()}})}
+async function pkAdd(){
+  if(!PK)return bad('Passkeys aren’t supported here','Try a newer browser or device');
+  const ks=(ST.passkeys&&ST.passkeys.keys)||[];if(ks.length>=6)return bad('You have 6 passkeys','Remove one to add another');
+  pkWarm();const v=await pkForm();if(!v)return;const X=pkx('add');
+  try{const ch=await pkChal();if(X.cancelled)return;X.step(1,'Approve on your device','Use your fingerprint, face or screen lock');
+    let cred;try{cred=await navigator.credentials.create({publicKey:{challenge:unb64u(ch),rp:{name:'ASAX ACCOUNT',id:location.hostname},user:{id:new TextEncoder().encode(ME.uid),name:ME.email,displayName:ME.name},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],excludeCredentials:ks.map(k=>({type:'public-key',id:unb64u(k.id)})),authenticatorSelection:{residentKey:'required',requireResidentKey:true,userVerification:'required'},attestation:'none',timeout:60000},signal:X.signal})}catch(e){throw pkErr(e)}
+    if(X.cancelled)return;const r=cred.response,id=b64u(cred.rawId),alg=r.getPublicKeyAlgorithm(),tr=r.getTransports?r.getTransports():[],kind=tr.includes('hybrid')?' · Phone':(tr.includes('usb')||tr.includes('nfc'))?' · Security key':'';
+    X.step(2,'Registering your key','Only the public half leaves your device');X.hash(id);
+    await api('passkeyRegister',{password:v.pw,credId:id,alg:alg,spki:b64u(r.getPublicKey()),clientDataJSON:b64u(r.clientDataJSON),label:(v.name+kind).slice(0,60)});
+    await X.ok('Passkey ready',v.name,(alg===-7?'ES256 · P-256':'RS256 · RSA')+' · key '+id.slice(0,8)+'…',2100);X.close();ok('Passkey added','Next time, sign in with just a touch');need(['passkeys'],1)
+  }catch(e){if(!X.cancelled)X.err(e.message||'Could not add the passkey',null)}}
+function loadPks(){need(['passkeys'],1)}
+function pkDel(id){const k=((ST.passkeys||{}).keys||[]).find(x=>x.id===id);if(!k)return;
+  const m=modal(`<div class="pkh-art">${pkArt(id,88)}</div><h2 style="text-align:center">Remove this passkey?</h2><p class="sub" style="text-align:center"><b style="color:var(--text)">${esc(k.label)}</b> won’t be able to sign in any more. Your password and other passkeys keep working.</p><div style="display:flex;gap:10px;margin-top:24px"><button class="btn ghost" id="pkc" style="flex:1">Keep it</button><button class="btn danger pk-hold" id="pkh" style="flex:1.3"><span>Hold to remove</span></button></div>`);
+  const h=$('#pkh');let t=0;const off=()=>{clearTimeout(t);h.classList.remove('on');h.firstChild.textContent='Hold to remove'},on=()=>{if(h.classList.contains('on'))return;h.classList.add('on');h.firstChild.textContent='Keep holding…';vib(10);t=setTimeout(done,900)};
+  const done=async()=>{closeModal();vib([20,30,20]);const row=document.querySelector('[data-k="p'+id+'"]');if(row)row.classList.add('pk-out');await sleep(520);try{patchSec('passkeys',d=>({keys:d.keys.filter(x=>x.id!==id)}));await api('passkeyRemove',{id});ok('Passkey removed')}catch(e){bad(e.message);loadPks()}};
+  h.onpointerdown=e=>{e.preventDefault();on()};['pointerup','pointerleave','pointercancel'].forEach(n=>h['on'+n]=off);h.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();on()}};h.onkeyup=off;$('#pkc').onclick=closeModal}
+
+function go(v){if((location.hash.slice(1)||'home').split('?')[0]===v)route();else location.hash=v}
+document.addEventListener('visibilitychange',()=>{clearTimeout(FIN.ht);if(document.hidden&&(FIN.pin||FIN.data))FIN.ht=setTimeout(()=>finLock(true),60000)});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>b.dataset.v==='location'?location.assign('location.html'):go(b.dataset.v));
+addEventListener('hashchange',route);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();repaint()}});addEventListener('online',()=>{ok('Back online');tick()});addEventListener('offline',()=>bad('You\'re offline','Showing your saved data'));setInterval(()=>{if(!document.hidden)repaint()},30000);route();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{})})}
+
+/* ── top command strip: greeting, live clock, status, quick search (Ctrl/⌘ K or /) ── */
+(function(){
+const SVG={sec:'<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.500-7-10V6z"/></svg>',q:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M20 20l-4-4"/></svg>'};
+const bar=document.createElement('div');bar.id='topbar';bar.className='hide';
+bar.innerHTML='<div class="tb-l"><span class="tb-hi" id="tbHi"></span><span class="tb-clock mono" id="tbClock"></span></div><div class="tb-r"><span class="tb-pill" id="tbNet" title="Connection"><i></i><span>Online</span></span><button type="button" class="tb-pill" id="tbSec" title="Devices signed in">'+SVG.sec+'<span id="tbSecT"></span></button><button type="button" class="tb-pill" id="tbK" title="Search and quick actions">'+SVG.q+'<span>Search</span><kbd>Ctrl K</kbd></button></div>';
+document.body.appendChild(bar);
+if(/Mac|iPhone|iPad/.test(navigator.platform||''))bar.querySelector('kbd').textContent='⌘ K';
+const tz=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone==='Africa/Nairobi'?' EAT':''}catch(e){return ''}})();
+function tick(){
+  const on=!!(typeof ME!=='undefined'&&ME&&typeof TOKEN!=='undefined'&&TOKEN);
+  bar.classList.toggle('hide',!on);if(!on){if(!pal.classList.contains('hide'))closePal();return}
+  const d=new Date(),h=d.getHours(),nm=ME.firstName||String(ME.name||'').split(' ')[0]||'';
+  $('#tbHi').textContent='Good '+(h<5?'evening':h<12?'morning':h<18?'afternoon':'evening')+(nm?', '+nm:'');
+  $('#tbClock').innerHTML='<span class="tb-date">'+d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+' · </span>'+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})+tz;
+  const n=ST.me&&ST.me.sessionCount;$('#tbSecT').textContent=n?n+' device'+(n>1?'s':''):'Secure';
+}
+function net(){const o=navigator.onLine!==false,e=$('#tbNet');e.classList.toggle('off',!o);e.lastElementChild.textContent=o?'Online':'Offline'}
+window.addEventListener('online',net);window.addEventListener('offline',net);
+$('#tbSec').onclick=()=>go('security');$('#tbK').onclick=()=>openPal();
+
+/* palette */
+const pal=document.createElement('div');pal.id='pal';pal.className='hide';
+pal.innerHTML='<div class="pal-bg"></div><div class="pal-box" role="dialog" aria-label="Quick search"><input id="palQ" placeholder="Jump to a page, system or action…" autocomplete="off" spellcheck="false"><div id="palL"></div><div class="pal-ft"><span>↑↓ move</span><span>↵ select</span><span>esc close</span></div></div>';
+document.body.appendChild(pal);
+let items=[],vis=[],sel=0;
+function cmds(){
+  const c=[],nav=(l,v,k)=>c.push({g:'Go to',l,k:k||'',run:()=>go(v)});
+  nav('Home','home');nav('Personal info','personal','profile name phone');nav('Security','security','password passkeys devices sessions');nav('Systems','systems','connected');nav('Developers','developers','api sign in');nav('Activity','activity','history log');nav('Notifications','notifications','alerts');nav('Settings','settings','preferences');
+  const f=$('#navFin');if(f&&!f.classList.contains('hide'))nav('Finance','finance','asax finance pay wallet');
+  c.push({g:'Go to',l:'Live location',k:'map track devices',run:()=>location.assign('location.html')});
+  ((ST.me&&ST.me.systems)||[]).forEach(s=>c.push({g:'Your systems',l:s.name,h:'last used '+ago(s.lastAt),k:'system',run:()=>go('systems')}));
+  c.push({g:'Actions',l:'Copy account ID',h:ME.uid,k:'uid',run:()=>copy(ME.uid)});
+  c.push({g:'Actions',l:'Copy email',h:ME.email,k:'mail',run:()=>copy(ME.email)});
+  c.push({g:'Actions',l:payOn()?'Turn ASAX PAY off':'Turn ASAX PAY on',k:'wallet finance',run:()=>setPay(!payOn())});
+  if(PK)c.push({g:'Actions',l:'Add a passkey',k:'fingerprint face biometric security',run:()=>{go('security');setTimeout(pkAdd,350)}});c.push({g:'Actions',l:'Refresh account data',k:'reload sync',run:()=>{need(ALL,1);ok('Refreshing','Pulling the latest data')}});
+  c.push({g:'Actions',l:'Sign out',k:'logout',run:()=>signOut()});
+  return c;
+}
+function paint(){
+  const q=$('#palQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  vis=items.filter(c=>{const t=(c.g+' '+c.l+' '+(c.k||'')).toLowerCase();return q.every(w=>t.includes(w))});
+  if(sel>=vis.length)sel=Math.max(0,vis.length-1);
+  let g='',h='';vis.forEach((c,i)=>{if(c.g!==g){g=c.g;h+='<div class="pal-g">'+esc(g)+'</div>'}h+='<div class="pal-i'+(i===sel?' on':'')+'" data-i="'+i+'"><span>'+esc(c.l)+'</span>'+(c.h?'<small>'+esc(c.h)+'</small>':'')+'</div>'});
+  $('#palL').innerHTML=h||'<div class="pal-e">Nothing matches that</div>';
+  const on=$('#palL .on');if(on)on.scrollIntoView({block:'nearest'});
+}
+function openPal(){if(!ME)return;items=cmds();sel=0;$('#palQ').value='';pal.classList.remove('hide');paint();$('#palQ').focus()}
+function closePal(){pal.classList.add('hide')}
+function runSel(){const c=vis[sel];if(!c)return;closePal();try{c.run()}catch(e){}}
+$('#palQ').addEventListener('input',()=>{sel=0;paint()});
+$('#palL').addEventListener('click',e=>{const r=e.target.closest('.pal-i');if(r){sel=+r.dataset.i;runSel()}});
+$('#palL').addEventListener('mousemove',e=>{const r=e.target.closest('.pal-i');if(r&&+r.dataset.i!==sel){sel=+r.dataset.i;document.querySelectorAll('#palL .pal-i').forEach(x=>x.classList.toggle('on',x===r))}});
+pal.querySelector('.pal-bg').addEventListener('click',closePal);
+document.addEventListener('keydown',e=>{
+  const open=!pal.classList.contains('hide');
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();open?closePal():openPal();return}
+  if(open){
+    if(e.key==='Escape'){e.preventDefault();closePal()}
+    else if(e.key==='ArrowDown'){e.preventDefault();sel=Math.min(vis.length-1,sel+1);paint()}
+    else if(e.key==='ArrowUp'){e.preventDefault();sel=Math.max(0,sel-1);paint()}
+    else if(e.key==='Enter'){e.preventDefault();runSel()}
+    return}
+  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName||''))&&!e.target.isContentEditable){e.preventDefault();openPal()}
+});
+net();tick();setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>
