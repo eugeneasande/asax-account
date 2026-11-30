@@ -673,4 +673,72 @@ input[type=range]{accent-color:#f4f6fb}
 /* scrollbars */
 *{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent}
 </style>
+  <!-- ASAX GEO · MOBILE LAYOUT FIX
+     Paste this whole block as the LAST thing before </body> (after the final </script>). -->
+<style id="asax-mobile-fix">
+@media (max-width:700px),(max-height:520px){
+/* one set of variables drives every stacked element, so nothing can collide */
+body{--top:max(8px,env(safe-area-inset-top));--sb:max(8px,env(safe-area-inset-bottom));--ph:min(56vh,520px);--sheet:calc(var(--sb) + var(--ph));--t2:var(--top);--t3:var(--t2)}
+@supports(height:1dvh){body{--ph:min(56dvh,520px)}}
+body.pmin{--ph:96px}
+body.phide,body.invopen{--ph:0px}
+body:has(#sosb[style*="block"]){--t2:calc(var(--top) + 46px)}
+body:has(#nvb.open){--t3:calc(var(--t2) + 122px)}
+
+/* bottom sheet */
+#panel,#panel.min{top:auto!important;left:8px!important;right:8px!important;bottom:var(--sb)!important;width:auto!important;max-width:none!important;height:var(--ph)!important;max-height:none!important;border-radius:20px}
+#phd{top:auto!important;left:50%!important;margin:0 0 0 -28px!important;width:56px!important;height:22px!important;bottom:var(--sheet)!important;border-radius:12px 12px 0 0!important;border:1px solid var(--line)!important;border-bottom:0!important;transition:none!important}
+#phd svg{transform:rotate(90deg)!important}
+body.phide #phd{left:8px!important;margin-left:0!important}
+body.phide #phd svg{transform:rotate(-90deg)!important}
+
+/* one scrollable tool row above the sheet (built by the script below) */
+#tools{position:fixed;z-index:510;left:8px;right:8px;bottom:calc(var(--sheet) + 30px);display:none;gap:8px;overflow-x:auto;padding:4px 2px;touch-action:pan-x;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#tools::-webkit-scrollbar{display:none}
+body.mt #tools{display:flex}
+body.mt #fab,body.mt #xt{display:none!important}
+#tools button{flex:none;width:42px;height:42px;position:static}
+#xrl,#xrr,#xb4{display:none!important}           /* two-finger twist rotates; fullscreen is unsupported on iOS */
+.leaflet-control-zoom{display:none!important}     /* pinch to zoom; frees the top edge */
+
+/* map menu */
+#mm,body.pmin #mm,body.phide #mm{left:8px!important;right:8px!important;top:auto!important;width:auto!important;bottom:calc(var(--sheet) + 90px)!important;max-height:calc(100vh - var(--sheet) - 98px - var(--top))!important;overflow-y:auto}
+@supports(height:1dvh){#mm,body.pmin #mm,body.phide #mm{max-height:calc(100dvh - var(--sheet) - 98px - var(--top))!important}}
+
+/* coordinates chip + recenter button share one row above the tools */
+#xi{left:8px!important;right:auto!important;bottom:calc(var(--sheet) + 90px)!important;max-width:calc(100% - 176px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nvr{left:auto!important;right:8px!important;transform:none!important;bottom:calc(var(--sheet) + 90px)!important}
+body.mmopen #xi,body.mmopen #nvr{display:none!important}
+
+/* top stack: SOS banner, then nav banner, then search + toasts */
+#sosb{top:var(--top)!important;max-width:calc(100% - 16px)}
+#nvb{left:8px!important;right:8px!important;width:auto!important;transform:none!important;top:var(--t2)!important}
+#xs{left:8px!important;right:8px!important;width:auto!important;transform:none!important;top:var(--t3)!important}
+#toast{top:var(--t3)!important;opacity:0;transition:.35s}
+#toast.show{opacity:1}
+
+/* Investigate = full-width sheet that replaces everything below it */
+#inv{left:8px!important;right:8px!important;top:auto!important;bottom:var(--sb)!important;width:auto!important;z-index:560;max-height:calc(100vh - var(--top) - var(--sb) - 8px)!important}
+@supports(height:1dvh){#inv{max-height:calc(100dvh - var(--top) - var(--sb) - 8px)!important}}
+body.invopen #panel,body.invopen #tools,body.invopen #phd,body.invopen #xi,body.invopen #nvr,body.invopen #mm{display:none!important}
+#inv .r input[data-s]{min-width:140px}
+
+/* stop iOS zooming into fields */
+input,select,textarea{font-size:16px!important}
+}
+</style>
+<script>
+(function(){
+const MQ='(max-width:700px),(max-height:520px)',mq=matchMedia(MQ),B=document.body;
+const t=document.createElement('div');t.id='tools';B.appendChild(t);
+const F=document.getElementById('fab'),X=document.getElementById('xt'),fk=[...F.children],xk=[...X.children];
+function place(){
+  if(mq.matches){fk.concat(xk).forEach(b=>t.appendChild(b));B.classList.add('mt')}
+  else{fk.forEach(b=>F.appendChild(b));xk.forEach(b=>X.appendChild(b));B.classList.remove('mt')}
+  setTimeout(()=>map.invalidateSize(),250)}
+mq.addEventListener?mq.addEventListener('change',place):mq.addListener(place);place();
+const watch=(id,cls)=>{const e=document.getElementById(id);if(e)new MutationObserver(()=>B.classList.toggle(cls,e.classList.contains('open'))).observe(e,{attributes:true,attributeFilter:['class']})};
+watch('inv','invopen');watch('mm','mmopen');
+})();
+</script>
 </body></html>
