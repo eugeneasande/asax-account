@@ -741,4 +741,92 @@ const watch=(id,cls)=>{const e=document.getElementById(id);if(e)new MutationObse
 watch('inv','invopen');watch('mm','mmopen');
 })();
 </script>
+
+  <!-- ASAX GEO · TAP-A-POINT MENU
+     Paste this whole block as the LAST thing before </body>
+     (after geo-mobile-fix.html if you added that one). -->
+<style id="asax-point-menu">
+.cxp .leaflet-popup-content{margin:12px 14px!important;line-height:1.4}
+.cxp .leaflet-popup-close-button{color:#a3a8b5!important;top:6px!important;right:6px!important}
+.cx{width:min(256px,calc(100vw - 80px))}
+.cx .cc{display:block;font:600 14px var(--mono,ui-monospace,monospace);padding-right:18px;margin-top:2px}
+.cx .ca{font-size:12px;color:#a3a8b5;margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cx .cd{margin-top:4px}
+.cx .cg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.cx .cg button{display:flex;align-items:center;gap:7px;min-height:38px;padding:7px 9px;border-radius:11px;border:1px solid var(--rim-hi,rgba(255,255,255,.16));background:var(--grad,#1c1f26);color:var(--ink,#eceef2);font:inherit;font-size:12px;text-align:left;cursor:pointer;transition:.2s}
+.cx .cg button:hover{border-color:rgba(255,255,255,.35)}
+.cx .cg button:active{transform:scale(.97)}
+.cx .cg svg{width:15px;height:15px;flex:none}
+</style>
+<script>
+(function(){
+const q=s=>document.querySelector(s),MQ='(max-width:700px),(max-height:520px)',mob=()=>matchMedia(MQ).matches;
+const sv=p=>'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
+const IC={copy:sv('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>'),
+  ruler:sv('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),
+  street:sv('<circle cx="12" cy="7" r="3"/><path d="M6 21v-5a6 6 0 0112 0v5"/>'),
+  info:sv('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>')};
+let T=null,guard=false,pop=null,pin=null,tok=0,cur=null,addr='';
+const fx=n=>n.toFixed(6),cc=ll=>fx(ll.lat)+', '+fx(ll.lng);
+const gdir=ll=>'https://www.google.com/maps/dir/?api=1&destination='+cc(ll).replace(' ','');
+const openUrl=u=>window.open(u,'_blank','noopener');
+const isViewer=()=>typeof VIEW!=='undefined'&&VIEW;
+const hasS=()=>typeof S!=='undefined'&&S&&!isViewer();
+
+/* ignore taps that belong to another tool */
+function blocked(){
+  if(typeof PF!=='undefined'&&PF.open)return true;                 /* placing a geofence */
+  if(map.getContainer().style.cursor==='crosshair')return true;    /* board point / route "Pick" */
+  const m=q('#xb2');if(m&&m.classList.contains('on'))return true;  /* measuring */
+  const nv=q('#nvb');if(nv&&nv.classList.contains('open'))return true; /* navigating */
+  const inv=q('#inv'),open=inv&&inv.classList.contains('open');
+  if(open&&mob())return true;
+  if(open){const on=inv.querySelector('[data-m].on');if(on&&on.dataset.m!=='none')return true}
+  return false}
+function openInv(){const inv=q('#inv');if(!inv.classList.contains('open'))q('#xinv').click();return inv}
+function showPanel(){if(document.body.classList.contains('phide'))q('#phd').click();if(q('#panel').classList.contains('min'))togglePanel()}
+const set=(i,v)=>{i.value=v;i.dispatchEvent(new Event('input'))};
+const clear=()=>{if(pin){map.removeLayer(pin);pin=null}};
+
+const ACT={
+  rt(){map.closePopup();const inv=openInv();q('#tn').click();const ins=[...inv.querySelectorAll('[data-s]')];if(ins.length<2)return;
+    set(ins[0],'My location');set(ins[ins.length-1],cc(cur));q('#ngo').click()},
+  rf(){map.closePopup();const inv=openInv();q('#tn').click();const ins=[...inv.querySelectorAll('[data-s]')];if(ins.length<2)return;
+    const b=ins[ins.length-1];set(ins[0],cc(cur));if(b.value.trim())q('#ngo').click();else{b.focus();toast('Now enter the destination')}},
+  sp(){const ll=cur;map.closePopup();showPanel();const inv=q('#inv');if(inv.classList.contains('open'))q('#xinv').click();
+    TAB='places';ls('asax_geo_tab','places');Object.assign(PF,{open:true,id:null,name:'',lat:ll.lat,lon:ll.lng,r:200,icon:'home',alert:'both'});prevPlace();render(true);
+    q('#body').scrollTop=0;setTimeout(()=>{const i=q('#body input[type=text]');i&&i.focus()},80)},
+  bd(){const ll=cur;map.closePopup();const inv=openInv();q('#tb').click();inv.querySelector('[data-m="point"]').click();
+    guard=true;map.fire('click',{latlng:L.latLng(ll.lat,ll.lng)});guard=false;const n=inv.querySelector('[data-m="none"]');n&&n.click();toast('Added to board')},
+  dt(){const ll=cur;map.closePopup();openInv();q('#tl').click();q('#iq').value=cc(ll);q('#igo').click()},
+  cp(){copy(cc(cur))},
+  ca(){addr?copy(addr):toast('No address found yet')},
+  sh(){const u='https://www.google.com/maps/search/?api=1&query='+cc(cur).replace(' ','');navigator.share?navigator.share({title:'Location',text:addr||cc(cur),url:u}).catch(()=>{}):copy(u)},
+  gm(){openUrl(gdir(cur))},
+  wz(){openUrl('https://waze.com/ul?ll='+cc(cur).replace(' ','')+'&navigate=yes')},
+  sw(){openUrl('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+cc(cur).replace(' ',''))},
+  ms(){const ll=cur;map.closePopup();if(!q('#xb2').classList.contains('on'))xMeasure();guard=true;map.fire('click',{latlng:L.latLng(ll.lat,ll.lng)});guard=false}
+};
+function chips(ll){if(!hasS())return'';const l=(S.live||[]).map(d=>[d.current?'This device':d.name,hav(d.lat,d.lon,ll.lat,ll.lng)]);
+  if(typeof MY!=='undefined'&&MY&&!(S.live||[]).some(d=>d.current))l.push(['You',hav(MY[0],MY[1],ll.lat,ll.lng)]);
+  return l.sort((a,b)=>a[1]-b[1]).slice(0,3).map(x=>'<span class="chip">'+esc(x[0])+' · '+dist(x[1])+'</span>').join('')}
+function openMenu(ll){
+  cur={lat:ll.lat,lng:ll.lng};addr='';const my=++tok;map.closePopup();clear();
+  pin=L.circleMarker(ll,{radius:7,color:'#fff',weight:2,fillColor:'#fbbf24',fillOpacity:1,interactive:false}).addTo(map);
+  const B=[['rt','Directions here',I.nav],['rf','Route from here',I.play],hasS()?['sp','Save as place',I.home]:null,['bd','Add to board',I.plus],['dt','Details',IC.info],['ms','Measure from here',IC.ruler],
+    ['cp','Copy coordinates',IC.copy],['ca','Copy address',IC.copy],['sh','Share spot',I.link],['gm','Google Maps',I.pin],['wz','Waze',I.nav],['sw','Street View',IC.street]].filter(Boolean);
+  const el=document.createElement('div');el.className='cx';
+  el.innerHTML='<div class="mono">Selected point</div><b class="cc">'+cc(cur)+'</b><div class="ca">Finding address…</div><div class="cd">'+chips(cur)+'</div><div class="cg">'+B.map(b=>'<button data-a="'+b[0]+'">'+b[2]+b[1]+'</button>').join('')+'</div>';
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&ACT[b.dataset.a])ACT[b.dataset.a]()});
+  const vis=!document.body.classList.contains('phide'),ph=q('#panel').offsetHeight;
+  const tl=mob()?[12,76]:[vis?428:12,76],br=mob()?[12,(vis?ph:0)+110]:[64,12];
+  pop=L.popup({autoPanPaddingTopLeft:tl,autoPanPaddingBottomRight:br,minWidth:240,maxWidth:300,className:'cxp'}).setLatLng(ll).setContent(el).openOn(map);
+  pop.on('remove',clear);
+  fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&lat='+ll.lat+'&lon='+ll.lng).then(r=>r.json()).then(a=>{if(my!==tok)return;addr=a.display_name||'';el.querySelector('.ca').textContent=addr||'No address here';pop.update()})
+    .catch(()=>{if(my===tok)el.querySelector('.ca').textContent='Address unavailable'})}
+/* tap = open menu (short delay so double-tap zoom still works) */
+map.on('click',e=>{if(guard)return;clearTimeout(T);if(blocked())return;T=setTimeout(()=>{if(!blocked())openMenu(e.latlng)},230)});
+map.on('dblclick dragstart zoomstart',()=>clearTimeout(T));
+})();
+</script>
 </body></html>
