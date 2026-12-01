@@ -4,13 +4,39 @@
 (function () {
   const SEN = { d: null, t: 0 };
 
+  /* 0. spinner on whichever button started a server request (works for every button, not just some) */
+  const st = document.createElement('style');
+  st.textContent = '.sp2{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;opacity:.85;animation:spin .7s linear infinite;vertical-align:-2px}.tg.spinning{opacity:.5;pointer-events:none}';
+  document.head.appendChild(st);
+  const CL = { b: null, t: 0 }, QUIET = ['sync', 'pulse', 'challengeStatus', 'passkeyChallenge', 'serviceInfo', 'sentStatus'], ACTIVE = new WeakMap();
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && !b.disabled) { CL.b = b; CL.t = Date.now(); } }, true);
+  document.addEventListener('submit', e => { const b = e.submitter || (e.target.querySelector && e.target.querySelector('button')); if (b) { CL.b = b; CL.t = Date.now(); } }, true);
+  function spin(action) {
+    const b = CL.b;
+    if (!b || Date.now() - CL.t > 700 || QUIET.indexOf(action) >= 0 || !document.body.contains(b)) return () => {};
+    let o = ACTIVE.get(b);
+    if (o) { o.n++; return () => fin(b, o); }
+    if (b.hasAttribute('data-keep')) return () => {};   // busy() already shows its own spinner
+    o = { n: 1, html: b.innerHTML, dis: b.disabled, w: b.offsetWidth }; ACTIVE.set(b, o);
+    b.setAttribute('data-keep', '1'); b.disabled = true;
+    if (b.classList.contains('tg')) b.classList.add('spinning');
+    else { b.style.minWidth = o.w + 'px'; b.innerHTML = '<span class="sp2"></span>'; }
+    return () => fin(b, o);
+  }
+  function fin(b, o) {
+    if (--o.n > 0) return;
+    ACTIVE.delete(b); b.removeAttribute('data-keep'); b.disabled = o.dis; b.classList.remove('spinning');
+    if (!b.classList.contains('tg')) { b.innerHTML = o.html; b.style.minWidth = ''; }
+  }
+
   /* 1. every request carries a stronger bot flag; MFA hand-off + reset-code field */
   const FP2 = () => ({ wd: navigator.webdriver === true || /HeadlessChrome|PhantomJS/i.test(navigator.userAgent) || !(navigator.languages && navigator.languages.length), tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || ''), lg: navigator.language || '', hr: new Date().getHours() });
   const _api = window.api;
   window.api = async function (a, d, au) {
     d = Object.assign({ fp: FP2() }, d || {});
     if (a === 'recoverFinish' && d.mfa === undefined) { const f = document.getElementById('rmf'); d.mfa = f ? f.value : ''; }
-    const r = await _api(a, d, au === undefined ? true : au);
+    const stop = spin(a);
+    let r; try { r = await _api(a, d, au === undefined ? true : au); } finally { stop(); }
     if (r && r.mfa && r.mfa.id) { renderMfa(r.mfa); return null; }   // sign-in paused for the second step
     return r;
   };
