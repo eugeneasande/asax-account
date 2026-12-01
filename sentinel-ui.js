@@ -73,10 +73,27 @@
   function showCodes(c, t) {
     modal(`<div class="center"><div class="tile" style="margin:0 auto 14px">${ICONS.shield}</div><h2>${esc(t)}</h2><p class="sub">Save these recovery codes somewhere safe. Each works once if you lose your authenticator. They won't be shown again.</p></div><div class="code" style="white-space:normal;text-align:center;line-height:2">${c.map(x => '<div>' + esc(x) + '</div>').join('')}</div><div style="display:flex;gap:10px;margin-top:18px"><button class="btn ghost" style="flex:1" onclick="copy('${c.join(' ')}',this)">Copy all</button><button class="btn primary" style="flex:1" onclick="closeModal()">I saved them</button></div>`);
   }
+  /* QR code: generated in the browser (the secret never leaves this page) */
+  function loadQR() {
+    return new Promise((res, rej) => {
+      if (window.qrcode) return res();
+      const el = document.createElement('script'); el.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+      el.onload = () => res(); el.onerror = () => rej(); document.head.appendChild(el);
+    });
+  }
+  async function drawQR(uri) {
+    const box = document.getElementById('qrbox'); if (!box) return;
+    try {
+      await loadQR(); const q = qrcode(0, 'M'); q.addData(uri); q.make();
+      box.innerHTML = '<div style="background:#fff;padding:10px;border-radius:14px;line-height:0;width:200px;height:200px">' + q.createSvgTag({ scalable: true, margin: 0 }) + '</div>';
+      const sv = box.querySelector('svg'); if (sv) { sv.style.width = '100%'; sv.style.height = '100%'; }
+    } catch (e) { box.innerHTML = '<div style="color:var(--text-3);font-size:13px">QR code unavailable. Use the key below.</div>'; }
+  }
   window.mfaStart = async function () {
     const pw = await askPw('Turn on two-step verification', 'Confirm your password, then add ASAX ACCOUNT to your authenticator app.', 'Continue'); if (!pw) return;
     let r; try { r = await api('mfaSetup', { password: pw }); } catch (e) { return bad(e.message); }
-    modal(`<h2>Add to your authenticator</h2><p class="sub">In Google Authenticator, Microsoft Authenticator, 1Password or similar, add a key manually, or tap the button on your phone.</p><div class="code" style="white-space:normal;word-break:break-all;text-align:center;font-size:15px;letter-spacing:.12em;margin:14px 0">${esc(r.secret)}</div><div style="display:flex;gap:8px"><button class="btn ghost mini" style="flex:1" onclick="copy('${esc(r.raw)}',this)">Copy key</button><a class="btn ghost mini" style="flex:1;text-decoration:none" href="${esc(r.uri)}">Open authenticator</a></div><label>Enter the 6-digit code</label><input id="mcd" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="text-align:center;font:500 22px var(--mono);letter-spacing:.3em"><div style="display:flex;gap:10px;margin-top:22px"><button class="btn ghost" style="flex:1" onclick="closeModal()">Cancel</button><button class="btn primary" style="flex:1" id="mo">Verify &amp; turn on</button></div>`);
+    modal(`<h2>Add to your authenticator</h2><p class="sub">Scan this QR code with Google Authenticator, Microsoft Authenticator, 1Password or similar. Can't scan? Enter the key manually.</p><div id="qrbox" style="display:grid;place-items:center;margin:14px 0 4px;min-height:120px"><div class="skel" style="width:120px;height:120px"></div></div><div class="code" style="white-space:normal;word-break:break-all;text-align:center;font-size:15px;letter-spacing:.12em;margin:14px 0">${esc(r.secret)}</div><div style="display:flex;gap:8px"><button class="btn ghost mini" style="flex:1" onclick="copy('${esc(r.raw)}',this)">Copy key</button><a class="btn ghost mini" style="flex:1;text-decoration:none" href="${esc(r.uri)}">Open authenticator</a></div><label>Enter the 6-digit code</label><input id="mcd" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="text-align:center;font:500 22px var(--mono);letter-spacing:.3em"><div style="display:flex;gap:10px;margin-top:22px"><button class="btn ghost" style="flex:1" onclick="closeModal()">Cancel</button><button class="btn primary" style="flex:1" id="mo">Verify &amp; turn on</button></div>`);
+    drawQR(r.uri);
     $('#mcd').focus();
     $('#mo').onclick = async () => { try { const x = await busy($('#mo'), 'Verifying…', () => api('mfaEnable', { code: $('#mcd').value })); closeModal(); showCodes(x.codes, 'Two-step verification is on'); senRefresh(); } catch (e) {} };
   };
