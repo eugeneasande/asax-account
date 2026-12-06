@@ -1,9 +1,10 @@
-const CACHE_NAME = 'asax-account-v1';
+const CACHE_NAME = 'asax-account-v2';
 const CORE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/asax-account.jpeg'
+  '/asax-account.jpeg',
+  '/asax-pay.js'
 ];
 
 self.addEventListener('install', (event) => {
