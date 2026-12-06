@@ -13,18 +13,20 @@ const txIn=t=>t.mode==='deposit'||t.mode==='in',txSt=t=>{const x=String(t.status
 const txTitle=t=>{const n=t.name||'ASAX PAY';return t.mode==='deposit'?'Top-up · '+n:t.mode==='in'?'Received from '+n:t.mode==='withdraw'?'Withdrawal · '+n:'Sent to '+n};
 async function finPost(body){let r;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000);try{r=await fetch(FIN_API,{method:'POST',body:JSON.stringify(body),signal:ac.signal,headers:{'Content-Type':'text/plain;charset=utf-8'}}).then(x=>x.json())}catch(e){throw{code:'NET',message:e&&e.name==='AbortError'?'ASAX FINANCE took too long to answer. Try again.':'Could not reach ASAX FINANCE. Check your connection.'}}finally{clearTimeout(tm)}
   if(!r||!r.ok)throw{code:r&&r.code,message:(r&&(r.error||r.message))||'ASAX FINANCE did not respond.'};return r}
-async function finLogin(){const t=await api('issueTicket',{service:'finance',returnUrl:FIN_HOME+'/'});const r=await finPost({action:'asaxLogin',ticket:t.ticket,scope:'pay',device:device()});
+async function finLogin(){const t=await api('issueTicket',{service:'finance',returnUrl:FIN_HOME+'/'});fsStage(1);const r=await finPost({action:'asaxLogin',ticket:t.ticket,scope:'pay',device:device()});
   FIN.token=r.token;try{sessionStorage.setItem('asax_fin',r.token)}catch(e){}ok('Connected to ASAX FINANCE','ASAX Pay is ready');return r}
 async function finLoad(force,silent){
   if(FIN.busy&&Date.now()-(FIN.t0||0)<45000)return;await need(['me','prefs']);if(!TOKEN||!finLinked()||!payOn()||!FIN.pin)return;
   if(!force&&FIN.data&&Date.now()-FIN.at<20000)return;
-  FIN.busy=1;FIN.t0=Date.now();try{repaint()}catch(e){}
-  try{const call=()=>finPost({action:'payLite',token:FIN.token,pin:FIN.pin});let r;
+  FIN.busy=1;FIN.t0=Date.now();const pin=FIN.pin,gen=PGEN,first=!FIN.data;if(first)fsBegin();try{repaint()}catch(e){}
+  try{const call=()=>{fsStage(2);return finPost({action:'payLite',token:FIN.token,pin})};let r;
     try{if(!FIN.token)await finLogin();r=await call()}
     catch(e){if(FIN.token&&(e.code==='AUTH'||/session|sign in|expired/i.test(e.message||''))){FIN.token=null;await finLogin();r=await call()}else throw e}
+    if(first&&FIN.pin===pin){fsStage(3);await sleep(750)}
+    if(gen!==PGEN||FIN.pin!==pin)return; /* locked or signed out while waiting */
     const k=r.kian||{};FIN.data={bal:k.bal||0,tx:k.tx||[]};FIN.at=Date.now();FIN.err='';FIN.unl=false}
   catch(e){const m=String(e.message||'');if(e&&(e.code==='PIN'||e.code==='LOCK')){FIN.pin=null;FIN.data=null;FIN.err='';FIN.perr=m;if(!silent)bad(e.code==='LOCK'?'ASAX Pay locked':'Wrong PIN',m)}else if(/ASAX_UNLINKED/.test(m)){FIN.unl=true;FIN.err=m.split('::')[2]||'Link your ASAX ACCOUNT inside ASAX FINANCE first.'}else{FIN.unl=false;FIN.err=(m||'Something went wrong.')+(e&&e.code&&e.code!=='NET'?' ['+e.code+']':'')}if(!silent&&FIN.err)bad(FIN.unl?'Link ASAX FINANCE first':'ASAX FINANCE',FIN.err)}
-  finally{FIN.busy=0;try{repaint()}catch(e){}}}
+  finally{FIN.busy=0;fsEnd();try{repaint()}catch(e){}}}
 async function finRefresh(){if(FIN.err||!FIN.data){FIN.token=null;try{sessionStorage.removeItem('asax_fin')}catch(e){}}PS.home=null;FIN.err='';FIN.busy=0;await finLoad(true);if(!FIN.err)ok('ASAX Pay updated')}
 async function finUnlock(){const el=$('#fpin'),v=el?el.value.trim():'';if(!/^\d{4,8}$/.test(v))return bad('Enter your ASAX PAY PIN','4 to 8 digits');
   FIN.pin=v;FIN.perr='';await finLoad(true);const e2=$('#fpin');if(e2)e2.value='';if(FIN.data)ok('ASAX Pay unlocked','Balance and transactions are visible')}
@@ -32,6 +34,38 @@ function finLock(quiet){payClose();payEnd();FIN.pin=null;FIN.data=null;FIN.err='
 function lockCard(){const b=FIN.busy;return `<div class="card wal" data-k="pay" style="padding:30px 24px"><div style="max-width:340px;margin:0 auto;text-align:center"><div class="tile" style="margin:0 auto 16px">${PL}</div><h2>ASAX PAY is locked</h2><p class="sub" style="font-size:14px">Enter your ASAX PAY PIN to see your balance and transactions.</p>
   <label style="text-align:left">PIN</label><input id="fpin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••" style="text-align:center;font:500 22px var(--mono);letter-spacing:.3em" onkeydown="if(event.key==='Enter')finUnlock()">
   ${FIN.perr?`<div style="color:var(--danger);font-size:13px;margin-top:10px">${esc(FIN.perr)}</div>`:''}<button class="btn primary block" onclick="finUnlock()" ${b?'disabled':''}>${b?'Unlocking…':'Unlock'}</button></div></div>`}
+/* ═════════════════════════════ SYNC SCREEN ═════════════════════════════
+   Shown while ASAX Pay is fetched. The card is marked data-keep so page repaints don't
+   restart the animation; fsPaint() updates it in place. Steps follow the real requests. */
+const FS_STEPS=['Secure ticket','ASAX FINANCE','Wallet & history','Ready'];
+const FS_HEAD=['Requesting a secure ticket','Connecting to ASAX FINANCE','Fetching your wallet','Synced'];
+const FS_TIPS=['Your PIN is checked by ASAX FINANCE before anything is shown.','Sending money to another ASAX PAY account is free.','Share your Pay ID to get paid. Find it under Receive money.','ASAX Pay locks itself when you leave this tab.','Check the recipient’s name before you enter your PIN.','Paying a business? Use its 7-digit till number.'];
+let FS={n:0,t0:0,at:0,p:0,score:0,timer:0};
+function fsBegin(){clearInterval(FS.timer);FS={n:0,t0:Date.now(),at:Date.now(),p:4,score:0,timer:setInterval(fsPaint,120)}}
+function fsStage(n){FS.n=n;FS.at=Date.now();fsPaint()}
+function fsEnd(){clearInterval(FS.timer);FS.timer=0}
+function fsHex(){let r='';for(let i=0;i<24;i++)r+='0123456789abcdef'[Math.random()*16|0];return r}
+/* progress creeps toward the end of the current step and only completes when the data is really here */
+function fsPaint(){const el=document.getElementById('fsync');if(!el)return;const done=FS.n>=3,cap=[30,62,95,100][FS.n],floor=[4,32,64,100][FS.n],sec=(Date.now()-FS.t0)/1000;
+  FS.p=done?100:Math.max(floor,FS.p+(cap-FS.p)*.025);
+  const q=s=>el.querySelector(s),set=(s,v)=>{const e=q(s);if(e&&e.textContent!==v)e.textContent=v};
+  el.classList.toggle('done',done);el.style.setProperty('--p',FS.p.toFixed(1));
+  set('.fs-pct',Math.floor(FS.p)+'%');set('.fs-title',FS_HEAD[FS.n]);set('.fs-time',sec.toFixed(1)+'s');
+  set('.fs-hex',done?'channel closed · data received':'sync · '+fsHex());
+  set('.fs-tip',!done&&sec>9?'Taking longer than usual. Still waiting for ASAX FINANCE…':FS_TIPS[Math.floor(sec/3.6)%FS_TIPS.length]);
+  set('.fs-score',FS.score?'Sparks caught · '+FS.score:'Tap the sparks while you wait');
+  el.querySelectorAll('.fs-steps div').forEach((x,i)=>{x.classList.toggle('done',i<FS.n||done);x.classList.toggle('on',i===FS.n&&!done)})}
+function fsCatch(b,ev){if(ev)ev.preventDefault();if(b.classList.contains('pop'))return;FS.score++;b.classList.add('pop');try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}setTimeout(()=>b.classList.remove('pop'),700);fsPaint()}
+function fsCard(){if(!FS.timer)fsBegin();setTimeout(fsPaint,0);
+  const sparks=[[0,94,7,-.4],[1,94,7,-2.1],[2,116,11,-6.3],[3,116,11,-9.8]].map(x=>`<span class="fs-orbit${x[0]%2?' rev':''}" style="--r:${x[1]}px;--d:${x[2]}s;--o:${x[3]}s"><button type="button" class="fs-spark" aria-label="Catch spark" onpointerdown="fsCatch(this,event)" onclick="fsCatch(this)"><i></i></button></span>`).join('');
+  return `<div class="card wal fsync" id="fsync" data-k="paysync" data-keep="1" style="--p:4">
+  <div class="fs-top"><span class="mono">ASAX PAY · SYNC</span><span class="mono fs-time">0.0s</span></div>
+  <div class="fs-stage"><svg class="fs-ring" viewBox="0 0 200 200" aria-hidden="true"><circle class="a" cx="100" cy="100" r="92"/><circle class="b" cx="100" cy="100" r="78"/><circle class="t" cx="100" cy="100" r="62"/><circle class="v" cx="100" cy="100" r="62" pathLength="100"/></svg>
+    <div class="fs-core">${PL}<svg class="fs-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>${sparks}</div>
+  <div class="fs-pct mono">4%</div><h2 class="fs-title" role="status">${FS_HEAD[0]}</h2><div class="fs-hex mono"></div>
+  <div class="fs-link"><span class="mono">ACCOUNT</span><div class="fs-wire"><i></i><i></i><i></i></div><span class="mono">FINANCE</span></div>
+  <div class="fs-steps">${FS_STEPS.map(x=>`<div><i></i><span>${x}</span></div>`).join('')}</div>
+  <p class="fs-tip"></p><div class="fs-score mono"></div></div>`}
 function finEye(){FHIDE=!FHIDE;lsSet('asax_pay_hide',FHIDE?'1':'0');repaint()}
 async function setPay(on){lsSet('asax_pay',on?'1':'0');if(!ST.prefs){ST.prefs={pay:on?1:0};HS.prefs=hsh(ST.prefs)}patchSec('prefs',()=>({pay:on?1:0}));
   try{await api('prefSet',{key:'pay',val:on?1:0})}catch(e){}
@@ -44,11 +78,11 @@ function payCard(){
   const d=FIN.data;
   if(!d&&!FIN.pin)return lockCard();
   if(!d&&FIN.err&&!FIN.busy)return `<div class="card" data-k="pay"><div class="item" style="border:0;padding:0"><div class="ic">${ICONS.shield}</div><div class="meta"><b>${FIN.unl?'Link your staff account first':/LOCKDOWN/.test(FIN.err)?'Account under security lockdown':'Couldn\'t load ASAX Pay'}</b><span>${esc(FIN.err)}</span></div><button class="btn primary mini" onclick="finRefresh()" ${FIN.busy?'disabled':''}>${FIN.busy?'Retrying…':FIN.unl?'Check again':'Retry'}</button></div></div>`;
-  if(!d)return `<div class="card" data-k="pay"><div class="skel" style="width:40%;height:12px"></div><div class="skel" style="width:62%;height:34px;margin:16px 0"></div><div class="skel" style="width:80%"></div></div>`;
+  if(!d)return fsCard();
   const H=v=>FHIDE?'••••••':v,now=Date.now(),m30=d.tx.filter(t=>txSt(t)==='done'&&now-t.d<2592e6),tin=m30.filter(txIn).reduce((a,t)=>a+(+t.amt||0),0),tout=m30.filter(t=>!txIn(t)).reduce((a,t)=>a+(+t.amt||0),0);
   const L=d.tx.filter(t=>FTAB==='all'||(FTAB==='in'?txIn(t):!txIn(t))).slice(0,60);
   const rows=L.length?L.map((t,i)=>{const st=txSt(t),inn=txIn(t);return `<div class="item" data-k="t${i}${esc(t.ref)}"><div class="ic" style="color:${st==='failed'?'var(--danger)':inn?'var(--ok)':'var(--text-2)'}">${t.m==='mpesa'||t.m==='mpesa_b2c'?MPI:inn?IIN:IOUT}</div><div class="meta"><b>${esc(txTitle(t))}</b><span>${esc(t.ref)} · ${full(t.d)}</span></div><div class="amt" style="color:${st==='failed'?'var(--text-3)':inn?'var(--ok)':'var(--text)'};${st==='failed'?'text-decoration:line-through':''}">${H((inn?'+':'−')+mny(t.amt,t.cur))}<small style="color:${st==='failed'?'var(--danger)':st==='pending'?'#ffd98a':'var(--text-3)'}">${st==='failed'?'FAILED':st==='pending'?'PENDING':'COMPLETED'}</small></div></div>`}).join(''):'<div class="empty">No transactions here yet</div>';
-  return `<div class="card wal" data-k="pay" style="padding:28px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:12px"><div class="ic" style="width:42px;height:42px;border-radius:13px;border:1px solid var(--rim);display:grid;place-items:center">${PL}</div><div><span class="mono">ASAX PAY · KIAN ACCOUNT</span><div style="color:var(--text-3);font-size:12.5px;margin-top:2px">Connected from ASAX FINANCE · updated ${ago(FIN.at)}</div></div></div>
+  return `<div class="card wal" data-k="pay" style="padding:28px">${FIN.busy?'<div class="fs-bar" data-k="fsbar"><i></i></div>':''}<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:12px"><div class="ic" style="width:42px;height:42px;border-radius:13px;border:1px solid var(--rim);display:grid;place-items:center">${PL}</div><div><span class="mono">ASAX PAY · KIAN ACCOUNT</span><div style="color:var(--text-3);font-size:12.5px;margin-top:2px">Connected from ASAX FINANCE · updated ${ago(FIN.at)}</div></div></div>
     <div style="display:flex;gap:8px"><button class="btn ghost mini" onclick="finEye()">${FHIDE?'Show':'Hide'}</button><button class="btn ghost mini" onclick="finLock()">Lock</button><button class="btn ghost mini" onclick="finRefresh()" ${FIN.busy?'disabled':''}>${FIN.busy?'Updating…':'Refresh'}</button></div></div>
     <div class="stat" style="font-size:44px;margin-top:24px">${H(mny(d.bal))}</div><div style="color:var(--text-2)">Available balance</div>
     ${payActions()}
@@ -89,14 +123,14 @@ async function payHomeLoad(){const r=await payCall('payHome');PS.home=r;payApply
 function payApply(k){if(!k||!FIN.pin)return;FIN.data={bal:k.bal||0,tx:k.tx||[]};FIN.at=Date.now();try{repaint()}catch(e){}}
 function payEnd(){const t=PS.token;PS={token:null,home:null};if(t&&!PPOLL)finPost({action:'logout',token:t}).catch(()=>{})}
 function payClose(){PX=null;const m=document.getElementById('paym');if(m)m.remove()}
-function finReset(){PGEN++;payClose();payEnd();FIN.pin=null;FIN.perr='';FIN.token=null;FIN.data=null;FIN.err='';FIN.unl=false;try{sessionStorage.removeItem('asax_fin')}catch(e){}}
+function finReset(){PGEN++;fsEnd();payClose();payEnd();FIN.pin=null;FIN.perr='';FIN.token=null;FIN.data=null;FIN.err='';FIN.unl=false;try{sessionStorage.removeItem('asax_fin')}catch(e){}}
 
 /* sheet */
 function paySheet(body){let m=document.getElementById('paym');if(!m){m=document.createElement('div');m.id='paym';m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.innerHTML='<div class="card"></div>';document.body.appendChild(m)}
   m.firstChild.innerHTML=`<div class="pay-h"><div><span class="mono">ASAX PAY</span><h2>${PK_TITLE[PX.kind]}</h2></div>${PX.step==='busy'?'':'<button class="link" onclick="payClose()">Close</button>'}</div>${body}`;
   const f=m.querySelector('[data-focus]');if(f)f.focus()}
 const payErr=()=>PX.err?`<div class="pay-err" role="alert">${esc(PX.err)}</div>`:'';
-const payWait=t=>`<div class="pay-wait"><div class="spinr"></div><p class="sub">${esc(t)}</p></div>`;
+const payWait=t=>`<div class="pay-wait"><div class="fs-mini"><i></i><i></i><b></b></div><p class="sub">${esc(t)}</p></div>`;
 const payRows=L=>L.map(x=>`<div class="kv"><span>${esc(x[0])}</span><span style="text-align:right;overflow-wrap:anywhere">${esc(x[1])}</span></div>`).join('');
 
 async function payOpen(kind,preset){
@@ -215,5 +249,39 @@ document.head.insertAdjacentHTML('beforeend',`<style id="asax-pay-css">
 img.mp-logo{height:22px;width:auto;max-width:56px;object-fit:contain;background:#fff;border-radius:6px;padding:2px 4px;box-sizing:border-box}
 .item .ic img.mp-logo,.pay-who .ic img.mp-logo{max-width:36px;padding:2px}
 .mp-band{display:flex;justify-content:center;margin-bottom:14px}.mp-band img.mp-logo{height:46px;max-width:150px;padding:6px 14px;border-radius:11px}.mp-band svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7}
+.fsync{text-align:center;padding:18px 22px 20px;overflow:hidden}
+.fs-top{display:flex;justify-content:space-between}
+.fs-stage{position:relative;width:250px;height:250px;max-width:100%;margin:2px auto 0}
+.fs-ring{position:absolute;inset:25px;width:200px;height:200px;fill:none;stroke:var(--lumen)}
+.fs-ring circle{transform-origin:100px 100px}
+.fs-ring .a{opacity:.22;stroke-dasharray:2 9;animation:fsSpin 18s linear infinite}
+.fs-ring .b{opacity:.4;stroke-dasharray:60 30 8 30;animation:fsSpin 6s linear infinite reverse}
+.fs-ring .t{opacity:.1;stroke-width:4}
+.fs-ring .v{stroke-width:4;stroke-linecap:round;transform:rotate(-90deg);stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--p));transition:stroke-dashoffset .25s linear,stroke .4s;filter:drop-shadow(0 0 6px var(--lumen))}
+.fs-core{position:absolute;left:50%;top:50%;width:74px;height:74px;margin:-37px;border-radius:24px;border:1px solid var(--rim-hi);background:var(--surface);display:grid;place-items:center;overflow:hidden;animation:fsBreathe 2.4s ease-in-out infinite}
+.fs-core>svg:not(.fs-check){width:30px;height:30px;fill:none;stroke:var(--lumen);stroke-width:1.6}
+.fs-core::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.38) 50%,transparent 58%);animation:fsShine 2.4s ease-in-out infinite}
+.fs-check{position:absolute;inset:0;margin:auto;width:40px;height:40px;fill:none;stroke:var(--ok);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.4);transition:.4s var(--spring);z-index:1}
+.fs-orbit{position:absolute;left:50%;top:50%;width:0;height:0;animation:fsSpin var(--d) linear var(--o) infinite}.fs-orbit.rev{animation-direction:reverse}
+.fs-spark{position:absolute;left:-18px;top:calc(var(--r) * -1 - 18px);width:36px;height:36px;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;display:grid;place-items:center}
+.fs-spark i{width:9px;height:9px;border-radius:50%;background:var(--lumen);box-shadow:0 0 12px 2px var(--lumen)}
+.fs-spark.pop i{background:var(--ok);animation:fsPop .7s ease-out forwards}
+.fs-pct{font-size:12px;margin-top:2px}.fs-title{margin:6px 0 4px}.fs-hex{text-transform:none;letter-spacing:.06em;font-size:10.5px;min-height:16px;overflow:hidden;white-space:nowrap}
+.fs-link{display:flex;align-items:center;gap:12px;max-width:360px;margin:20px auto 0}.fs-link span{font-size:9.5px}
+.fs-wire{position:relative;flex:1;height:1px;background:var(--rim-hi)}
+.fs-wire i{position:absolute;top:-2px;width:18px;height:5px;margin-left:-9px;border-radius:5px;background:linear-gradient(90deg,transparent,var(--lumen),transparent);animation:fsRun 1.5s linear infinite}
+.fs-wire i:nth-child(2){animation-delay:-.5s}.fs-wire i:nth-child(3){animation-delay:-1s;animation-direction:reverse}
+.fs-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:520px;margin:20px auto 0}
+.fs-steps div{font-size:11.5px;color:var(--text-3);transition:.3s}.fs-steps i{display:block;height:3px;border-radius:3px;background:var(--rim);margin-bottom:8px;overflow:hidden;position:relative}
+.fs-steps .on{color:var(--text)}.fs-steps .on i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--lumen),transparent);animation:fsSlide 1.1s linear infinite}
+.fs-steps .done{color:var(--text-2)}.fs-steps .done i{background:var(--ok)}
+.fs-tip{color:var(--text-2);font-size:13.5px;min-height:42px;margin:18px auto 4px;max-width:420px}.fs-score{font-size:10px}
+.fsync.done .fs-ring .v{stroke:var(--ok)}.fsync.done .fs-check{opacity:1;transform:scale(1)}.fsync.done .fs-core>:not(.fs-check){opacity:.12}.fsync.done .fs-orbit{opacity:0;transition:opacity .3s}
+.fs-bar{height:2px;margin:-14px 0 14px;overflow:hidden;position:relative;background:var(--rim);border-radius:2px}.fs-bar i{position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--lumen),transparent);animation:fsSlide 1.1s linear infinite}
+.fs-mini{position:relative;width:64px;height:64px;margin:0 auto 16px}.fs-mini i{position:absolute;inset:0;border-radius:50%;border:1px solid var(--rim);border-top-color:var(--lumen);animation:fsSpin 1s linear infinite}.fs-mini i+i{inset:10px;animation:fsSpin 1.6s linear infinite reverse}.fs-mini b{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--lumen);box-shadow:0 0 14px var(--lumen);animation:fsBreathe 1.4s ease-in-out infinite}
+@keyframes fsSpin{to{transform:rotate(360deg)}}@keyframes fsBreathe{50%{transform:scale(1.08)}}@keyframes fsShine{0%{transform:translateX(-60%)}60%,100%{transform:translateX(60%)}}
+@keyframes fsRun{from{left:0}to{left:100%}}@keyframes fsSlide{from{transform:translateX(-100%)}to{transform:translateX(100%)}}@keyframes fsPop{40%{transform:scale(3)}100%{transform:scale(0);opacity:0}}
+@media(max-width:600px){.fs-steps div span{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.fsync *,.fs-mini *,.fs-bar i{animation:none!important}}
 @media(max-width:600px){.pay-acts{grid-template-columns:repeat(3,1fr)}}
 </style>`);
