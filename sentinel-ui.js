@@ -54,20 +54,23 @@
   Object.assign(ACT, { sentinel: ['Sentinel raised protection', 1], mfa_enabled: ['Two-step verification on', 1], mfa_disabled: ['Two-step verification off', 1], mfa_recovery: ['Recovery code used', 1], mfa_codes: ['Recovery codes regenerated', 1] });
   ['sentinel', 'mfa_disabled', 'mfa_recovery'].forEach(t => SEC_TYPES.push(t));
 
-  /* 4. login second step */
-  window.renderMfa = function (m) {
-    pending.mfa = m; pending.rc = false;
-    show(`<div class="auth">${banner()}<div class="card"><div class="center"><div class="tile" style="margin:0 auto 18px">${ICONS.lock}</div><h1 style="font-size:28px">Two-step verification</h1><p class="sub">Enter the 6-digit code from your authenticator app.</p></div><div class="otp" id="otp">${'<input inputmode="numeric" maxlength="1" autocomplete="one-time-code">'.repeat(6)}</div><button class="btn primary block" id="vb" onclick="doMfa()">Verify</button><div class="foot"><button class="link" onclick="renderAuth('signin')">Cancel</button><button class="link" onclick="mfaRc()">Use a recovery code</button></div></div></div>`);
-    wireOtp(doMfa);
+    /* 4. login second step */
+  window.renderMfa = function (m, rc) {
+    pending.mfa = m; pending.rc = !!rc;
+    show(`<div class="auth">${banner()}<div class="card"><div class="center"><div class="tile" style="margin:0 auto 18px">${rc ? ICONS.shield : ICONS.lock}</div><h1 style="font-size:28px">${rc ? 'Use a recovery code' : 'Two-step verification'}</h1><p class="sub">${rc ? 'Enter one of the recovery codes you saved when you turned on two-step. Each code works only once.' : 'Enter the 6-digit code from your authenticator app.'}</p></div>${rc ? '<label>Recovery code</label><input id="rcin" placeholder="xxxxx-xxxxx" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="11" style="text-align:center;font:500 20px var(--mono);letter-spacing:.12em">' : '<div class="otp" id="otp">' + '<input inputmode="numeric" maxlength="1" autocomplete="one-time-code">'.repeat(6) + '</div>'}<button class="btn primary block" id="vb" onclick="doMfa()">Verify</button><div class="foot"><button class="link" onclick="renderAuth('signin')">Cancel</button><button class="link" onclick="renderMfa(pending.mfa,${!rc})">${rc ? 'Use authenticator code' : 'Use a recovery code'}</button></div></div></div>`);
+    if (rc) {
+      const i = $('#rcin'); i.focus();
+      i.oninput = () => { const v = i.value.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10); i.value = v.length > 5 ? v.slice(0, 5) + '-' + v.slice(5) : v; };
+      i.onkeydown = e => { if (e.key === 'Enter') doMfa(); };
+    } else wireOtp(doMfa);
   };
-  window.mfaRc = function () { pending.rc = true; const o = $('#otp'); o.outerHTML = '<input id="rcin" placeholder="xxxxx-xxxxx" autocomplete="off" style="margin-top:22px;text-align:center;font:500 18px var(--mono)">'; $('#rcin').focus(); };
+  window.mfaRc = function () { renderMfa(pending.mfa, true); };
   window.doMfa = async function () {
     const c = pending.rc ? ($('#rcin').value || '') : code();
-    if (!c || (!pending.rc && c.length < 6)) return bad('Enter the code');
-    const r = await busy($('#vb'), 'Verifying…', () => api('mfaVerify', { id: pending.mfa.id, code: c }, false)).catch(() => { if (!pending.rc) { document.querySelectorAll('#otp input').forEach(x => x.value = ''); wireOtp(doMfa); } });
+    if (!c || (!pending.rc && c.length < 6) || (pending.rc && c.replace('-', '').length < 10)) return bad(pending.rc ? 'Enter your 10-character recovery code' : 'Enter the 6-digit code');
+    const r = await busy($('#vb'), 'Verifying…', () => api('mfaVerify', { id: pending.mfa.id, code: c }, false)).catch(() => { if (pending.rc) { const i = $('#rcin'); if (i) { i.value = ''; i.focus(); } } else { document.querySelectorAll('#otp input').forEach(x => x.value = ''); wireOtp(doMfa); } });
     if (r) adopt(r, 'Welcome back', r.user.firstName);
   };
-
   /* 5. Security page: Sentinel card */
   const LVN = ['Normal', 'Heightened', 'Restricted', 'Frozen'];
   window.senLoad = function () { if (!TOKEN || Date.now() - SEN.t < 4000) return; SEN.t = Date.now(); api('sentStatus').then(d => { if (d) { SEN.d = d; repaint(); } }).catch(() => {}); };
