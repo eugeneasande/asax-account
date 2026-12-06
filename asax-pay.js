@@ -47,7 +47,7 @@ function payCard(){
   if(!d)return `<div class="card" data-k="pay"><div class="skel" style="width:40%;height:12px"></div><div class="skel" style="width:62%;height:34px;margin:16px 0"></div><div class="skel" style="width:80%"></div></div>`;
   const H=v=>FHIDE?'••••••':v,now=Date.now(),m30=d.tx.filter(t=>txSt(t)==='done'&&now-t.d<2592e6),tin=m30.filter(txIn).reduce((a,t)=>a+(+t.amt||0),0),tout=m30.filter(t=>!txIn(t)).reduce((a,t)=>a+(+t.amt||0),0);
   const L=d.tx.filter(t=>FTAB==='all'||(FTAB==='in'?txIn(t):!txIn(t))).slice(0,60);
-  const rows=L.length?L.map((t,i)=>{const st=txSt(t),inn=txIn(t);return `<div class="item" data-k="t${i}${esc(t.ref)}"><div class="ic" style="color:${st==='failed'?'var(--danger)':inn?'var(--ok)':'var(--text-2)'}">${inn?IIN:IOUT}</div><div class="meta"><b>${esc(txTitle(t))}</b><span>${esc(t.ref)} · ${full(t.d)}</span></div><div class="amt" style="color:${st==='failed'?'var(--text-3)':inn?'var(--ok)':'var(--text)'};${st==='failed'?'text-decoration:line-through':''}">${H((inn?'+':'−')+mny(t.amt,t.cur))}<small style="color:${st==='failed'?'var(--danger)':st==='pending'?'#ffd98a':'var(--text-3)'}">${st==='failed'?'FAILED':st==='pending'?'PENDING':'COMPLETED'}</small></div></div>`}).join(''):'<div class="empty">No transactions here yet</div>';
+  const rows=L.length?L.map((t,i)=>{const st=txSt(t),inn=txIn(t);return `<div class="item" data-k="t${i}${esc(t.ref)}"><div class="ic" style="color:${st==='failed'?'var(--danger)':inn?'var(--ok)':'var(--text-2)'}">${t.m==='mpesa'||t.m==='mpesa_b2c'?MPI:inn?IIN:IOUT}</div><div class="meta"><b>${esc(txTitle(t))}</b><span>${esc(t.ref)} · ${full(t.d)}</span></div><div class="amt" style="color:${st==='failed'?'var(--text-3)':inn?'var(--ok)':'var(--text)'};${st==='failed'?'text-decoration:line-through':''}">${H((inn?'+':'−')+mny(t.amt,t.cur))}<small style="color:${st==='failed'?'var(--danger)':st==='pending'?'#ffd98a':'var(--text-3)'}">${st==='failed'?'FAILED':st==='pending'?'PENDING':'COMPLETED'}</small></div></div>`}).join(''):'<div class="empty">No transactions here yet</div>';
   return `<div class="card wal" data-k="pay" style="padding:28px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:12px"><div class="ic" style="width:42px;height:42px;border-radius:13px;border:1px solid var(--rim);display:grid;place-items:center">${PL}</div><div><span class="mono">ASAX PAY · KIAN ACCOUNT</span><div style="color:var(--text-3);font-size:12.5px;margin-top:2px">Connected from ASAX FINANCE · updated ${ago(FIN.at)}</div></div></div>
     <div style="display:flex;gap:8px"><button class="btn ghost mini" onclick="finEye()">${FHIDE?'Show':'Hide'}</button><button class="btn ghost mini" onclick="finLock()">Lock</button><button class="btn ghost mini" onclick="finRefresh()" ${FIN.busy?'disabled':''}>${FIN.busy?'Updating…':'Refresh'}</button></div></div>
     <div class="stat" style="font-size:44px;margin-top:24px">${H(mny(d.bal))}</div><div style="color:var(--text-2)">Available balance</div>
@@ -61,8 +61,12 @@ function payCard(){
    and ASAX FINANCE checks the PIN on the server for every payment. The PIN is never stored. */
 let PS={token:null,home:null},PX=null,PGEN=0,PPOLL=0;
 const PK_TITLE={send:'Send money',till:'Pay a till',mpesa:'Send to M-Pesa',topup:'Top up',receive:'Receive money'};
+/* M-PESA logo. Falls back to a phone icon if it can't load. */
+const MPESA_LOGO='https://upload.wikimedia.org/wikipedia/commons/1/15/M-PESA_LOGO-01.svg';
+const PHONE_IC='<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="3"/><path d="M11 18.5h2"/></svg>';
+const MPI=`<img class="mp-logo" src="${MPESA_LOGO}" alt="M-PESA" onerror="this.outerHTML=PHONE_IC">`;
 const PI={send:'<svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>',till:'<svg viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>',
-  mpesa:'<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="3"/><path d="M11 18.5h2"/></svg>',topup:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',receive:'<svg viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M5 21h14"/></svg>'};
+  mpesa:MPI,topup:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',receive:'<svg viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M5 21h14"/></svg>'};
 const kes=n=>mny(n,'KES');
 const payRef=k=>({send:'ACS',till:'ACT',mpesa:'ACM'}[k]||'AC')+Date.now().toString(36).toUpperCase()+Array.from(crypto.getRandomValues(new Uint8Array(3))).map(b=>(b%36).toString(36)).join('').toUpperCase();
 const phoneOk=v=>/^(?:\+?254|0)?[17]\d{8}$/.test(String(v).replace(/[\s-]/g,''));
@@ -108,7 +112,7 @@ function payForm(){const x=PX,k=x.kind,c=PS.home.cfg||{};x.step='form';
   const lab={send:['Pay ID, ASAX email or staff code','4821 7305 or name@example.com','text'],till:['Till number','7 digits','numeric'],mpesa:['Safaricom number','0712 345 678','tel'],topup:['M-Pesa number to charge','0712 345 678','tel']}[k];
   const rc=rcList().filter(r=>r.k===k);
   const hint={send:'Free between ASAX PAY accounts.',till:'No charge to you. The business pays the till fee.',mpesa:(c.b2cFee!=null?c.b2cFee+'% M-Pesa fee applies. ':'')+'Whole shillings, KES 10 or more.',topup:'You’ll get an M-Pesa prompt on that phone. Enter your M-Pesa PIN there.'}[k];
-  paySheet(`<div class="pay-bal"><span class="mono">Available</span><b>${esc(FHIDE?'••••••':kes(FIN.data?FIN.data.bal:0))}</b></div>
+  paySheet(`${k==='mpesa'||k==='topup'?'<div class="mp-band">'+MPI+'</div>':''}<div class="pay-bal"><span class="mono">Available</span><b>${esc(FHIDE?'••••••':kes(FIN.data?FIN.data.bal:0))}</b></div>
   <form onsubmit="payReview(event)">${rc.length?`<div class="tabs">${rc.map((r,i)=>`<button type="button" onclick="payPick(${i})">${esc(r.name)}</button>`).join('')}</div>`:''}
   <label for="pyTo">${lab[0]}</label><input id="pyTo" inputmode="${lab[2]}" placeholder="${lab[1]}" autocomplete="off" value="${esc(x.to)}" ${x.to?'':'data-focus'}>
   <label for="pyAmt">Amount (KES)</label><input id="pyAmt" inputmode="decimal" placeholder="0" autocomplete="off" value="${esc(x.amt)}" ${x.to?'data-focus':''}>
@@ -208,5 +212,8 @@ document.head.insertAdjacentHTML('beforeend',`<style id="asax-pay-css">
 #paym .stat{margin:16px 0 4px}.pay-pin{text-align:center;font:500 22px var(--mono)!important;letter-spacing:.3em}
 .pay-id{font:600 34px var(--mono);letter-spacing:.08em;text-align:center;margin:20px 0 6px}
 .pay-ok{width:58px;height:58px;margin:4px auto 14px;border-radius:50%;display:grid;place-items:center;color:var(--ok);border:1px solid var(--ok)}.pay-ok svg{width:28px;height:28px}
+img.mp-logo{height:22px;width:auto;max-width:56px;object-fit:contain;background:#fff;border-radius:6px;padding:2px 4px;box-sizing:border-box}
+.item .ic img.mp-logo,.pay-who .ic img.mp-logo{max-width:36px;padding:2px}
+.mp-band{display:flex;justify-content:center;margin-bottom:14px}.mp-band img.mp-logo{height:46px;max-width:150px;padding:6px 14px;border-radius:11px}.mp-band svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7}
 @media(max-width:600px){.pay-acts{grid-template-columns:repeat(3,1fr)}}
 </style>`);
