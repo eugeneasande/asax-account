@@ -24,9 +24,9 @@ const _sm=setMe;setMe=function(d){_sm(d);setTimeout(phSync,0)};
 if(ME)phSync();
 
 /* ── upload / remove ── */
-function toJpeg(f){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,256,256);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.82).split(',')[1])};im.onerror=()=>rej({message:'That file is not an image.'});im.src=u})}
+function toJpeg(f){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=512;c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,512,512);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.82).split(',')[1])};im.onerror=()=>rej({message:'That file is not an image.'});im.src=u})}
 window.pickPhoto=function(){const i=document.createElement('input');i.type='file';i.accept='image/*';
-  i.onchange=async()=>{const f=i.files[0];if(!f)return;try{island('load','Uploading photo…');const d=await toJpeg(f),r=await api('photoSet',{data:d});
+  i.onchange=async()=>{const f=i.files[0];if(!f)return;if(f.size>1.7*1024*1024)return bad('Photo is too large','Choose a photo up to 1.7 MB (yours is '+(f.size/1048576).toFixed(1)+' MB)');try{island('load','Uploading photo…');const d=await toJpeg(f),r=await api('photoSet',{data:d});
     lsSet('asax_ph_'+ME.uid,JSON.stringify({v:r.ph,d:'data:image/jpeg;base64,'+d}));patchSec('me',x=>Object.assign({},x,{user:Object.assign({},x.user,{ph:r.ph})}));amClose();paint();ok('Photo updated','Saved privately to your ASAX Drive folder')}catch(e){bad(e.message||'Could not use that photo')}};i.click()};
 window.rmPhoto=async function(){try{await api('photoDel');lsSet('asax_ph_'+ME.uid,null);patchSec('me',x=>Object.assign({},x,{user:Object.assign({},x.user,{ph:''})}));amClose();document.querySelectorAll('.avatar').forEach(e=>{delete e.dataset.pp;if(!e.dataset.ph){e.style.background='';e.style.color=''}});paint();ok('Photo removed')}catch(e){bad(e.message)}};
 window.setCol=function(c){const m=colMap();m[ME.uid]=c;lsSet('asax_acol',JSON.stringify(m));amClose();paint();toggleAm()};
