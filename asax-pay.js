@@ -1,4 +1,4 @@
-/* ASAX PAY for ASAX ACCOUNT  ·  v2 (daily check-in, Earn, Insights, Receipts, Request, Alerts, Business)
+/* ASAX PAY for ASAX ACCOUNT  ·  v3 (SolidJS live dashboard, AG Grid, silent sync, daily check-in, Earn, Insights, Receipts, Request, Alerts, Business)
    Load this BEFORE the page's main script.
    Uses from the page: api, ST, ME, esc, ago, full, device, sleep, head, ICONS, island, ok, bad, copy, need, patchSec, hsh, HS, lsGet, lsSet, repaint, curView, $, TOKEN.
    BACKEND: add 'econMine','econCheckin','econStake','econUnstake' to PAY_APP_ACTIONS in the ASAX FINANCE script, then redeploy a New version. */
@@ -20,19 +20,19 @@ async function finLogin(){const t=await api('issueTicket',{service:'finance',ret
 async function finLoad(force,silent){
   if(FIN.busy&&Date.now()-(FIN.t0||0)<45000)return;await need(['me','prefs']);if(!TOKEN||!finLinked()||!payOn()||!FIN.pin)return;
   if(!force&&FIN.data&&Date.now()-FIN.at<20000)return;
-  FIN.busy=1;FIN.t0=Date.now();const pin=FIN.pin,gen=PGEN,first=!FIN.data;if(first)fsBegin();try{repaint()}catch(e){}
+  FIN.busy=1;FIN.t0=Date.now();const pin=FIN.pin,gen=PGEN,first=!FIN.data,seq=++PSEQ;if(first)fsBegin();try{repaint()}catch(e){}
   try{const call=()=>{fsStage(2);return finPost({action:'payLite',token:FIN.token,pin})};let r;
     try{if(!FIN.token)await finLogin();r=await call()}
     catch(e){if(FIN.token&&(e.code==='AUTH'||/session|sign in|expired/i.test(e.message||''))){FIN.token=null;await finLogin();r=await call()}else throw e}
-    if(first&&FIN.pin===pin){fsStage(3);await sleep(750)}
+    if(first&&FIN.pin===pin){fsStage(3);await sleep(250)}
     if(gen!==PGEN||FIN.pin!==pin)return; /* locked or signed out while waiting */
-    const k=r.kian||{};FIN.data={bal:k.bal||0,tx:k.tx||[]};FIN.at=Date.now();FIN.err='';FIN.unl=false}
+    const k=r.kian||{};if(seq>PDONE||!FIN.data){PDONE=seq;FIN.data={bal:k.bal||0,tx:k.tx||[]};FIN.at=Date.now()}FIN.err='';FIN.unl=false}
   catch(e){const m=String(e.message||'');if(e&&(e.code==='PIN'||e.code==='LOCK')){FIN.pin=null;FIN.data=null;FIN.err='';FIN.perr=m;if(!silent)bad(e.code==='LOCK'?'ASAX Pay locked':'Wrong PIN',m)}else if(/ASAX_UNLINKED/.test(m)){FIN.unl=true;FIN.err=m.split('::')[2]||'Link your ASAX ACCOUNT inside ASAX FINANCE first.'}else{FIN.unl=false;FIN.err=(m||'Something went wrong.')+(e&&e.code&&e.code!=='NET'?' ['+e.code+']':'')}if(!silent&&FIN.err)bad(FIN.unl?'Link ASAX FINANCE first':'ASAX FINANCE',FIN.err)}
   finally{FIN.busy=0;fsEnd();try{repaint()}catch(e){}}}
-async function finRefresh(){if(FIN.err||!FIN.data){FIN.token=null;try{sessionStorage.removeItem('asax_fin')}catch(e){}}PS.home=null;ecReset();FIN.err='';FIN.busy=0;await finLoad(true);if(!FIN.err)ok('ASAX Pay updated')}
+async function finRefresh(){if(FIN.data&&!FIN.err){FIN.spin=1;dashSync();const done=await paySync(true);FIN.spin=0;dashSync();if(done)ok('ASAX Pay updated');return}if(FIN.err||!FIN.data){FIN.token=null;try{sessionStorage.removeItem('asax_fin')}catch(e){}}PS.home=null;ecReset();FIN.err='';FIN.busy=0;await finLoad(true);if(!FIN.err)ok('ASAX Pay updated')}
 async function finUnlock(){const el=$('#fpin'),v=el?el.value.trim():'';if(!/^\d{4,8}$/.test(v))return bad('Enter your ASAX PAY PIN','4 to 8 digits');
   FIN.pin=v;FIN.perr='';await finLoad(true);const e2=$('#fpin');if(e2)e2.value='';if(FIN.data)ok('ASAX Pay unlocked','Balance and transactions are visible')}
-function finLock(quiet){payClose();payEnd();ecReset();FIN.pin=null;FIN.data=null;FIN.err='';FIN.perr='';FIN.unl=false;if(!quiet)island('info','ASAX Pay locked','Enter your PIN to view it again');repaint()}
+function finLock(quiet){dashDrop();payClose();payEnd();ecReset();FIN.pin=null;FIN.data=null;FIN.err='';FIN.perr='';FIN.unl=false;if(!quiet)island('info','ASAX Pay locked','Enter your PIN to view it again');repaint()}
 function lockCard(){const b=FIN.busy;return `<div class="card wal" data-k="pay" style="padding:30px 24px"><div style="max-width:340px;margin:0 auto;text-align:center"><div class="tile" style="margin:0 auto 16px">${PL}</div><h2>ASAX PAY is locked</h2><p class="sub" style="font-size:14px">Enter your ASAX PAY PIN to see your balance and transactions.</p>
   <label style="text-align:left">PIN</label><input id="fpin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••" style="text-align:center;font:500 22px var(--mono);letter-spacing:.3em" onkeydown="if(event.key==='Enter')finUnlock()">
   ${FIN.perr?`<div style="color:var(--danger);font-size:13px;margin-top:10px">${esc(FIN.perr)}</div>`:''}<button class="btn primary block" onclick="finUnlock()" ${b?'disabled':''}>${b?'Unlocking…':'Unlock'}</button></div></div>`}
@@ -69,7 +69,7 @@ function fsCard(){if(!FS.timer)fsBegin();setTimeout(fsPaint,0);
   <div class="fs-steps">${FS_STEPS.map(x=>`<div><i></i><span>${x}</span></div>`).join('')}</div>
   <p class="fs-tip"></p><div class="fs-score mono"></div></div>`}
 function finEye(){FHIDE=!FHIDE;lsSet('asax_pay_hide',FHIDE?'1':'0');repaint()}
-async function setPay(on){lsSet('asax_pay',on?'1':'0');if(!ST.prefs){ST.prefs={pay:on?1:0};HS.prefs=hsh(ST.prefs)}patchSec('prefs',()=>({pay:on?1:0}));
+async function setPay(on){if(!on)dashDrop();lsSet('asax_pay',on?'1':'0');if(!ST.prefs){ST.prefs={pay:on?1:0};HS.prefs=hsh(ST.prefs)}patchSec('prefs',()=>({pay:on?1:0}));
   try{await api('prefSet',{key:'pay',val:on?1:0})}catch(e){}
   if(on){ok('ASAX Pay enabled','Showing in your Finance menu');if(curView()==='finance')finLoad(true)}else island('info','ASAX Pay disabled','Hidden until you turn it back on')}
 function RFinance(){const H=head('Finance','Your ASAX FINANCE services, right inside your ASAX ACCOUNT.');if(!ST.me)return H+'<div class="card"><div class="skel"></div></div>';
@@ -82,6 +82,7 @@ function payCard(){
   if(!d&&FIN.err&&!FIN.busy)return `<div class="card" data-k="pay"><div class="item" style="border:0;padding:0"><div class="ic">${ICONS.shield}</div><div class="meta"><b>${FIN.unl?'Link your staff account first':/LOCKDOWN/.test(FIN.err)?'Account under security lockdown':'Couldn\'t load ASAX Pay'}</b><span>${esc(FIN.err)}</span></div><button class="btn primary mini" onclick="finRefresh()" ${FIN.busy?'disabled':''}>${FIN.busy?'Retrying…':FIN.unl?'Check again':'Retry'}</button></div></div>`;
   if(!d)return fsCard();
   setTimeout(warm,0);
+  if(SOL){dashSync();queueMicrotask(dashAttach);return '<div data-k="payd" data-keep="1" id="payd"></div>'}
   const H=v=>FHIDE?'••••••':v,now=Date.now(),m30=d.tx.filter(t=>txSt(t)==='done'&&now-t.d<2592e6),tin=m30.filter(txIn).reduce((a,t)=>a+(+t.amt||0),0),tout=m30.filter(t=>!txIn(t)).reduce((a,t)=>a+(+t.amt||0),0);
   const L=d.tx.filter(t=>FTAB==='all'||(FTAB==='in'?txIn(t):!txIn(t))).slice(0,60);
   const rows=L.length?L.map((t,i)=>{const st=txSt(t),inn=txIn(t);return `<div class="item" data-k="t${i}${esc(t.ref)}" data-ref="${esc(t.ref)}" onclick="txOpen(this.dataset.ref)" style="cursor:pointer" role="button" tabindex="0"><div class="ic" style="color:${st==='failed'?'var(--danger)':inn?'var(--ok)':'var(--text-2)'}">${t.m==='mpesa'||t.m==='mpesa_b2c'?MPI:inn?IIN:IOUT}</div><div class="meta"><b>${esc(txTitle(t))}</b><span>${esc(t.ref)} · ${full(t.d)}</span></div><div class="amt" style="color:${st==='failed'?'var(--text-3)':inn?'var(--ok)':'var(--text)'};${st==='failed'?'text-decoration:line-through':''}">${H((inn?'+':'−')+mny(t.amt,t.cur))}<small style="color:${st==='failed'?'var(--danger)':st==='pending'?'#ffd98a':'var(--text-3)'}">${st==='failed'?'FAILED':st==='pending'?'PENDING':'COMPLETED'}</small></div></div>`}).join(''):'<div class="empty">No transactions here yet</div>';
@@ -97,9 +98,9 @@ function payCard(){
 /* ═════════════════════════════ PAYMENTS ═════════════════════════════
    Uses the ASAX PAY app session (payAsaxLogin). That session can only use ASAX PAY,
    and ASAX FINANCE checks the PIN on the server for every payment. The PIN is never stored. */
-let PS={token:null,home:null},PX=null,PGEN=0,PPOLL=0;
+let PS={token:null,home:null},PX=null,PGEN=0,PPOLL=0,PSEQ=0,PDONE=0,PVC={ins:{},biz:null};
 let EC={data:null,at:0,busy:0,err:'',cki:0},WM={busy:0,at:0};   /* EC = Earn / check-in data from ASAX FINANCE, WM = background warm-up */
-function ecReset(){EC={data:null,at:0,busy:0,err:'',cki:0};WM.at=0}
+function ecReset(){EC={data:null,at:0,busy:0,err:'',cki:0};WM.at=0;PVC={ins:{},biz:null}}
 const PK_TITLE={send:'Send money',till:'Pay a till',mpesa:'Send to M-Pesa',topup:'Top up',receive:'Receive money',request:'Request money',earn:'Earn',insights:'Insights',business:'My business',alerts:'Alerts',receipt:'Receipt'};
 /* M-PESA logo. Falls back to a phone icon if it can't load. */
 const MPESA_LOGO='https://upload.wikimedia.org/wikipedia/commons/1/15/M-PESA_LOGO-01.svg';
@@ -134,16 +135,27 @@ async function paySignIn(){const g=PGEN,t=await api('issueTicket',{service:'fina
 /* retries once only on AUTH, which the server raises before doing anything */
 async function payCall(action,data){if(!PS.token)await paySignIn();const go1=()=>finPost(Object.assign({action,token:PS.token},data||{}));
   try{return await go1()}catch(e){if(e.code!=='AUTH')throw e;PS.token=null;await paySignIn();return go1()}}
-async function payHomeLoad(){const r=await payCall('payHome');PS.home=r;payApply(r.kian);return r}
-function payApply(k){if(!k||!FIN.pin)return;FIN.data={bal:k.bal||0,tx:k.tx||[]};FIN.at=Date.now();try{repaint()}catch(e){}}
+async function payHomeLoad(){const q=++PSEQ,g=PGEN,r=await payCall('payHome');if(g===PGEN&&(q>PDONE||!PS.home)){PDONE=q;PS.home=r;payApply(r.kian)}return r}
+function payApply(k,wrote){if(!k||!FIN.pin)return;if(wrote)PDONE=++PSEQ;FIN.data={bal:k.bal||0,tx:k.tx||[]};FIN.at=Date.now();dashSync();try{repaint()}catch(e){}}
 function payEnd(){const t=PS.token;PS={token:null,home:null};if(t&&!PPOLL)finPost({action:'logout',token:t}).catch(()=>{})}
-function payClose(){PX=null;const m=document.getElementById('paym');if(m)m.remove()}
-function finReset(){PGEN++;fsEnd();payClose();payEnd();ecReset();FIN.pin=null;FIN.perr='';FIN.token=null;FIN.data=null;FIN.err='';FIN.unl=false;try{sessionStorage.removeItem('asax_fin')}catch(e){}}
+function payClose(){PX=null;const m=document.getElementById('paym');if(!m)return;m.removeAttribute('id');m.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));m.classList.add('pay-out');setTimeout(()=>m.remove(),220)}
+function finReset(){PGEN++;dashDrop();fsEnd();payClose();payEnd();ecReset();FIN.pin=null;FIN.perr='';FIN.token=null;FIN.data=null;FIN.err='';FIN.unl=false;try{sessionStorage.removeItem('asax_fin')}catch(e){}}
 
 /* sheet */
-function paySheet(body){let m=document.getElementById('paym');if(!m){m=document.createElement('div');m.id='paym';m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.innerHTML='<div class="card"></div>';document.body.appendChild(m)}
-  m.firstChild.innerHTML=`<div class="pay-h"><div><span class="mono">ASAX PAY</span><h2>${PK_TITLE[PX.kind]}</h2></div>${PX.step==='busy'?'':'<button class="link" onclick="payClose()">Close</button>'}</div>${body}`;
-  const f=m.querySelector('[data-focus]');if(f)f.focus()}
+function paySheet(body){let m=document.getElementById('paym');if(!m){m=document.createElement('div');m.id='paym';m.className='modal paym';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.innerHTML='<div class="card"></div>';document.body.appendChild(m)}
+  const c=m.firstChild,v=PX.kind+':'+PX.step,h=`<div class="pay-h"><div><span class="mono">ASAX PAY</span><h2>${PK_TITLE[PX.kind]}</h2></div>${PX.step==='busy'?'':'<button class="link" onclick="payClose()">Close</button>'}</div>${body}`;
+  if(m.dataset.v===v)return payMorph(c,h); /* same screen: patch only what changed */
+  m.dataset.v=v;c.innerHTML=h;c.scrollTop=0;c.classList.remove('pay-in');void c.offsetWidth;c.classList.add('pay-in');
+  const f=m.querySelector('[data-focus]');if(f)f.focus({preventScroll:true})}
+/* updates the live DOM to match new markup, keeping focus, typed values and scroll */
+function payMorph(el,html){const t=el.cloneNode(false);t.innerHTML=html;morphKids(el,t)}
+function morphKids(a,b){const x=Array.from(a.childNodes),y=Array.from(b.childNodes);
+  y.forEach((n,i)=>{const o=x[i];if(!o)return a.appendChild(n);if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName)return a.replaceChild(n,o);
+    if(o.nodeType!==1){if(o.nodeValue!==n.nodeValue)o.nodeValue=n.nodeValue;return}
+    for(const at of Array.from(o.attributes))if(!n.hasAttribute(at.name))o.removeAttribute(at.name);
+    for(const at of Array.from(n.attributes))if(o.getAttribute(at.name)!==at.value){o.setAttribute(at.name,at.value);if(at.name==='value')o.value=at.value}
+    morphKids(o,n)});
+  x.slice(y.length).forEach(n=>n.remove())}
 const payErr=()=>PX&&PX.err?`<div class="pay-err" role="alert">${esc(PX.err)}</div>`:'';
 const payWait=t=>`<div class="pay-wait"><div class="fs-mini"><i></i><i></i><b></b></div><p class="sub">${esc(t)}</p></div>`;
 const payRows=L=>L.map(x=>`<div class="kv"><span>${esc(x[0])}</span><span style="text-align:right;overflow-wrap:anywhere">${esc(x[1])}</span></div>`).join('');
@@ -200,7 +212,7 @@ async function payGo(ev){ev.preventDefault();const x=PX;if(!x||x.step!=='confirm
   x.step='busy';x.err='';paySheet(payWait('Sending '+kes(x.a)+'…'));
   const g=PGEN,d={pin,amount:x.a,ref:x.ref},act={send:'paySend',till:'merchantPay',mpesa:'payToMpesa'}[x.kind];
   if(x.kind==='send'){d.to=x.to;d.note=x.note}else if(x.kind==='till'){d.till=x.to.replace(/[\s-]/g,'');d.note=x.note}else d.phone=x.to.replace(/[\s-]/g,'');
-  try{const r=await payCall(act,d);if(g!==PGEN)return;payApply(r.kian);
+  try{const r=await payCall(act,d);if(g!==PGEN)return;payApply(r.kian,true);
     const t=r.duplicate&&((r.kian&&r.kian.tx)||[]).find(t=>t.ref===x.ref);if(t&&txSt(t)==='failed')throw{code:'FAILED',message:t.err||'That payment failed.'};
     payDone(x,r)}
   catch(e){if(g!==PGEN)return;payFail(x,e)}}
@@ -238,7 +250,7 @@ async function payTopUp(){const x=PX,g=PGEN;x.step='busy';paySheet(payWait('Cont
   if(g!==PGEN)return;
   const good=res&&res.status==='SUCCESS',title=!res?'Still waiting':good?'Top-up received':res.status==='CANCELLED'?'Top-up cancelled':'Top-up failed';
   const text=!res?'M-Pesa hasn’t answered yet. If you approved it, your balance will update shortly.':good?kes(x.a)+' added'+(res.receipt?' · '+res.receipt:''):res.desc||'M-Pesa did not complete it.';
-  if(good){payApply(res.kian);ok(title,text)}else if(res)bad(title,text);else island('info',title,text);
+  if(good){payApply(res.kian,true);ok(title,text)}else if(res)bad(title,text);else island('info',title,text);
   if(PX===x){x.step='done';paySheet(`<h3>${title}</h3><p class="sub">${esc(text)}</p><button class="btn primary block" onclick="payClose()">Done</button>`)}}
 
 /* ═════════════════════════════ ACTION TILES ═════════════════════════════ */
@@ -278,19 +290,24 @@ async function ckGo(){if(EC.cki||!FIN.pin)return;EC.cki=1;const g=PGEN;try{repai
 /* ═════════════════════════════ SHARED HELPERS FOR THE NEW SHEETS ═════════════════════════════ */
 async function payView(kind){
   if(!FIN.pin||!FIN.data)return bad('ASAX Pay is locked','Unlock it first');
-  const x=PX={kind,step:'load',err:''};paySheet(payWait('Loading…'));
-  try{await pvLoad(x)}catch(e){if(PX!==x)return;if(pvLock(e))return;x.step='fail';x.err=e.message||'Could not load.';paySheet(payErr()+`<button class="btn primary block" onclick="payView('${kind}')">Try again</button>`);return}
-  if(PX===x)pvRender(x)}
+  const x=PX={kind,step:'load',err:''};if(kind==='insights'){x.range=30;x.ins=Object.assign({},PVC.ins)}
+  const has=kind==='earn'?!!EC.data:kind==='insights'?!!PVC.ins[30]:kind==='business'?!!(PVC.biz&&PS.home):!!PS.home;
+  if(has){if(kind==='business')Object.assign(x,PVC.biz);x.step='form';pvRender(x)}else paySheet(paySkel());
+  try{await pvLoad(x)}catch(e){if(PX!==x||pvLock(e)||has)return;x.step='fail';x.err=e.message||'Could not load.';paySheet(payErr()+`<button class="btn primary block" onclick="payView('${kind}')">Try again</button>`);return}
+  if(PX===x&&(!has||x.step==='form'))pvDraw(x)}
+const paySkel=()=>'<div class="sk"><i></i><i></i><i></i><i></i></div>';
+/* re-render without losing what is being typed */
+function pvDraw(x){if(x.kind==='request'&&document.getElementById('rqAmt'))return reqPrev();if(x.kind==='earn')earnRead();if(x.kind==='business'&&document.getElementById('bzBiz'))bizRead();pvRender(x)}
 async function pvLoad(x){
   if(x.kind==='earn')await ecoLoad();
-  else if(x.kind==='insights'){x.range=x.range||30;await insLoad(x)}
+  else if(x.kind==='insights')await insLoad(x,true);
   else if(x.kind==='alerts')await payHomeLoad();
-  else if(x.kind==='business'){if(!PS.home)await payHomeLoad();const r=await payCall('merchantMine');x.m=r.merchant;x.sales=null;if(x.m&&x.m.status==='APPROVED'&&x.m.till)x.sales=await payCall('merchantSales')}
+  else if(x.kind==='business'){if(!PS.home)await payHomeLoad();const m=(await payCall('merchantMine')).merchant,sales=m&&m.status==='APPROVED'&&m.till?await payCall('merchantSales'):null;x.m=m;x.sales=sales;PVC.biz={m,sales}}
   else if(x.kind==='request'){if(!PS.home)await payHomeLoad()}}
 function pvRender(x){({earn:rEarn,insights:rIns,alerts:rAlerts,business:rBiz,request:rReq})[x.kind](x)}
-async function pvReload(){const x=PX;if(!x)return;x.step='load';x.err='';paySheet(payWait('Refreshing…'));
-  try{await pvLoad(x)}catch(e){if(PX!==x)return;if(pvLock(e))return;x.err=e.message||'Could not refresh.'}
-  if(PX===x)pvRender(x)}
+async function pvReload(){const x=PX;if(!x)return;x.err='';
+  try{await pvLoad(x)}catch(e){if(PX!==x||pvLock(e))return;x.err=e.message||'Could not refresh.'}
+  if(PX===x&&x.step==='form')pvDraw(x)}
 function pvLock(e){if(e&&e.code==='LOCK'){const m=e.message;payClose();finLock(true);FIN.perr=m;repaint();bad('ASAX Pay locked',m);return true}return false}
 function pvFail(x,e,back){if(pvLock(e))return;const m=e&&e.message||'Something went wrong.';if(PX!==x)return bad('Failed',m);
   x.err=(e&&(e.code==='NET'||e.code==='SERVER'))?m+' We couldn’t confirm the result, so check before trying again.':m;back()}
@@ -335,11 +352,11 @@ function rAlerts(x){x.step='form';const L=((PS.home&&PS.home.notifs)||[]).slice(
   if(un)payCall('notifMark',{all:true}).then(()=>{if(PS.home){(PS.home.notifs||[]).forEach(n=>n.read=true);PS.home.unread=0}try{repaint()}catch(e){}}).catch(()=>{})}
 
 /* ═════════════════════════════ INSIGHTS + STATEMENT ═════════════════════════════ */
-async function insLoad(x){const d=x.range,to=Date.now();x.ins=x.ins||{};if(x.ins[d])return;x.ins[d]=await payCall('payHistory',{from:to-d*864e5,to})}
-async function insRange(d){const x=PX;if(!x||x.kind!=='insights')return;x.range=d;x.err='';
-  if(!x.ins[d]){x.step='load';paySheet(payWait('Crunching your numbers…'));
-    try{await insLoad(x)}catch(e){if(PX!==x)return;if(pvLock(e))return;x.step='fail';x.err=e.message||'Could not load.';return paySheet(payErr()+`<button class="btn primary block" onclick="insRange(${d})">Try again</button>`)}}
-  if(PX===x)rIns(x)}
+async function insLoad(x,force){const d=x.range,to=Date.now();x.ins=x.ins||{};if(x.ins[d]&&!force)return;x.ins[d]=PVC.ins[d]=await payCall('payHistory',{from:to-d*864e5,to})}
+async function insRange(d){const x=PX;if(!x||x.kind!=='insights')return;x.want=d;x.err='';
+  if(!x.ins[d]){document.querySelectorAll('#paym [onclick^="insRange"]').forEach(b=>b.classList.toggle('loading',b.getAttribute('onclick')==='insRange('+d+')'));
+    try{const to=Date.now();x.ins[d]=PVC.ins[d]=await payCall('payHistory',{from:to-d*864e5,to})}catch(e){if(PX!==x||pvLock(e))return;document.querySelectorAll('#paym .loading').forEach(b=>b.classList.remove('loading'));return bad('Could not load',e.message||'Try again.')}}
+  if(PX===x&&x.want===d){x.range=d;rIns(x)}}
 function rIns(x){x.step='form';const r=x.ins[x.range],net=(r.inn||0)-(r.out||0),rows=(r.days||[]).slice(-31).map(d=>({l:dd(d.d),i:d.i||0,o:d.o||0}));
   paySheet(`<div class="tabs">${[7,30,90].map(d=>`<button class="${x.range===d?'on':''}" onclick="insRange(${d})">${d} days</button>`).join('')}</div>
   <div class="ins-sum"><div><span class="mono">In</span><b style="color:var(--ok)">${esc(kes(r.inn))}</b></div><div><span class="mono">Out</span><b>${esc(kes(r.out))}</b></div><div><span class="mono">Net</span><b style="color:${net<0?'var(--danger)':'var(--ok)'}">${esc((net<0?'−':'+')+kes(Math.abs(net)))}</b></div></div>
@@ -432,16 +449,96 @@ async function bizApply(ev){ev.preventDefault();const x=PX;if(!x||x.kind!=='busi
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&PX&&PX.step!=='busy'&&document.getElementById('paym'))payClose()});
 document.addEventListener('visibilitychange',()=>{clearTimeout(FIN.ht);if(document.hidden&&(FIN.pin||FIN.data))FIN.ht=setTimeout(()=>finLock(true),60000)});
 
-function payActions_unused(){}
+/* ═════════════════════════════ LIVE ENGINE (SolidJS signals) ═════════════════════════════
+   The dashboard DOM is built once. Each value has its own memo and effect, so a sync only
+   touches the text that changed. If a CDN can't be reached, the plain HTML view is used. */
+const SOLID_URL='https://esm.sh/solid-js@1.9.20',AG_URL='https://cdn.jsdelivr.net/npm/ag-grid-community@34.3.1/dist/ag-grid-community.min.js';
+let SOL=null,DS=null,SETDS=null,DASH=null,AGP=null;
+import(SOLID_URL).then(m=>{SOL=m;[DS,SETDS]=m.createSignal(null,{equals:false});if(FIN.data){try{repaint()}catch(e){}}}).catch(()=>{});
+function agLoad(){return AGP||(AGP=new Promise((res,rej)=>{if(window.agGrid)return res(window.agGrid);const s=document.createElement('script');s.src=AG_URL;s.onload=()=>res(window.agGrid);s.onerror=()=>{AGP=null;s.remove();rej(new Error('grid'))};document.head.appendChild(s)}))}
+function dashSync(){const d=FIN.data;if(!SOL||!d)return;const now=Date.now();let tin=0,tout=0;
+  for(const t of d.tx){if(txSt(t)!=='done'||now-t.d>=2592e6)continue;if(txIn(t))tin+=+t.amt||0;else tout+=+t.amt||0}
+  SETDS({bal:+d.bal||0,tx:d.tx,tin,tout,hide:FHIDE,tab:FTAB,spin:!!FIN.spin,when:'Connected from ASAX FINANCE · updated '+ago(FIN.at),ck:ckStrip(),acts:payActions()})}
+function dashAttach(){const h=document.getElementById('payd');if(!h||!SOL||!FIN.data)return;if(!DASH)dashBuild();if(DASH&&DASH.el.parentNode!==h)h.replaceChildren(DASH.el)}
+function dashDrop(){const D=DASH;if(!D)return;DASH=null;D.dead=true;cancelAnimationFrame(D.raf);if(D.dispose)D.dispose();if(D.grid)D.grid.destroy();D.el.remove();if(SETDS)SETDS(null)}
+function dashBuild(){if(!DS())dashSync();const el=document.createElement('div');el.className='pd pd-in';setTimeout(()=>el.classList.remove('pd-in'),900);
+  el.innerHTML=`<div class="card wal" style="padding:28px"><div class="pd-top"><div class="pd-id"><div class="ic">${PL}</div><div><span class="mono">ASAX PAY · KIAN ACCOUNT</span><div class="pd-when" data-b="when"></div></div></div>
+  <div class="pd-tools"><button class="btn ghost mini" data-b="eye" onclick="finEye()"></button><button class="btn ghost mini" onclick="finLock()">Lock</button><button class="btn ghost mini" data-b="ref" onclick="finRefresh()">Refresh</button></div></div>
+  <div class="stat pd-bal" data-b="bal"></div><div style="color:var(--text-2)">Available balance</div><div data-b="ck"></div><div data-b="acts"></div>
+  <div class="pd-kpi"><div><span class="mono">In · 30 days</span><b data-b="tin" style="color:var(--ok)"></b></div><div><span class="mono">Out · 30 days</span><b data-b="tout"></b></div><div><span class="mono">Transactions</span><b data-b="n"></b></div></div>
+  <div style="margin-top:22px"><a class="btn ghost mini" style="text-decoration:none" href="${FIN_HOME}/" target="_blank" rel="noopener">Open ASAX FINANCE</a></div></div>
+  <div class="card" style="margin-top:14px"><div class="pd-th"><h3>Transactions</h3><div class="tabs" style="margin:0">${[['all','All'],['in','Money in'],['out','Money out']].map(x=>`<button data-t="${x[0]}">${x[1]}</button>`).join('')}</div></div><div class="pd-grid">${paySkel()}</div></div>`;
+  const D=DASH={el,grid:null,raf:0,dead:false,shown:null},q=n=>el.querySelector('[data-b="'+n+'"]'),box=el.querySelector('.pd-grid');
+  el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{FTAB=b.dataset.t;dashSync()});
+  SOL.createRoot(dispose=>{D.dispose=dispose;const {createMemo:memo,createRenderEffect:fx}=SOL;
+    const pick=f=>memo(p=>{const v=DS();return v?f(v):p}),bind=(f,w)=>{const m=pick(f);fx(()=>{const v=m();if(v!==undefined)w(v)})},text=(n,f)=>{const e=q(n);bind(f,v=>e.textContent=v)};
+    const H=(v,x)=>v.hide?'••••••':x;
+    text('when',v=>v.when);text('eye',v=>v.hide?'Show':'Hide');text('tin',v=>H(v,'+'+mny(v.tin)));text('tout',v=>H(v,'−'+mny(v.tout)));text('n',v=>String(v.tx.length));
+    bind(v=>v.spin,v=>q('ref').classList.toggle('loading',v));
+    bind(v=>v.ck,v=>payMorph(q('ck'),v));bind(v=>v.acts,v=>payMorph(q('acts'),v));
+    const bal=pick(v=>v.bal),hide=pick(v=>v.hide);
+    fx(()=>{const to=bal(),h=hide(),e=q('bal');cancelAnimationFrame(D.raf);if(to===undefined)return;
+      if(h){e.textContent='••••••';return}
+      const from=D.shown==null?0:D.shown,t0=performance.now();
+      if(D.shown!=null&&to!==from){e.classList.remove('up','down');void e.offsetWidth;e.classList.add(to>from?'up':'down')}
+      const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/700)),v=from+(to-from)*(1-Math.pow(1-k,3));D.shown=k<1?v:to;e.textContent=mny(D.shown);if(k<1)D.raf=requestAnimationFrame(step)};
+      if(from===to){D.shown=to;e.textContent=mny(to)}else D.raf=requestAnimationFrame(step)});
+    bind(v=>v.tab,v=>el.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===v)));
+    const sig=pick(v=>v.tab+'|'+v.tx.map(t=>t.ref+t.status+t.amt+t.d).join()),mask=pick(v=>v.hide);
+    fx(()=>{sig();dashRows(D)});fx(()=>{mask();if(D.grid)D.grid.refreshCells({force:true});else dashRows(D)})});
+  agLoad().then(ag=>{if(!D.dead)dashGrid(D,ag,box)}).catch(()=>{if(!D.dead){D.plain=true;dashRows(D)}})}
+const dashList=()=>((FIN.data&&FIN.data.tx)||[]).filter(t=>FTAB==='all'||(FTAB==='in'?txIn(t):!txIn(t)));
+function dashRows(D){const box=D.el.querySelector('.pd-grid'),L=dashList();
+  if(D.grid){box.style.height=Math.min(560,Math.max(180,52+L.length*60))+'px';D.grid.setGridOption('rowData',L.slice());return}
+  if(D.plain)payMorph(box,L.length?L.slice(0,60).map(t=>`<div class="item" data-ref="${esc(t.ref)}" onclick="txOpen(this.dataset.ref)" style="cursor:pointer"><div class="meta"><b>${esc(txTitle(t))}</b><span>${esc(t.ref)} · ${full(t.d)}</span></div><div class="amt">${FHIDE?'••••••':(txIn(t)?'+':'−')+esc(mny(t.amt,t.cur))}<small>${txSt(t).toUpperCase()}</small></div></div>`).join(''):'<div class="empty">No transactions here yet</div>')}
+function dashGrid(D,ag,box){const mq=window.matchMedia('(max-width:700px)'),wide=['when','ref','st'],ST_TXT={done:'COMPLETED',pending:'PENDING',failed:'FAILED'};
+  const col=t=>txSt(t)==='failed'?'var(--danger)':txIn(t)?'var(--ok)':'var(--text)';
+  box.innerHTML='';
+  D.grid=ag.createGrid(box,{
+    theme:ag.themeQuartz.withParams({backgroundColor:'transparent',foregroundColor:'var(--text)',borderColor:'var(--rim)',accentColor:'var(--lumen)',headerBackgroundColor:'transparent',rowHoverColor:'rgba(127,127,140,.12)',wrapperBorder:false,fontFamily:'inherit'}),
+    rowData:[],rowHeight:60,headerHeight:40,animateRows:true,suppressCellFocus:false,overlayNoRowsTemplate:'<span>No transactions here yet</span>',
+    getRowId:p=>[p.data.ref,p.data.mode,p.data.d].join('|'),
+    defaultColDef:{sortable:true,resizable:false,suppressMovable:true},
+    columnDefs:[
+      {colId:'title',headerName:'Transaction',flex:2,minWidth:150,valueGetter:p=>txTitle(p.data),cellRenderer:p=>`<div class="pd-c"><b>${esc(p.value)}</b><span>${esc(full(p.data.d))}</span></div>`},
+      {colId:'when',headerName:'Date',field:'d',width:170,sort:'desc',valueFormatter:p=>full(p.value),hide:mq.matches},
+      {colId:'ref',headerName:'Reference',field:'ref',width:170,hide:mq.matches},
+      {colId:'st',headerName:'Status',width:120,valueGetter:p=>ST_TXT[txSt(p.data)],hide:mq.matches},
+      {colId:'amt',headerName:'Amount',width:145,type:'rightAligned',enableCellChangeFlash:true,valueGetter:p=>(txIn(p.data)?1:-1)*(+p.data.amt||0),
+        cellRenderer:p=>{const t=p.data,st=txSt(t);return `<span style="font-weight:600;color:${col(t)};${st==='failed'?'text-decoration:line-through':''}">${FHIDE?'••••••':(txIn(t)?'+':'−')+esc(mny(t.amt,t.cur))}</span>`}}],
+    onRowClicked:e=>txOpen(e.data.ref),onCellKeyDown:e=>{if(e.event&&e.event.key==='Enter')txOpen(e.data.ref)}});
+  const fit=()=>{if(D.dead)return mq.removeEventListener('change',fit);D.grid.setColumnsVisible(wide,!mq.matches)};mq.addEventListener('change',fit);
+  dashRows(D)}
+
+/* ═════════════════════════════ SILENT SYNC ═════════════════════════════
+   Every 60s while visible and unlocked, and on return or reconnect. One request at a time. */
+const SY={busy:0,slow:0};
+async function paySync(manual){if(SY.busy||FIN.busy||!FIN.pin||!FIN.data)return false;SY.busy=1;const g=PGEN;
+  try{await payHomeLoad();if(g!==PGEN||!FIN.pin)return false;
+    const slow=manual||Date.now()-SY.slow>60000;if(slow){SY.slow=Date.now();await ecoLoad().catch(()=>{})}
+    await sheetSync(slow);return true}
+  catch(e){if(g===PGEN&&!pvLock(e)&&manual)bad('Could not refresh',e.message||'Try again.');return false}
+  finally{SY.busy=0;if(g===PGEN&&FIN.pin){dashSync();try{repaint()}catch(e){}}}}
+async function sheetSync(slow){const x=PX;if(!x||!FIN.data)return;
+  if(x.kind==='receipt'){const t=FIN.data.tx.find(t=>t.ref===x.t.ref);if(t){x.t=t;x.again=txAgain(t);rRcpt(x)}return}
+  if(x.step!=='form')return;
+  if(['send','till','mpesa','topup'].includes(x.kind)){const b=document.querySelector('#paym .pay-bal b');if(b)b.textContent=FHIDE?'••••••':kes(FIN.data.bal);return}
+  if((x.kind==='insights'||x.kind==='business')&&!slow)return;
+  if(x.kind==='insights'||x.kind==='business'){try{await pvLoad(x)}catch(e){return}}
+  if(PX===x&&x.step==='form'&&x.kind!=='request')pvDraw(x)}
+setInterval(()=>{if(!document.hidden)paySync()},60000);
+window.addEventListener('online',()=>paySync());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(paySync,300)});
+
 document.head.insertAdjacentHTML('beforeend',`<style id="asax-pay-css">
 .pay-acts{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:20px}
 .pay-acts button{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:15px;border:1px solid var(--rim);background:rgba(127,127,140,.07);color:var(--text);cursor:pointer;font-size:12.5px;text-align:center;transition:.2s var(--ease)}
 .pay-acts button:hover{border-color:var(--rim-hi);transform:translateY(-2px)}
 .pay-acts svg,.pay-who svg,.pay-ok svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .pay-badge{position:absolute;top:6px;right:8px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font:600 11px/18px var(--mono);font-style:normal;text-align:center}
-#paym .card{max-height:calc(100dvh - 32px);overflow:auto}
-#paym select{width:100%;font:inherit;color:var(--text);background:transparent;border:1px solid var(--rim);border-radius:12px;padding:12px 14px}
-#paym select option{color:#111}
+html .paym .card{max-height:calc(100dvh - 32px);overflow:auto}
+html .paym select{width:100%;font:inherit;color:var(--text);background:transparent;border:1px solid var(--rim);border-radius:12px;padding:12px 14px}
+html .paym select option{color:#111}
 .pay-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}.pay-h h2{margin-top:4px}
 .pay-bal{display:flex;justify-content:space-between;align-items:center;padding:12px 15px;border:1px solid var(--rim);border-radius:13px}
 .pay-hint{font-size:13px;margin-top:12px}.pay-err{color:var(--danger);font-size:13.5px;margin-top:12px}
@@ -450,7 +547,7 @@ document.head.insertAdjacentHTML('beforeend',`<style id="asax-pay-css">
 .pay-pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 var(--mono);border:1px solid var(--rim);border-radius:12px;padding:12px 14px;margin-top:14px;color:var(--text-2)}
 .pay-wait{text-align:center;padding:26px 0}.pay-wait .spinr{margin:0 auto 16px}
 .pay-who{display:flex;align-items:center;gap:14px;margin-bottom:8px}.pay-who .ic{width:42px;height:42px;border-radius:13px;border:1px solid var(--rim);display:grid;place-items:center;flex:none}.pay-who b{display:block}.pay-who span{font-size:13px;color:var(--text-3);overflow-wrap:anywhere}
-#paym .stat{margin:16px 0 4px}.pay-pin{text-align:center;font:500 22px var(--mono)!important;letter-spacing:.3em}
+html .paym .stat{margin:16px 0 4px}.pay-pin{text-align:center;font:500 22px var(--mono)!important;letter-spacing:.3em}
 .pay-id{font:600 34px var(--mono);letter-spacing:.08em;text-align:center;margin:20px 0 6px}
 .pay-ok{width:58px;height:58px;margin:4px auto 14px;border-radius:50%;display:grid;place-items:center;color:var(--ok);border:1px solid var(--ok)}.pay-ok svg{width:28px;height:28px}
 .pay-ok.failed{color:var(--danger);border-color:var(--danger)}.pay-ok.pending{color:#ffd98a;border-color:#ffd98a}
@@ -508,4 +605,45 @@ img.mp-logo{height:22px;width:auto;max-width:56px;object-fit:contain;background:
 @media(max-width:600px){.fs-steps div span{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.fsync *,.fs-mini *,.fs-bar i{animation:none!important}}
 @media(max-width:600px){.pay-acts{grid-template-columns:repeat(3,1fr)}.ins-sum{grid-template-columns:repeat(3,1fr)}.ins-sum b{font-size:13px}}
+/* v3: layout fit, mobile, motion */
+html .paym .card{width:min(580px,calc(100vw - 24px));max-width:none;box-sizing:border-box;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--rim-hi) transparent}
+.ins-sum{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ins-sum div{container-type:inline-size}
+.ins-sum b{font-size:15px;font-size:clamp(12px,10cqi,19px);white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+.pay-id{font-size:clamp(24px,8vw,34px);white-space:nowrap}
+.pd-top,.pd-th{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pd-id{display:flex;align-items:center;gap:12px;min-width:0}.pd-id .ic{width:42px;height:42px;flex:none;border-radius:13px;border:1px solid var(--rim);display:grid;place-items:center;overflow:hidden}
+.pd-when{color:var(--text-3);font-size:12.5px;margin-top:2px}.pd-tools{display:flex;gap:8px;flex-wrap:wrap}
+html .pd .pd-bal{font-size:clamp(28px,8.5vw,44px);margin-top:24px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pd-bal.up{animation:pdUp 1.2s ease-out}.pd-bal.down{animation:pdDown 1.2s ease-out}
+.pd-kpi{display:flex;gap:18px 34px;flex-wrap:wrap;margin-top:22px}.pd-kpi b{display:block;font-size:18px;margin-top:4px;white-space:nowrap}
+.pd-grid{margin-top:14px;min-height:180px}.pd-grid .ag-row{cursor:pointer}
+.pd-c{display:flex;flex-direction:column;justify-content:center;height:100%;line-height:1.35;min-width:0}.pd-c b,.pd-c span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pd-c span{font-size:12px;color:var(--text-3)}
+.pd-in>.card{animation:pdRise .55s cubic-bezier(.2,.8,.2,1) backwards}.pd-in>.card+.card{animation-delay:.1s}
+.pd-in .pay-acts button{animation:pdRise .45s cubic-bezier(.2,.8,.2,1) backwards}
+.pd-in .pay-acts button:nth-child(2n){animation-delay:.08s}.pd-in .pay-acts button:nth-child(3n){animation-delay:.14s}
+.paym{animation:pdFade .2s ease-out}.paym.pay-out{opacity:0;transition:opacity .2s;pointer-events:none}.paym.pay-out .card{transform:translateY(18px) scale(.98);transition:transform .2s}
+.paym .card.pay-in>*:not(.pay-ok){animation:pdRise .38s cubic-bezier(.2,.8,.2,1) backwards}
+.paym .card.pay-in>:nth-child(2){animation-delay:.04s}.paym .card.pay-in>:nth-child(3){animation-delay:.08s}.paym .card.pay-in>:nth-child(n+4){animation-delay:.12s}
+.ins-pair i{transition:height .5s cubic-bezier(.2,.8,.2,1);transform-origin:bottom;animation:pdBar .6s cubic-bezier(.2,.8,.2,1) backwards}
+.cat-bar i{transition:width .6s cubic-bezier(.2,.8,.2,1);transform-origin:left;animation:pdWide .7s cubic-bezier(.2,.8,.2,1) backwards}
+.pay-ok{animation:pdPop .55s cubic-bezier(.3,1.6,.5,1) backwards,pdRing 1.1s ease-out .35s}
+.pay-ok svg path{stroke-dasharray:40;animation:pdDraw .6s ease-out .2s backwards}
+.ck-pips i.on{animation:pdPop .4s backwards}
+.pay-acts button:active,.paym .btn:active,.pd .btn:active{transform:scale(.95)}
+.pay-acts button:hover svg{animation:pdNudge .5s}
+button.loading{position:relative;pointer-events:none;overflow:hidden}button.loading::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:100%;background:linear-gradient(90deg,transparent,var(--lumen),transparent);animation:fsSlide .9s linear infinite}
+.sk i{display:block;height:46px;margin-top:12px;border-radius:12px;background:linear-gradient(100deg,var(--rim) 30%,var(--rim-hi) 50%,var(--rim) 70%) 0 0/300% 100%;animation:pdShim 1.2s linear infinite;opacity:.6}
+@keyframes pdRise{from{opacity:0;transform:translateY(14px)}}@keyframes pdFade{from{opacity:0}}@keyframes pdBar{from{transform:scaleY(0)}}@keyframes pdWide{from{transform:scaleX(0)}}
+@keyframes pdPop{from{opacity:0;transform:scale(.4)}}@keyframes pdRing{from{box-shadow:0 0 0 0 currentColor}to{box-shadow:0 0 0 22px transparent}}@keyframes pdDraw{from{stroke-dashoffset:40}}
+@keyframes pdUp{20%{color:var(--ok);text-shadow:0 0 18px var(--ok)}}@keyframes pdDown{20%{color:var(--danger)}}@keyframes pdNudge{50%{transform:translateY(-3px) scale(1.12)}}@keyframes pdShim{to{background-position:-300% 0}}
+@media(max-width:600px){
+ html .paym{align-items:flex-end;justify-content:center;padding:0}
+ html .paym .card{width:100vw;margin:0;max-height:92dvh;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+ .paym input,.paym select{font-size:16px}
+ .ins-sum{grid-template-columns:1fr;gap:8px}.ins-sum div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 10px}.ins-sum b{font-size:16px;margin:0}.ins-sum small{width:100%;text-align:right}
+ .ins-bars{gap:1px}.ins-col:nth-child(even) span{visibility:hidden}
+ html .pd>.card{padding:18px 16px!important}.pd-tools{width:100%}.pd-tools .btn{flex:1}
+}
+@media(prefers-reduced-motion:reduce){.pd *,.paym,.paym *,.sk i{animation:none!important;transition:none!important}}
 </style>`);
