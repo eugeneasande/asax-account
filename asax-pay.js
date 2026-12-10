@@ -257,15 +257,27 @@ async function payTopUp(){const x=PX,g=PGEN;x.step='busy';paySheet(payWait('Cont
 const PV_KINDS=['request','earn','insights','business','alerts'],ACT_ORDER=['send','till','mpesa','topup','receive','request','earn','insights','business','alerts'];
 function payActions(){const u=(PS.home&&PS.home.unread)||0;
   return `<div class="pay-acts">${ACT_ORDER.map(k=>{const f=PV_KINDS.indexOf(k)>=0?`payView('${k}')`:`payOpen('${k}')`;return `<button onclick="${f}">${PI[k]}<span>${PK_TITLE[k]}</span>${k==='alerts'&&u?`<em class="pay-badge">${u>9?'9+':u}</em>`:''}</button>`}).join('')}<button class="pay-card" onclick="cardSoon()">${PI.card}<span>${PK_TITLE.card}</span><em class="pay-soon">SOON</em></button></div>`}
+/* once an issuer approves it, put the official network logo URL (from their brand kit) here */
+const VC_NETWORK_LOGO='';
 function cardSoon(){if(!FIN.pin||!FIN.data)return bad('ASAX Pay is locked','Unlock it first');PX={kind:'card',step:'show',err:''};
   const sparks=Array.from({length:14},(_,i)=>`<i class="vc-spark" style="--a:${i*360/14}deg;--r:${120+(i%3)*30}px"></i>`).join('');
   const feats=[['till','Pay online','Check out using the money in your Kian account.'],['insights','Track every payment','Card spending shows in your transactions.'],['alerts','Stay in control','Set spending limits and freeze your card any time.']];
-  paySheet(`<div class="vcx"><div class="vc-stage" onpointermove="vcTilt(this,event)" onpointerleave="vcTilt(this)"><i class="vc-glow"></i><i class="vc-wave"></i><i class="vc-wave two"></i>${sparks}
-  <div class="vc-tilt"><div class="vc"><div class="vc-top"><b>ASAX PAY</b><span>VIRTUAL</span></div><i class="vc-chip"></i><div class="vc-no">•••• •••• •••• ••••</div><div class="vc-bot"><span>${esc((ME&&ME.name)||'Your name')}</span><span>••/••</span></div></div></div></div>
+  paySheet(`<div class="vcx"><div class="vc-stage"><i class="vc-glow"></i><i class="vc-wave"></i><i class="vc-wave two"></i>${sparks}
+  <div class="vc3"><div class="vc-flip" data-a="0" role="button" tabindex="0" aria-label="Flip card" onpointerdown="vcDown(this,event)" onpointermove="vcMove(this,event)" onpointerup="vcUp(this,event)" onpointercancel="vcUp(this,event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();vcFlip()}">
+  <div class="vc vc-front"><div class="vc-top"><b>ASAX PAY</b><span>VIRTUAL · SAMPLE</span></div><i class="vc-chip"></i><div class="vc-no">0000 0000 0000 0000</div><div class="vc-bot"><span>${esc((ME&&ME.name)||'Your name')}</span><span>EXP 00/00</span>${VC_NETWORK_LOGO?`<img class="vc-net" src="${VC_NETWORK_LOGO}" alt="Card network">`:''}</div></div>
+  <div class="vc vc-back"><i class="vc-stripe"></i><div class="vc-sign"><span>${esc((ME&&ME.name)||'Your name')}</span><b>CVV 000</b></div><p>Sample card for preview only. It cannot be used to pay.</p><div class="vc-top"><b>ASAX PAY</b><span>KIAN ACCOUNT</span></div></div></div></div></div>
+  <button type="button" class="btn ghost mini vc-turn" onclick="vcFlip()">Flip card</button>
   <div class="vc-title"><span class="pay-soon">COMING SOON</span><h3>Your Kian balance, on a card</h3><p class="sub">Here’s what we’re planning for your ASAX virtual card.</p></div>
   <div class="vc-feats">${feats.map((f,i)=>`<div style="--i:${i}"><div class="vc-ic">${PI[f[0]]}</div><div><b>${f[1]}</b><span>${f[2]}</span></div></div>`).join('')}</div>
+  <h3 class="pay-sec">How shopping online will work</h3>${payRows([['1. Shop','Choose card payment at checkout'],['2. Enter','Your card number, expiry and CVV'],['3. Confirm','Approve the payment securely'],['4. Done','The money leaves your Kian account']])}
+  <p class="sub pay-hint">Planned for shopping sites, app stores and subscriptions that accept the card’s network. Never share your card number or CVV.</p>
   <button class="btn primary block vc-done" onclick="payClose()">Can’t wait</button></div>`);try{navigator.vibrate&&navigator.vibrate([12,60,20])}catch(e){}}
-function vcTilt(el,e){const c=el.querySelector('.vc-tilt');if(!e){c.style.transform='';return}const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform=`rotateY(${x*22}deg) rotateX(${-y*18}deg)`}
+let VCD=null;
+function vcSet(el,a){el.dataset.a=a;el.style.transform='rotateY('+a+'deg)'}
+function vcFlip(){const el=document.querySelector('#paym .vc-flip');if(el)vcSet(el,Math.round(+el.dataset.a/180)*180+180)}
+function vcDown(el,e){VCD={x:e.clientX,a:+el.dataset.a,m:0};el.classList.add('drag');try{el.setPointerCapture(e.pointerId)}catch(x){}}
+function vcMove(el,e){if(!VCD)return;const d=e.clientX-VCD.x;VCD.m=Math.max(VCD.m,Math.abs(d));vcSet(el,VCD.a+d*.8)}
+function vcUp(el,e){if(!VCD)return;const tap=VCD.m<6&&e.type==='pointerup';VCD=null;el.classList.remove('drag');if(tap)vcFlip();else vcSet(el,Math.round(+el.dataset.a/180)*180)}
 
 /* ═════════════════════════════ BACKGROUND WARM-UP ═════════════════════════════
    After unlock, quietly loads the home data (alerts badge) and the check-in / Earn data about once a minute.
@@ -714,10 +726,17 @@ html .paym{z-index:1000}
 @media(max-width:600px){.pay-acts button.pay-card{grid-column:span 2}}
 .vc-stage{position:relative;overflow:hidden;padding:30px 12px;perspective:900px;border-radius:20px;background:radial-gradient(90% 80% at 50% 50%,rgba(127,127,160,.14),transparent 70%)}
 .vc-tilt{position:relative;z-index:2;transition:transform .18s ease-out;transform-style:preserve-3d}
-.vc-stage .vc{margin:0 auto;animation:vcLaunch 1.3s cubic-bezier(.2,.9,.25,1.15) .15s backwards,vcFloat 4s ease-in-out 1.5s infinite}
+.vc3{position:relative;z-index:2;animation:vcLaunch 1.3s cubic-bezier(.2,.9,.25,1.15) .15s backwards,vcFloat 4s ease-in-out 1.5s infinite}
 .vc-glow{position:absolute;left:50%;top:50%;width:260px;height:260px;margin:-130px;border-radius:50%;background:radial-gradient(circle,var(--lumen),transparent 65%);opacity:.18;animation:vcGlow 1.6s ease-out backwards}
 .vc-wave{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px;border-radius:50%;border:2px solid var(--lumen);opacity:0;animation:vcWave 1.2s ease-out .7s}.vc-wave.two{border-color:var(--ok);animation-delay:.95s}
 .vc-spark{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--lumen);box-shadow:0 0 10px 2px var(--lumen);opacity:0;animation:vcSpark 1.1s cubic-bezier(.15,.8,.3,1) .85s}
+.vc-flip{position:relative;width:min(360px,100%);aspect-ratio:1.586;margin:0 auto;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.8,.2,1);cursor:grab;touch-action:pan-y;user-select:none}
+.vc-flip.drag{transition:none;cursor:grabbing}
+.vc-flip .vc{position:absolute;inset:0;width:100%;height:100%;margin:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.vc-flip .vc-back{transform:rotateY(180deg);padding:18px 0}
+.vc-stripe{display:block;height:38px;background:#050506}.vc-sign{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 22px;padding:7px 10px;border-radius:6px;background:#e9ebf0;color:#14161c;font:italic 13px var(--mono)}.vc-sign b{font-style:normal;white-space:nowrap}
+.vc-back p{margin:0 22px;font-size:10.5px;opacity:.7}.vc-back .vc-top{padding:0 22px}.vc-net{height:26px;width:auto}
+.vc-turn{display:block;margin:0 auto}
 .vc-title{text-align:center;margin-top:12px;animation:pdRise .5s 1.1s backwards}.vc-title h3{margin:10px 0 4px;font-size:20px}
 .vc-feats>div{display:flex;gap:12px;align-items:center;margin-top:10px;padding:12px 14px;border:1px solid var(--rim);border-radius:14px;text-align:left;animation:pdRise .5s calc(1.3s + var(--i) * .14s) backwards}
 .vc-feats b{display:block}.vc-feats span{display:block;font-size:12.5px;color:var(--text-3)}
