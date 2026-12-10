@@ -585,11 +585,28 @@ async function payUpdate(b){if(PX&&PX.step==='busy')return;if(PPOLL)return bad('
     const res=await Promise.all(urls.map(u=>fetch(u,{cache:'reload'})));if(res.some(r=>!r.ok))throw 0;
     if(window.caches)for(const k of await caches.keys()){const c=await caches.open(k);for(const u of urls)await c.delete(u)}}
   catch(e){if(b){b.classList.remove('loading');b.textContent='Update app'}return bad('Could not update','Check your connection and try again.')}
-  try{sessionStorage.setItem('asax_upd','1')}catch(e){} /* a flag only, no secrets */
+  try{sessionStorage.setItem('asax_upd',UPD.ready?'new':'same')}catch(e){} /* a flag only, no secrets */
   location.reload()}
-/* after an update, put the cursor in the PIN box */
-(function(){try{if(!sessionStorage.getItem('asax_upd'))return;sessionStorage.removeItem('asax_upd')}catch(e){return}
+/* after reloading: say what happened and put the cursor in the PIN box */
+(function(){let f=null;try{f=sessionStorage.getItem('asax_upd');sessionStorage.removeItem('asax_upd')}catch(e){}if(!f)return;
+  const say=()=>setTimeout(()=>{try{ok(f==='new'?'ASAX Pay has been updated':'ASAX Pay reloaded',f==='new'?'There was an update and it is now installed':'You have the latest version')}catch(e){}},900);
+  if(document.readyState==='complete')say();else window.addEventListener('load',say);
   let n=0;const timer=setInterval(()=>{const el=document.getElementById('fpin');if(el)el.focus();if(el||++n>60)clearInterval(timer)},500)})();
+
+/* ═════ AUTOMATIC UPDATE CHECK ═════
+   Every 2 minutes and on return to the tab. A change installs by itself while Pay is locked and nothing
+   is being typed; while unlocked the user is told, and it installs after Pay locks. */
+const UPD={base:null,ready:false,told:false,busy:false},UPD_URL=PAY_SRC||location.pathname+location.search;
+const updGet=mode=>fetch(UPD_URL,{cache:mode}).then(r=>{if(!r.ok)throw 0;return r.text()});
+updGet('force-cache').then(t=>{UPD.base=t}).catch(()=>{});
+async function updCheck(){if(UPD.busy||UPD.ready||document.hidden)return;UPD.busy=true;
+  try{const t=await updGet('no-cache');if(UPD.base==null)UPD.base=t;else if(t!==UPD.base){UPD.ready=true;updApply()}}catch(e){}finally{UPD.busy=false}}
+function updApply(){if(!UPD.ready||UPD.busy&&UPD.going)return;
+  const typing=Array.from(document.querySelectorAll('input,textarea')).some(e=>e.offsetParent&&!/checkbox|radio|button|submit|file/.test(e.type)&&e.value!==e.defaultValue);
+  if(FIN.pin||FIN.data||PX||PPOLL||typing||document.getElementById('pshare')){if(!UPD.told&&FIN.data){UPD.told=true;island('info','Update available','It installs when ASAX Pay locks, or tap Update app')}return}
+  if(!UPD.going){UPD.going=true;payUpdate().finally(()=>setTimeout(()=>{UPD.going=false},60000))}}
+setInterval(updCheck,120000);setInterval(updApply,5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck()});
 
 document.head.insertAdjacentHTML('beforeend',`<style id="asax-pay-css">
 .pay-acts{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:20px}
