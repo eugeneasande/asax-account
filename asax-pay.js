@@ -101,12 +101,12 @@ function payCard(){
 let PS={token:null,home:null},PX=null,PGEN=0,PPOLL=0,PSEQ=0,PDONE=0,PVC={ins:{},biz:null};
 let EC={data:null,at:0,busy:0,err:'',cki:0},WM={busy:0,at:0};   /* EC = Earn / check-in data from ASAX FINANCE, WM = background warm-up */
 function ecReset(){EC={data:null,at:0,busy:0,err:'',cki:0};WM.at=0;PVC={ins:{},biz:null}}
-const PK_TITLE={send:'Send money',till:'Pay a till',mpesa:'Send to M-Pesa',topup:'Top up',receive:'Receive money',request:'Request money',earn:'Earn',insights:'Insights',business:'My business',alerts:'Alerts',receipt:'Receipt'};
+const PK_TITLE={send:'Send money',till:'Pay a till',mpesa:'Send to M-Pesa',topup:'Top up',receive:'Receive money',request:'Request money',earn:'Earn',insights:'Insights',business:'My business',alerts:'Alerts',receipt:'Receipt',card:'Virtual card'};
 /* M-PESA logo. Falls back to a phone icon if it can't load. */
 const MPESA_LOGO='https://upload.wikimedia.org/wikipedia/commons/1/15/M-PESA_LOGO-01.svg';
 const PHONE_IC='<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="3"/><path d="M11 18.5h2"/></svg>';
 const MPI=`<img class="mp-logo" src="${MPESA_LOGO}" alt="M-PESA" onerror="this.outerHTML=PHONE_IC">`;
-const PI={send:'<svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>',till:'<svg viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>',
+const PI={card:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg>',send:'<svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>',till:'<svg viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>',
   mpesa:MPI,topup:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',receive:'<svg viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M5 21h14"/></svg>',
   request:'<svg viewBox="0 0 24 24"><path d="M12 20V8M6 13l6-6 6 6M5 3h14"/></svg>',
   earn:'<svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>',
@@ -256,7 +256,10 @@ async function payTopUp(){const x=PX,g=PGEN;x.step='busy';paySheet(payWait('Cont
 /* ═════════════════════════════ ACTION TILES ═════════════════════════════ */
 const PV_KINDS=['request','earn','insights','business','alerts'],ACT_ORDER=['send','till','mpesa','topup','receive','request','earn','insights','business','alerts'];
 function payActions(){const u=(PS.home&&PS.home.unread)||0;
-  return `<div class="pay-acts">${ACT_ORDER.map(k=>{const f=PV_KINDS.indexOf(k)>=0?`payView('${k}')`:`payOpen('${k}')`;return `<button onclick="${f}">${PI[k]}<span>${PK_TITLE[k]}</span>${k==='alerts'&&u?`<em class="pay-badge">${u>9?'9+':u}</em>`:''}</button>`}).join('')}</div>`}
+  return `<div class="pay-acts">${ACT_ORDER.map(k=>{const f=PV_KINDS.indexOf(k)>=0?`payView('${k}')`:`payOpen('${k}')`;return `<button onclick="${f}">${PI[k]}<span>${PK_TITLE[k]}</span>${k==='alerts'&&u?`<em class="pay-badge">${u>9?'9+':u}</em>`:''}</button>`}).join('')}<button class="pay-card" onclick="cardSoon()">${PI.card}<span>${PK_TITLE.card}</span><em class="pay-soon">SOON</em></button></div>`}
+function cardSoon(){if(!FIN.pin||!FIN.data)return bad('ASAX Pay is locked','Unlock it first');PX={kind:'card',step:'show',err:''};
+  paySheet(`<div class="vc"><div class="vc-top"><b>ASAX PAY</b><span>VIRTUAL</span></div><i class="vc-chip"></i><div class="vc-no">•••• •••• •••• ••••</div><div class="vc-bot"><span>${esc((ME&&ME.name)||'Your name')}</span><span>••/••</span></div></div>
+  <h3 style="text-align:center;margin-top:20px">Coming soon</h3><p class="sub" style="text-align:center">Virtual cards aren’t available yet.</p><button class="btn primary block" onclick="payClose()">Done</button>`)}
 
 /* ═════════════════════════════ BACKGROUND WARM-UP ═════════════════════════════
    After unlock, quietly loads the home data (alerts badge) and the check-in / Earn data about once a minute.
@@ -695,5 +698,13 @@ html .paym{z-index:1000}
 #pshare .card{margin:auto;width:min(420px,100%);box-sizing:border-box;background:var(--surface);text-align:center;animation:pdRise .35s}
 .sh-h{display:flex;align-items:center;gap:12px;text-align:left}.sh-logo{width:44px;height:44px;flex:none;border-radius:13px;overflow:hidden;display:grid;place-items:center}.sh-logo svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7}.sh-h b{display:block}
 .sh-amt{font-size:clamp(28px,9vw,40px);font-weight:700;margin:18px 0 4px}.sh-rows{margin-top:16px;text-align:left}.sh-note{font-size:12px;color:var(--text-3);margin-top:16px}
+.pay-acts button.pay-card{grid-column:1/-1;flex-direction:row;justify-content:center}
+.pay-soon{font:600 10px/18px var(--mono);font-style:normal;padding:0 7px;border-radius:9px;border:1px solid var(--lumen);color:var(--lumen)}
+.vc{position:relative;overflow:hidden;width:min(360px,100%);aspect-ratio:1.586;margin:6px auto 0;box-sizing:border-box;padding:20px 22px;display:flex;flex-direction:column;justify-content:space-between;border-radius:18px;border:1px solid var(--rim-hi);background:linear-gradient(135deg,#252936,#0d0e12 60%,#1b2a27);color:#f2f4f8;text-align:left;box-shadow:0 18px 44px -18px rgba(0,0,0,.8)}
+.vc::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.16) 50%,transparent 58%);animation:fsShine 3s ease-in-out infinite;pointer-events:none}
+.vc-top,.vc-bot{display:flex;justify-content:space-between;gap:10px;font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase}.vc-top b{font-size:15px}
+.vc-chip{width:38px;height:28px;border-radius:7px;background:linear-gradient(135deg,#d9c48a,#8f7a45)}
+.vc-no{font:500 clamp(15px,5vw,21px) var(--mono);letter-spacing:.12em;white-space:nowrap}
+@media(max-width:600px){.pay-acts button.pay-card{grid-column:span 2}}
 @media(prefers-reduced-motion:reduce){#pdx,#pdx *,.pd *,.paym,.paym *,.sk i{animation:none!important;transition:none!important}}
 </style>`);
