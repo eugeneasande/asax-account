@@ -660,5 +660,15 @@ button.loading{position:relative;pointer-events:none;overflow:hidden}button.load
 html #pdx .pd-tx{width:min(1000px,calc(100vw - 24px));height:min(86dvh,820px);margin:0!important;box-sizing:border-box;display:flex;flex-direction:column;background:var(--surface);animation:pdRise .35s cubic-bezier(.2,.8,.2,1)}
 #pdx .pd-full{display:flex;flex-direction:column;flex:1;min-height:0}#pdx .pd-th>.btn{margin-left:auto}#pdx .pd-th>.tabs{order:3;width:100%}#pdx .pd-grid{flex:1;min-height:0;height:auto!important;overflow:auto}
 html .paym{z-index:1000}
+/* themed glowing scrollbar */
+#pdx .pd-grid::-webkit-scrollbar,#pdx .pd-grid *::-webkit-scrollbar,html .paym .card::-webkit-scrollbar{width:12px;height:12px}
+#pdx .pd-grid::-webkit-scrollbar-button,#pdx .pd-grid *::-webkit-scrollbar-button,html .paym .card::-webkit-scrollbar-button{display:none}
+#pdx .pd-grid::-webkit-scrollbar-corner,#pdx .pd-grid *::-webkit-scrollbar-corner,html .paym .card::-webkit-scrollbar-corner{background:transparent}
+#pdx .pd-grid::-webkit-scrollbar-track,#pdx .pd-grid *::-webkit-scrollbar-track,html .paym .card::-webkit-scrollbar-track{background:rgba(127,127,140,.1);background-clip:padding-box;border:3px solid transparent;border-radius:12px}
+#pdx .pd-grid::-webkit-scrollbar-thumb,#pdx .pd-grid *::-webkit-scrollbar-thumb,html .paym .card::-webkit-scrollbar-thumb{min-height:48px;border:3px solid transparent;border-radius:12px;background:linear-gradient(180deg,var(--lumen),var(--ok)) padding-box;box-shadow:inset 0 0 6px var(--lumen)}
+#pdx .pd-grid::-webkit-scrollbar-thumb:hover,#pdx .pd-grid *::-webkit-scrollbar-thumb:hover,html .paym .card::-webkit-scrollbar-thumb:hover{border-width:2px}
+#pdx .pd-grid::-webkit-scrollbar-thumb:active,#pdx .pd-grid *::-webkit-scrollbar-thumb:active,html .paym .card::-webkit-scrollbar-thumb:active{border-width:1px}
+@supports selector(::-webkit-scrollbar){#pdx .pd-grid,#pdx .pd-grid *,html .paym .card{scrollbar-width:auto;scrollbar-color:auto}}
+@supports not selector(::-webkit-scrollbar){#pdx .pd-grid,#pdx .pd-grid *,html .paym .card{scrollbar-width:thin;scrollbar-color:var(--lumen) transparent}}
 @media(prefers-reduced-motion:reduce){#pdx,#pdx *,.pd *,.paym,.paym *,.sk i{animation:none!important;transition:none!important}}
 </style>`);
