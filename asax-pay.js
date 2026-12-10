@@ -1,5 +1,7 @@
-/* ASAX PAY for ASAX ACCOUNT. Load this BEFORE the page's main script.
-   Uses from the page: api, ST, ME, esc, ago, full, device, sleep, head, ICONS, island, ok, bad, copy, need, patchSec, hsh, HS, lsGet, lsSet, repaint, curView. */
+/* ASAX PAY for ASAX ACCOUNT  ·  v2 (daily check-in, Earn, Insights, Receipts, Request, Alerts, Business)
+   Load this BEFORE the page's main script.
+   Uses from the page: api, ST, ME, esc, ago, full, device, sleep, head, ICONS, island, ok, bad, copy, need, patchSec, hsh, HS, lsGet, lsSet, repaint, curView, $, TOKEN.
+   BACKEND: add 'econMine','econCheckin','econStake','econUnstake' to PAY_APP_ACTIONS in the ASAX FINANCE script, then redeploy a New version. */
 /* ── Finance menu · ASAX PAY (connected from ASAX FINANCE) ── */
 const FIN_API='https://script.google.com/macros/s/AKfycbxYUAqclRg8QeqmK1OWlKwoJEbHD-mVjE8y96vsopIU55yJXwHXbrUHfwjGFsuyfny7Zw/exec',FIN_HOME='https://finance.asax.co.ke';
 var FIN={busy:0,token:null,data:null,err:'',unl:false,at:0,pin:null,perr:''};try{FIN.token=sessionStorage.getItem('asax_fin')}catch(e){}
@@ -27,10 +29,10 @@ async function finLoad(force,silent){
     const k=r.kian||{};FIN.data={bal:k.bal||0,tx:k.tx||[]};FIN.at=Date.now();FIN.err='';FIN.unl=false}
   catch(e){const m=String(e.message||'');if(e&&(e.code==='PIN'||e.code==='LOCK')){FIN.pin=null;FIN.data=null;FIN.err='';FIN.perr=m;if(!silent)bad(e.code==='LOCK'?'ASAX Pay locked':'Wrong PIN',m)}else if(/ASAX_UNLINKED/.test(m)){FIN.unl=true;FIN.err=m.split('::')[2]||'Link your ASAX ACCOUNT inside ASAX FINANCE first.'}else{FIN.unl=false;FIN.err=(m||'Something went wrong.')+(e&&e.code&&e.code!=='NET'?' ['+e.code+']':'')}if(!silent&&FIN.err)bad(FIN.unl?'Link ASAX FINANCE first':'ASAX FINANCE',FIN.err)}
   finally{FIN.busy=0;fsEnd();try{repaint()}catch(e){}}}
-async function finRefresh(){if(FIN.err||!FIN.data){FIN.token=null;try{sessionStorage.removeItem('asax_fin')}catch(e){}}PS.home=null;FIN.err='';FIN.busy=0;await finLoad(true);if(!FIN.err)ok('ASAX Pay updated')}
+async function finRefresh(){if(FIN.err||!FIN.data){FIN.token=null;try{sessionStorage.removeItem('asax_fin')}catch(e){}}PS.home=null;ecReset();FIN.err='';FIN.busy=0;await finLoad(true);if(!FIN.err)ok('ASAX Pay updated')}
 async function finUnlock(){const el=$('#fpin'),v=el?el.value.trim():'';if(!/^\d{4,8}$/.test(v))return bad('Enter your ASAX PAY PIN','4 to 8 digits');
   FIN.pin=v;FIN.perr='';await finLoad(true);const e2=$('#fpin');if(e2)e2.value='';if(FIN.data)ok('ASAX Pay unlocked','Balance and transactions are visible')}
-function finLock(quiet){payClose();payEnd();FIN.pin=null;FIN.data=null;FIN.err='';FIN.perr='';FIN.unl=false;if(!quiet)island('info','ASAX Pay locked','Enter your PIN to view it again');repaint()}
+function finLock(quiet){payClose();payEnd();ecReset();FIN.pin=null;FIN.data=null;FIN.err='';FIN.perr='';FIN.unl=false;if(!quiet)island('info','ASAX Pay locked','Enter your PIN to view it again');repaint()}
 function lockCard(){const b=FIN.busy;return `<div class="card wal" data-k="pay" style="padding:30px 24px"><div style="max-width:340px;margin:0 auto;text-align:center"><div class="tile" style="margin:0 auto 16px">${PL}</div><h2>ASAX PAY is locked</h2><p class="sub" style="font-size:14px">Enter your ASAX PAY PIN to see your balance and transactions.</p>
   <label style="text-align:left">PIN</label><input id="fpin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••" style="text-align:center;font:500 22px var(--mono);letter-spacing:.3em" onkeydown="if(event.key==='Enter')finUnlock()">
   ${FIN.perr?`<div style="color:var(--danger);font-size:13px;margin-top:10px">${esc(FIN.perr)}</div>`:''}<button class="btn primary block" onclick="finUnlock()" ${b?'disabled':''}>${b?'Unlocking…':'Unlock'}</button></div></div>`}
@@ -39,7 +41,7 @@ function lockCard(){const b=FIN.busy;return `<div class="card wal" data-k="pay" 
    restart the animation; fsPaint() updates it in place. Steps follow the real requests. */
 const FS_STEPS=['Secure ticket','ASAX FINANCE','Wallet & history','Ready'];
 const FS_HEAD=['Requesting a secure ticket','Connecting to ASAX FINANCE','Fetching your wallet','Synced'];
-const FS_TIPS=['Your PIN is checked by ASAX FINANCE before anything is shown.','Sending money to another ASAX PAY account is free.','Share your Pay ID to get paid. Find it under Receive money.','ASAX Pay locks itself when you leave this tab.','Check the recipient’s name before you enter your PIN.','Paying a business? Use its 7-digit till number.'];
+const FS_TIPS=['Your PIN is checked by ASAX FINANCE before anything is shown.','Sending money to another ASAX PAY account is free.','Share your Pay ID to get paid. Find it under Receive money.','ASAX Pay locks itself when you leave this tab.','Check the recipient’s name before you enter your PIN.','Paying a business? Use its 7-digit till number.','Claim your daily check-in to grow your streak and bonus.'];
 let FS={n:0,t0:0,at:0,p:0,score:0,timer:0};
 function fsBegin(){clearInterval(FS.timer);FS={n:0,t0:Date.now(),at:Date.now(),p:4,score:0,timer:setInterval(fsPaint,120)}}
 function fsStage(n){FS.n=n;FS.at=Date.now();fsPaint()}
@@ -79,12 +81,14 @@ function payCard(){
   if(!d&&!FIN.pin)return lockCard();
   if(!d&&FIN.err&&!FIN.busy)return `<div class="card" data-k="pay"><div class="item" style="border:0;padding:0"><div class="ic">${ICONS.shield}</div><div class="meta"><b>${FIN.unl?'Link your staff account first':/LOCKDOWN/.test(FIN.err)?'Account under security lockdown':'Couldn\'t load ASAX Pay'}</b><span>${esc(FIN.err)}</span></div><button class="btn primary mini" onclick="finRefresh()" ${FIN.busy?'disabled':''}>${FIN.busy?'Retrying…':FIN.unl?'Check again':'Retry'}</button></div></div>`;
   if(!d)return fsCard();
+  setTimeout(warm,0);
   const H=v=>FHIDE?'••••••':v,now=Date.now(),m30=d.tx.filter(t=>txSt(t)==='done'&&now-t.d<2592e6),tin=m30.filter(txIn).reduce((a,t)=>a+(+t.amt||0),0),tout=m30.filter(t=>!txIn(t)).reduce((a,t)=>a+(+t.amt||0),0);
   const L=d.tx.filter(t=>FTAB==='all'||(FTAB==='in'?txIn(t):!txIn(t))).slice(0,60);
-  const rows=L.length?L.map((t,i)=>{const st=txSt(t),inn=txIn(t);return `<div class="item" data-k="t${i}${esc(t.ref)}"><div class="ic" style="color:${st==='failed'?'var(--danger)':inn?'var(--ok)':'var(--text-2)'}">${t.m==='mpesa'||t.m==='mpesa_b2c'?MPI:inn?IIN:IOUT}</div><div class="meta"><b>${esc(txTitle(t))}</b><span>${esc(t.ref)} · ${full(t.d)}</span></div><div class="amt" style="color:${st==='failed'?'var(--text-3)':inn?'var(--ok)':'var(--text)'};${st==='failed'?'text-decoration:line-through':''}">${H((inn?'+':'−')+mny(t.amt,t.cur))}<small style="color:${st==='failed'?'var(--danger)':st==='pending'?'#ffd98a':'var(--text-3)'}">${st==='failed'?'FAILED':st==='pending'?'PENDING':'COMPLETED'}</small></div></div>`}).join(''):'<div class="empty">No transactions here yet</div>';
+  const rows=L.length?L.map((t,i)=>{const st=txSt(t),inn=txIn(t);return `<div class="item" data-k="t${i}${esc(t.ref)}" data-ref="${esc(t.ref)}" onclick="txOpen(this.dataset.ref)" style="cursor:pointer" role="button" tabindex="0"><div class="ic" style="color:${st==='failed'?'var(--danger)':inn?'var(--ok)':'var(--text-2)'}">${t.m==='mpesa'||t.m==='mpesa_b2c'?MPI:inn?IIN:IOUT}</div><div class="meta"><b>${esc(txTitle(t))}</b><span>${esc(t.ref)} · ${full(t.d)}</span></div><div class="amt" style="color:${st==='failed'?'var(--text-3)':inn?'var(--ok)':'var(--text)'};${st==='failed'?'text-decoration:line-through':''}">${H((inn?'+':'−')+mny(t.amt,t.cur))}<small style="color:${st==='failed'?'var(--danger)':st==='pending'?'#ffd98a':'var(--text-3)'}">${st==='failed'?'FAILED':st==='pending'?'PENDING':'COMPLETED'}</small></div></div>`}).join(''):'<div class="empty">No transactions here yet</div>';
   return `<div class="card wal" data-k="pay" style="padding:28px">${FIN.busy?'<div class="fs-bar" data-k="fsbar"><i></i></div>':''}<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:12px"><div class="ic" style="width:42px;height:42px;border-radius:13px;border:1px solid var(--rim);display:grid;place-items:center">${PL}</div><div><span class="mono">ASAX PAY · KIAN ACCOUNT</span><div style="color:var(--text-3);font-size:12.5px;margin-top:2px">Connected from ASAX FINANCE · updated ${ago(FIN.at)}</div></div></div>
     <div style="display:flex;gap:8px"><button class="btn ghost mini" onclick="finEye()">${FHIDE?'Show':'Hide'}</button><button class="btn ghost mini" onclick="finLock()">Lock</button><button class="btn ghost mini" onclick="finRefresh()" ${FIN.busy?'disabled':''}>${FIN.busy?'Updating…':'Refresh'}</button></div></div>
     <div class="stat" style="font-size:44px;margin-top:24px">${H(mny(d.bal))}</div><div style="color:var(--text-2)">Available balance</div>
+    ${ckStrip()}
     ${payActions()}
     <div style="display:flex;gap:34px;flex-wrap:wrap;margin-top:22px"><div><span class="mono">In · 30 days</span><div style="font-size:18px;font-weight:600;margin-top:4px;color:var(--ok)">${H('+'+mny(tin))}</div></div><div><span class="mono">Out · 30 days</span><div style="font-size:18px;font-weight:600;margin-top:4px">${H('−'+mny(tout))}</div></div><div><span class="mono">Transactions</span><div style="font-size:18px;font-weight:600;margin-top:4px">${d.tx.length}</div></div></div>
     <div style="margin-top:22px"><a class="btn ghost mini" style="text-decoration:none" href="${FIN_HOME}/" target="_blank" rel="noopener">Open ASAX FINANCE ${ICONS.arrow.replace('<svg','<svg style="width:14px;height:14px"')}</a></div></div>
@@ -94,13 +98,24 @@ function payCard(){
    Uses the ASAX PAY app session (payAsaxLogin). That session can only use ASAX PAY,
    and ASAX FINANCE checks the PIN on the server for every payment. The PIN is never stored. */
 let PS={token:null,home:null},PX=null,PGEN=0,PPOLL=0;
-const PK_TITLE={send:'Send money',till:'Pay a till',mpesa:'Send to M-Pesa',topup:'Top up',receive:'Receive money'};
+let EC={data:null,at:0,busy:0,err:'',cki:0},WM={busy:0,at:0};   /* EC = Earn / check-in data from ASAX FINANCE, WM = background warm-up */
+function ecReset(){EC={data:null,at:0,busy:0,err:'',cki:0};WM.at=0}
+const PK_TITLE={send:'Send money',till:'Pay a till',mpesa:'Send to M-Pesa',topup:'Top up',receive:'Receive money',request:'Request money',earn:'Earn',insights:'Insights',business:'My business',alerts:'Alerts',receipt:'Receipt'};
 /* M-PESA logo. Falls back to a phone icon if it can't load. */
 const MPESA_LOGO='https://upload.wikimedia.org/wikipedia/commons/1/15/M-PESA_LOGO-01.svg';
 const PHONE_IC='<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="3"/><path d="M11 18.5h2"/></svg>';
 const MPI=`<img class="mp-logo" src="${MPESA_LOGO}" alt="M-PESA" onerror="this.outerHTML=PHONE_IC">`;
 const PI={send:'<svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>',till:'<svg viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>',
-  mpesa:MPI,topup:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',receive:'<svg viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M5 21h14"/></svg>'};
+  mpesa:MPI,topup:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',receive:'<svg viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M5 21h14"/></svg>',
+  request:'<svg viewBox="0 0 24 24"><path d="M12 20V8M6 13l6-6 6 6M5 3h14"/></svg>',
+  earn:'<svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>',
+  insights:'<svg viewBox="0 0 24 24"><path d="M5 20V11M11 20V4M17 20v-6M3 21h18"/></svg>',
+  business:'<svg viewBox="0 0 24 24"><path d="M3 8h18v12H3zM9 8V5h6v3M3 13h18"/></svg>',
+  alerts:'<svg viewBox="0 0 24 24"><path d="M6 17v-6a6 6 0 0112 0v6l2 2H4zM10 21h4"/></svg>',
+  check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  cal:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M9 15l2 2 4-4"/></svg>',
+  x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>'};
 const kes=n=>mny(n,'KES');
 const payRef=k=>({send:'ACS',till:'ACT',mpesa:'ACM'}[k]||'AC')+Date.now().toString(36).toUpperCase()+Array.from(crypto.getRandomValues(new Uint8Array(3))).map(b=>(b%36).toString(36)).join('').toUpperCase();
 const phoneOk=v=>/^(?:\+?254|0)?[17]\d{8}$/.test(String(v).replace(/[\s-]/g,''));
@@ -108,7 +123,7 @@ const fmtPayId=v=>String(v||'').replace(/^(\d{4})(\d{4})$/,'$1 $2');
 
 /* saved recipients: per account, this browser only */
 const rcKey=()=>'asax_pay_to_'+(ME?ME.uid:'');
-function rcList(){try{return JSON.parse(localStorage.getItem(rcKey())||'[]')}catch(e){return []}}
+function rcList(){try{return JSON.parse(localStorage.getItem(rcKey())||'[]')}catch(e){return[]}}
 function rcSave(r){try{localStorage.setItem(rcKey(),JSON.stringify([r].concat(rcList().filter(x=>x.k!==r.k||x.v!==r.v)).slice(0,8)))}catch(e){}}
 
 /* session */
@@ -123,13 +138,13 @@ async function payHomeLoad(){const r=await payCall('payHome');PS.home=r;payApply
 function payApply(k){if(!k||!FIN.pin)return;FIN.data={bal:k.bal||0,tx:k.tx||[]};FIN.at=Date.now();try{repaint()}catch(e){}}
 function payEnd(){const t=PS.token;PS={token:null,home:null};if(t&&!PPOLL)finPost({action:'logout',token:t}).catch(()=>{})}
 function payClose(){PX=null;const m=document.getElementById('paym');if(m)m.remove()}
-function finReset(){PGEN++;fsEnd();payClose();payEnd();FIN.pin=null;FIN.perr='';FIN.token=null;FIN.data=null;FIN.err='';FIN.unl=false;try{sessionStorage.removeItem('asax_fin')}catch(e){}}
+function finReset(){PGEN++;fsEnd();payClose();payEnd();ecReset();FIN.pin=null;FIN.perr='';FIN.token=null;FIN.data=null;FIN.err='';FIN.unl=false;try{sessionStorage.removeItem('asax_fin')}catch(e){}}
 
 /* sheet */
 function paySheet(body){let m=document.getElementById('paym');if(!m){m=document.createElement('div');m.id='paym';m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.innerHTML='<div class="card"></div>';document.body.appendChild(m)}
   m.firstChild.innerHTML=`<div class="pay-h"><div><span class="mono">ASAX PAY</span><h2>${PK_TITLE[PX.kind]}</h2></div>${PX.step==='busy'?'':'<button class="link" onclick="payClose()">Close</button>'}</div>${body}`;
   const f=m.querySelector('[data-focus]');if(f)f.focus()}
-const payErr=()=>PX.err?`<div class="pay-err" role="alert">${esc(PX.err)}</div>`:'';
+const payErr=()=>PX&&PX.err?`<div class="pay-err" role="alert">${esc(PX.err)}</div>`:'';
 const payWait=t=>`<div class="pay-wait"><div class="fs-mini"><i></i><i></i><b></b></div><p class="sub">${esc(t)}</p></div>`;
 const payRows=L=>L.map(x=>`<div class="kv"><span>${esc(x[0])}</span><span style="text-align:right;overflow-wrap:anywhere">${esc(x[1])}</span></div>`).join('');
 
@@ -226,26 +241,235 @@ async function payTopUp(){const x=PX,g=PGEN;x.step='busy';paySheet(payWait('Cont
   if(good){payApply(res.kian);ok(title,text)}else if(res)bad(title,text);else island('info',title,text);
   if(PX===x){x.step='done';paySheet(`<h3>${title}</h3><p class="sub">${esc(text)}</p><button class="btn primary block" onclick="payClose()">Done</button>`)}}
 
-function payActions(){return `<div class="pay-acts">${['send','till','mpesa','topup','receive'].map(k=>`<button onclick="payOpen('${k}')">${PI[k]}<span>${PK_TITLE[k]}</span></button>`).join('')}</div>`}
+/* ═════════════════════════════ ACTION TILES ═════════════════════════════ */
+const PV_KINDS=['request','earn','insights','business','alerts'],ACT_ORDER=['send','till','mpesa','topup','receive','request','earn','insights','business','alerts'];
+function payActions(){const u=(PS.home&&PS.home.unread)||0;
+  return `<div class="pay-acts">${ACT_ORDER.map(k=>{const f=PV_KINDS.indexOf(k)>=0?`payView('${k}')`:`payOpen('${k}')`;return `<button onclick="${f}">${PI[k]}<span>${PK_TITLE[k]}</span>${k==='alerts'&&u?`<em class="pay-badge">${u>9?'9+':u}</em>`:''}</button>`}).join('')}</div>`}
+
+/* ═════════════════════════════ BACKGROUND WARM-UP ═════════════════════════════
+   After unlock, quietly loads the home data (alerts badge) and the check-in / Earn data about once a minute.
+   A failure here never shows an error toast; the check-in strip shows it with a Retry button. */
+function warm(){if(WM.busy||!FIN.pin||!FIN.data||FIN.busy)return;if(Date.now()-WM.at<60000)return;WM.busy=1;WM.at=Date.now();const g=PGEN;
+  (async()=>{try{await payHomeLoad().catch(()=>{});await ecoLoad().catch(()=>{})}finally{WM.busy=0;if(g===PGEN){try{repaint()}catch(e){}}}})()}
+async function ecoLoad(){const g=PGEN;EC.busy=1;
+  try{const r=await payCall('econMine');if(g!==PGEN||!FIN.pin)return;EC.data=r;EC.at=Date.now();EC.err=''}
+  catch(e){if(g===PGEN){EC.err=e&&e.message||'Could not load your check-in.';EC.at=Date.now()}throw e}
+  finally{if(g===PGEN)EC.busy=0}}
+
+/* ═════════════════════════════ DAILY CHECK-IN ═════════════════════════════ */
+const CK_MAX=200;   /* mirrors ECON.CHECKIN_MAX on the server; only used to show tomorrow's reward */
+function ckStrip(){const e=EC.data;
+  if(!e)return `<div class="ck" data-k="ck"><div class="ck-l"><div class="ck-ic">${PI.cal}</div><div><b>Daily check-in</b><span class="s">${EC.err?esc(EC.err):'Loading your streak…'}</span></div></div>${EC.err?'<button class="btn ghost mini" onclick="ckRetry()">Retry</button>':''}</div>`;
+  const s=e.streak||{n:0,done:false,reward:50},live=(s.done||s.reward>50)?s.n:0,filled=live?((live-1)%7)+1:0,nx=Math.min(CK_MAX,(s.reward||50)+10);
+  const sub=s.done?'Day '+s.n+' streak · tomorrow +'+kes(nx):live?live+'-day streak · keep it going':'Start a streak: the bonus grows every day';
+  const pips=Array.from({length:7},(_,i)=>`<i class="${i<filled?'on':''}"></i>`).join('');
+  return `<div class="ck${s.done?' done':''}" data-k="ck"><div class="ck-l"><div class="ck-ic">${s.done?PI.check:PI.cal}</div><div><b>Daily check-in</b><span class="s">${esc(sub)}</span><div class="ck-pips">${pips}</div></div></div>${s.done?'<span class="chip ok">DONE TODAY</span>':`<button class="btn primary mini" onclick="ckGo()" ${EC.cki?'disabled':''}>${EC.cki?'Claiming…':'Claim '+esc(kes(s.reward))}</button>`}</div>`}
+function ckRetry(){EC.err='';EC.at=0;WM.at=0;repaint()}
+async function ckGo(){if(EC.cki||!FIN.pin)return;EC.cki=1;const g=PGEN;try{repaint()}catch(e){}
+  try{const r=await payCall('econCheckin');if(g!==PGEN)return;
+    ok('Checked in · day '+r.streak,'+'+kes(r.reward)+' added to your Kian account');
+    if(EC.data)EC.data.streak={n:r.streak,done:true,reward:r.reward};
+    payHomeLoad().catch(()=>{});ecoLoad().catch(()=>{})}
+  catch(e){if(g!==PGEN)return;const m=e&&e.message||'';
+    if(/already/i.test(m)){bad('Already checked in','Come back tomorrow for the next bonus');ecoLoad().catch(()=>{})}
+    else bad('Check-in failed',m||'Try again in a moment.')}
+  finally{if(g===PGEN){EC.cki=0;try{repaint()}catch(e){}}}}
+
+/* ═════════════════════════════ SHARED HELPERS FOR THE NEW SHEETS ═════════════════════════════ */
+async function payView(kind){
+  if(!FIN.pin||!FIN.data)return bad('ASAX Pay is locked','Unlock it first');
+  const x=PX={kind,step:'load',err:''};paySheet(payWait('Loading…'));
+  try{await pvLoad(x)}catch(e){if(PX!==x)return;if(pvLock(e))return;x.step='fail';x.err=e.message||'Could not load.';paySheet(payErr()+`<button class="btn primary block" onclick="payView('${kind}')">Try again</button>`);return}
+  if(PX===x)pvRender(x)}
+async function pvLoad(x){
+  if(x.kind==='earn')await ecoLoad();
+  else if(x.kind==='insights'){x.range=x.range||30;await insLoad(x)}
+  else if(x.kind==='alerts')await payHomeLoad();
+  else if(x.kind==='business'){if(!PS.home)await payHomeLoad();const r=await payCall('merchantMine');x.m=r.merchant;x.sales=null;if(x.m&&x.m.status==='APPROVED'&&x.m.till)x.sales=await payCall('merchantSales')}
+  else if(x.kind==='request'){if(!PS.home)await payHomeLoad()}}
+function pvRender(x){({earn:rEarn,insights:rIns,alerts:rAlerts,business:rBiz,request:rReq})[x.kind](x)}
+async function pvReload(){const x=PX;if(!x)return;x.step='load';x.err='';paySheet(payWait('Refreshing…'));
+  try{await pvLoad(x)}catch(e){if(PX!==x)return;if(pvLock(e))return;x.err=e.message||'Could not refresh.'}
+  if(PX===x)pvRender(x)}
+function pvLock(e){if(e&&e.code==='LOCK'){const m=e.message;payClose();finLock(true);FIN.perr=m;repaint();bad('ASAX Pay locked',m);return true}return false}
+function pvFail(x,e,back){if(pvLock(e))return;const m=e&&e.message||'Something went wrong.';if(PX!==x)return bad('Failed',m);
+  x.err=(e&&(e.code==='NET'||e.code==='SERVER'))?m+' We couldn’t confirm the result, so check before trying again.':m;back()}
+function shareTxt(t,b){if(navigator.share){navigator.share({text:t}).catch(()=>{})}else copy(t,b)}
+const dd=(n)=>String(n).slice(8);
+function barsHtml(rows){const mx=Math.max(1,...rows.map(r=>Math.max(r.i,r.o)));
+  return `<div class="ins-bars">${rows.map(r=>`<div class="ins-col" title="${esc(r.l)}"><div class="ins-pair"><i class="in" style="height:${r.i?Math.max(3,r.i/mx*100):0}%"></i><i class="out" style="height:${r.o?Math.max(3,r.o/mx*100):0}%"></i></div><span>${esc(r.l)}</span></div>`).join('')}</div>`}
+function catHtml(o,cls){o=o||{};const ks=Object.keys(o).sort((a,b)=>o[b]-o[a]),t=ks.reduce((a,k)=>a+o[k],0)||1;
+  return ks.length?ks.map(k=>`<div class="cat"><div><span>${esc(k)}</span><b>${esc(kes(o[k]))}</b></div><div class="cat-bar"><i class="${cls}" style="width:${(o[k]/t*100).toFixed(1)}%"></i></div></div>`).join(''):'<p class="sub">Nothing here yet.</p>'}
+
+/* ═════════════════════════════ RECEIPTS + PAY AGAIN ═════════════════════════════ */
+const METH={staff:'ASAX PAY transfer',till:'Business till',mpesa:'M-Pesa',mpesa_b2c:'M-Pesa',pool:'Trading pool',award:'Reward or fee',bank:'Bank',card:'Card'};
+function txAgain(t){if(txIn(t)||txSt(t)!=='done'||t.mode==='withdraw')return null;const n=String(t.name||'');
+  if(t.m==='till'){const x=/Till (\d{7})/.exec(n);return x?{k:'till',v:x[1]}:null}
+  if(t.m==='mpesa'||t.m==='mpesa_b2c'){const d=n.replace(/\D/g,'');return d.length>=9?{k:'mpesa',v:'0'+d.slice(-9)}:null}
+  if(t.m==='staff'){const r=rcList().find(r=>r.k==='send'&&r.name===n);return r?{k:'send',v:r.v}:null}
+  return null}
+function txOpen(ref){const t=FIN.data&&FIN.data.tx.find(x=>x.ref===ref);if(!t)return;PX={kind:'receipt',step:'show',err:'',t:t,again:txAgain(t)};rRcpt(PX)}
+function txRepay(){const a=PX&&PX.again;if(!a)return;payOpen(a.k,a.v)}
+function rRcpt(x){const t=x.t,st=txSt(t),inn=txIn(t),stTxt=st==='failed'?'Failed':st==='pending'?'Pending':'Completed';
+  const icon=st==='failed'?PI.x:st==='pending'?PI.clock:PI.check,amt=(inn?'+':'−')+mny(t.amt,t.cur);
+  x.share='ASAX PAY receipt\n'+txTitle(t)+'\nAmount: '+mny(t.amt,t.cur)+'\nStatus: '+stTxt+'\nReference: '+t.ref+'\nDate: '+full(t.d);
+  paySheet(`<div class="pay-ok ${st}">${icon}</div><div class="stat" style="text-align:center">${esc(amt)}</div><p class="sub" style="text-align:center">${esc(txTitle(t))}</p>
+  ${payRows([['Status',stTxt],['Type',inn?'Money in':'Money out'],[inn?'From':'To',t.name||'—'],['Method',METH[t.m]||t.m||'—'],['Reference',t.ref],['Date',full(t.d)]].concat(t.err?[['Reason',t.err]]:[]))}
+  <div class="pay-b"><button class="btn ghost" data-v="${esc(t.ref)}" onclick="copy(this.dataset.v,this)">Copy reference</button><button class="btn ghost" onclick="shareTxt(PX.share,this)">Share</button>${x.again?'<button class="btn primary" onclick="txRepay()">Pay again</button>':'<button class="btn primary" onclick="payClose()">Done</button>'}</div>`)}
+
+/* ═════════════════════════════ REQUEST MONEY ═════════════════════════════ */
+function reqText(){const u=PS.home.user||{},g=id=>{const e=document.getElementById(id);return e?e.value.trim():''},a=Number(g('rqAmt').replace(/,/g,'')),n=g('rqNote'),m=PS.home.merchant;
+  let t='Hi! Please send '+(a>0?kes(a):'money')+' to me on ASAX PAY'+(n?' for '+n:'')+'.\nPay ID: '+fmtPayId(u.payId)+'\nName: '+(u.name||ME.name)+(ME.email?'\nASAX email: '+ME.email:'');
+  if(m&&m.status==='APPROVED'&&m.till)t+='\nOr pay my business '+m.biz+' on Till '+m.till+'.';return t}
+function reqPrev(){const e=document.getElementById('rqPrev');if(e&&PX)e.textContent=PX.share=reqText()}
+function rReq(x){x.step='form';
+  paySheet(`<p class="sub">Make a message with your Pay ID and send it on WhatsApp, SMS or anywhere. Sending money between ASAX PAY accounts is free.</p>
+  <label for="rqAmt">Amount (optional)</label><input id="rqAmt" inputmode="decimal" placeholder="0" autocomplete="off" oninput="reqPrev()">
+  <label for="rqNote">What it’s for (optional)</label><input id="rqNote" maxlength="80" oninput="reqPrev()" data-focus>
+  <pre id="rqPrev" class="pay-pre"></pre><div class="pay-b"><button class="btn ghost" onclick="copy(PX.share,this)">Copy</button><button class="btn primary" onclick="shareTxt(PX.share,this)">Share</button></div>`);reqPrev()}
+
+/* ═════════════════════════════ ALERTS ═════════════════════════════ */
+function rAlerts(x){x.step='form';const L=((PS.home&&PS.home.notifs)||[]).slice(0,30),un=L.filter(n=>!n.read).length;
+  const col=n=>n.ty==='success'?'var(--ok)':n.ty==='error'?'var(--danger)':n.ty==='warn'?'#ffd98a':'var(--text-2)';
+  paySheet((L.length?L.map(n=>`<div class="item"><div class="ic" style="color:${col(n)}">${PI.alerts}</div><div class="meta"><b>${esc(n.t)}</b><span>${esc(n.b)} · ${ago(n.ts)}</span></div>${n.read?'':'<span class="chip ok">NEW</span>'}</div>`).join(''):'<div class="empty">No alerts yet</div>')+'<button class="btn primary block" style="margin-top:16px" onclick="payClose()">Done</button>');
+  if(un)payCall('notifMark',{all:true}).then(()=>{if(PS.home){(PS.home.notifs||[]).forEach(n=>n.read=true);PS.home.unread=0}try{repaint()}catch(e){}}).catch(()=>{})}
+
+/* ═════════════════════════════ INSIGHTS + STATEMENT ═════════════════════════════ */
+async function insLoad(x){const d=x.range,to=Date.now();x.ins=x.ins||{};if(x.ins[d])return;x.ins[d]=await payCall('payHistory',{from:to-d*864e5,to})}
+async function insRange(d){const x=PX;if(!x||x.kind!=='insights')return;x.range=d;x.err='';
+  if(!x.ins[d]){x.step='load';paySheet(payWait('Crunching your numbers…'));
+    try{await insLoad(x)}catch(e){if(PX!==x)return;if(pvLock(e))return;x.step='fail';x.err=e.message||'Could not load.';return paySheet(payErr()+`<button class="btn primary block" onclick="insRange(${d})">Try again</button>`)}}
+  if(PX===x)rIns(x)}
+function rIns(x){x.step='form';const r=x.ins[x.range],net=(r.inn||0)-(r.out||0),rows=(r.days||[]).slice(-31).map(d=>({l:dd(d.d),i:d.i||0,o:d.o||0}));
+  paySheet(`<div class="tabs">${[7,30,90].map(d=>`<button class="${x.range===d?'on':''}" onclick="insRange(${d})">${d} days</button>`).join('')}</div>
+  <div class="ins-sum"><div><span class="mono">In</span><b style="color:var(--ok)">${esc(kes(r.inn))}</b></div><div><span class="mono">Out</span><b>${esc(kes(r.out))}</b></div><div><span class="mono">Net</span><b style="color:${net<0?'var(--danger)':'var(--ok)'}">${esc((net<0?'−':'+')+kes(Math.abs(net)))}</b></div></div>
+  ${rows.length?barsHtml(rows)+'<div class="ins-leg"><span><i class="in"></i>In</span><span><i class="out"></i>Out</span></div>':'<p class="sub" style="margin-top:14px">No completed activity in this period.</p>'}
+  <h3 class="pay-sec">Where it went</h3>${catHtml(r.catOut,'out')}
+  <h3 class="pay-sec">Where it came from</h3>${catHtml(r.catIn,'in')}
+  ${(r.top&&r.top.length)?`<h3 class="pay-sec">Top recipients</h3>${payRows(r.top.map(t=>[t.n,kes(t.v)]))}`:''}
+  <p class="sub pay-hint">${r.n} transaction${r.n===1?'':'s'} in this period${r.n>400?' (the statement holds the latest 400)':''}.</p>
+  <div class="pay-b"><button class="btn ghost" onclick="insCsv()">Download statement</button><button class="btn primary" onclick="payClose()">Done</button></div>`)}
+function csvCell(v){v=String(v==null?'':v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function insCsv(){const x=PX,r=x&&x.ins&&x.ins[x.range];if(!r)return;
+  const rows=[['Date','Reference','Type','Description','Status','Amount','Currency']].concat((r.tx||[]).map(t=>[new Date(t.d).toISOString(),t.ref,txIn(t)?'In':'Out',txTitle(t),txSt(t),(txIn(t)?'':'-')+(Number(t.amt)||0).toFixed(2),t.cur||'KES']));
+  const csv='\ufeff'+rows.map(a=>a.map(csvCell).join(',')).join('\r\n'),b=new Blob([csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='asax-pay-statement-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},600);
+  ok('Statement downloaded',(r.tx||[]).length+' transactions')}
+
+/* ═════════════════════════════ EARN (staking, yield, dividends) ═════════════════════════════ */
+function earnRead(){const e=document.getElementById('ekAmt');if(e)PX.amt=e.value.trim().replace(/,/g,'')}
+function earnTerm(d){earnRead();PX.days=d;PX.err='';rEarn(PX)}
+function tierTxt(t){return t?t.gain+'× yield on gains · '+Math.round((1-t.shield)*100)+'% protection on dips':''}
+function rEarn(x){x.step='form';const e=EC.data,T=e.tiers||{},days=x.days||30,pen=Math.round((e.penalty||0.02)*100);
+  const act=(e.stakes||[]).filter(s=>s.status==='active'),past=(e.stakes||[]).filter(s=>s.status!=='active').slice(0,3);
+  const locked=act.reduce((a,s)=>a+s.amt,0),acc=act.reduce((a,s)=>a+(s.acc||0),0);
+  const hist=(e.hist||[]).map(h=>({l:dd(h.d),i:Math.max(0,h.amt),o:Math.max(0,-h.amt)})),h14=(e.hist||[]).reduce((a,h)=>a+h.amt,0),dv=(e.divHist||[])[0];
+  const sRow=s=>`<div class="item"><div class="ic">${PI.earn}</div><div class="meta"><b>${esc(kes(s.amt))} · ${s.days} days</b><span>${s.status==='active'?'Ends '+full(s.end)+' · so far '+(s.acc>=0?'+':'−')+kes(Math.abs(s.acc||0)):(s.status==='matured'?'Matured ':'Broken early ')+full(s.end)}</span></div>${s.status==='active'?`<button class="btn ghost mini" data-id="${esc(s.id)}" onclick="earnBreak(this.dataset.id)">Break early</button>`:''}</div>`;
+  paySheet(`<div class="ins-sum"><div><span class="mono">Available</span><b>${esc(FHIDE?'••••••':kes(FIN.data?FIN.data.bal:0))}</b></div><div><span class="mono">Locked</span><b>${esc(kes(locked))}</b></div><div><span class="mono">Earned</span><b style="color:${acc<0?'var(--danger)':'var(--ok)'}">${esc((acc<0?'−':'+')+kes(Math.abs(acc)))}</b></div></div>
+  <h3 class="pay-sec">Daily yield · last ${hist.length||14} days</h3>${hist.length?barsHtml(hist)+`<p class="sub pay-hint">Total ${h14<0?'−':'+'}${esc(kes(Math.abs(h14)))}. Your Kian balance grows or dips with the company return every day.</p>`:'<p class="sub">No yield yet. It is paid once a day.</p>'}
+  ${dv?`<p class="sub pay-hint">Last weekly dividend: ${esc(kes(dv.amt))} · ${esc(full(dv.t))}</p>`:''}
+  ${(e.events&&e.events.length)?`<h3 class="pay-sec">Market events right now</h3>${e.events.slice(0,4).map(v=>`<div class="kv"><span>${esc(v.t)}</span><span style="color:${v.imp<0?'var(--danger)':'var(--ok)'}">${v.imp>0?'+':''}${Number(v.imp).toFixed(2)}%/day</span></div>`).join('')}`:''}
+  ${act.length?`<h3 class="pay-sec">Your stakes</h3>${act.map(sRow).join('')}`:''}
+  <h3 class="pay-sec">Lock money to earn more</h3>
+  <form onsubmit="earnGo(event)"><label for="ekAmt">Amount to lock (KES)</label><input id="ekAmt" inputmode="decimal" placeholder="${e.min||1000}" autocomplete="off" value="${esc(x.amt||'')}">
+  <div class="tabs" style="margin-top:12px">${[7,30,90].map(d=>`<button type="button" class="${days===d?'on':''}" onclick="earnTerm(${d})">${d} days</button>`).join('')}</div>
+  <p class="sub pay-hint">${esc(tierTxt(T[days]))}. Minimum ${esc(kes(e.min||1000))}. Breaking early costs ${pen}% and forfeits rewards.</p>
+  <label for="ekPin">ASAX PAY PIN</label><input id="ekPin" class="pay-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••">${payErr()}
+  <button class="btn primary block">Lock for ${days} days</button></form>
+  ${past.length?`<h3 class="pay-sec">Recent</h3>${past.map(sRow).join('')}`:''}`)}
+async function earnGo(ev){ev.preventDefault();const x=PX;if(!x||x.kind!=='earn'||x.step!=='form')return;earnRead();
+  const e=EC.data,a=Number(x.amt),pin=((document.getElementById('ekPin')||{}).value||'').trim(),fail=m=>{x.err=m;rEarn(x)};x.err='';
+  if(!/^\d+(\.\d{1,2})?$/.test(x.amt)||!(a>=(e.min||1000)))return fail('Enter at least '+kes(e.min||1000)+'.');
+  if(FIN.data&&a>FIN.data.bal)return fail('Not enough balance.');
+  if(!/^\d{4,8}$/.test(pin))return fail('Enter your ASAX PAY PIN.');
+  const days=x.days||30,g=PGEN;x.step='busy';paySheet(payWait('Locking '+kes(a)+'…'));
+  try{await payCall('econStake',{pin,amount:a,days});if(g!==PGEN)return;x.amt='';ok('Stake started',kes(a)+' locked for '+days+' days');
+    await Promise.all([payHomeLoad().catch(()=>{}),ecoLoad().catch(()=>{})]);if(PX===x)rEarn(x)}
+  catch(err){if(g!==PGEN)return;x.step='form';pvFail(x,err,()=>rEarn(x))}}
+function earnBreak(id){const x=PX;if(!x||x.kind!=='earn')return;earnRead();const s=(EC.data.stakes||[]).find(s=>s.id===id);if(!s)return;x.sid=id;x.step='break';x.err='';rBreak(x,s)}
+function rBreak(x,s){const e=EC.data,pen=Math.round(s.amt*(e.penalty||0.02)*100)/100,loss=Math.min(0,s.acc||0),back=Math.round((s.amt-pen+loss)*100)/100;
+  paySheet(`<p class="sub">Breaking this stake early costs a ${Math.round((e.penalty||0.02)*100)}% penalty and you forfeit rewards earned so far.</p>
+  ${payRows([['Locked',kes(s.amt)],['Penalty',kes(pen)]].concat(loss<0?[['Market loss so far',kes(-loss)]]:[]).concat([['You get back',kes(back)]]))}
+  <form onsubmit="earnBreakGo(event)"><label for="ekPin2">ASAX PAY PIN</label><input id="ekPin2" class="pay-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••" data-focus>${payErr()}
+  <div class="pay-b"><button type="button" class="btn ghost" onclick="PX.step='form';PX.err='';rEarn(PX)">Keep stake</button><button class="btn primary">Break stake</button></div></form>`)}
+async function earnBreakGo(ev){ev.preventDefault();const x=PX;if(!x||x.kind!=='earn'||x.step!=='break')return;
+  const pin=((document.getElementById('ekPin2')||{}).value||'').trim(),s=(EC.data.stakes||[]).find(s=>s.id===x.sid);
+  if(!s){x.step='form';return rEarn(x)}
+  if(!/^\d{4,8}$/.test(pin)){x.err='Enter your ASAX PAY PIN.';return rBreak(x,s)}
+  const g=PGEN;x.err='';x.step='busy';paySheet(payWait('Closing your stake…'));
+  try{const r=await payCall('econUnstake',{pin,id:x.sid});if(g!==PGEN)return;ok('Stake closed',kes(r.back)+' returned to your Kian account');
+    await Promise.all([payHomeLoad().catch(()=>{}),ecoLoad().catch(()=>{})]);if(PX===x){x.step='form';rEarn(x)}}
+  catch(err){if(g!==PGEN)return;x.step='break';pvFail(x,err,()=>{const s2=(EC.data.stakes||[]).find(q=>q.id===x.sid);if(s2)rBreak(x,s2);else{x.step='form';rEarn(x)}})}}
+
+/* ═════════════════════════════ MY BUSINESS (till number) ═════════════════════════════ */
+const fmtTill=v=>String(v||'').replace(/^(\d{3})(\d{4})$/,'$1 $2');
+function bizRead(){const g=id=>{const e=document.getElementById(id);return e?e.value.trim():''};PX.f={biz:g('bzBiz'),cat:g('bzCat'),phone:g('bzPhone'),address:g('bzAddr'),desc:g('bzDesc')}}
+function rBiz(x){x.step='form';const m=x.m,c=PS.home.cfg||{},done='<button class="btn primary block" style="margin-top:16px" onclick="payClose()">Done</button>';
+  if(m&&m.status==='PENDING')return paySheet(`<h3>Application under review</h3><p class="sub">${esc(m.biz)} was submitted ${ago(m.createdAt)}. You’ll get an alert as soon as Finance decides.</p>${payRows([['Business',m.biz],['Category',m.cat],['Phone',m.phone],['Location',m.address]])}${done}`);
+  if(m&&m.status==='SUSPENDED')return paySheet(`<h3 class="warn">Your till is suspended</h3><p class="sub">Till ${esc(fmtTill(m.till))} can’t receive payments right now.${m.note?' Reason: '+esc(m.note):''} Contact the Finance team to get it reinstated.</p>${done}`);
+  if(m&&m.status==='APPROVED'){const T=(x.sales&&x.sales.totals)||{today:{n:0,gross:0,net:0},all:{n:0,gross:0,net:0}},S=(x.sales&&x.sales.sales)||[];
+    x.share='Pay '+m.biz+' on ASAX PAY: Till '+m.till+'. Open ASAX PAY, tap Pay a till and enter the number.';
+    return paySheet(`<div class="pay-id">${esc(fmtTill(m.till))}</div><div class="mono" style="text-align:center">${esc(m.biz)} · till number</div>
+    <div class="ins-sum"><div><span class="mono">Today</span><b>${esc(kes(T.today.gross))}</b><small>${T.today.n} sale${T.today.n===1?'':'s'}</small></div><div><span class="mono">All time</span><b>${esc(kes(T.all.gross))}</b><small>${T.all.n} sale${T.all.n===1?'':'s'}</small></div><div><span class="mono">You kept</span><b style="color:var(--ok)">${esc(kes(T.all.net))}</b><small>after fees</small></div></div>
+    <p class="sub pay-hint">Customers pay nothing extra. Each sale costs the business ${c.feePct!=null?c.feePct:0.5}% (max ${esc(kes(c.feeCap||200))}).</p>${payErr()}
+    <h3 class="pay-sec">Recent sales</h3>${S.length?S.slice(0,15).map(s=>`<div class="item"><div class="ic" style="color:var(--ok)">${IIN}</div><div class="meta"><b>${esc(s.payer||'Customer')}</b><span>${esc(s.ref)} · ${full(s.at)}${s.note?' · '+esc(s.note):''}</span></div><div class="amt" style="color:var(--ok)">+${esc(kes(s.net))}<small style="color:var(--text-3)">of ${esc(kes(s.amt))}</small></div></div>`).join(''):'<div class="empty">No sales yet. Share your till number to get paid.</div>'}
+    <div class="pay-b"><button class="btn ghost" data-v="${esc(m.till)}" onclick="copy(this.dataset.v,this)">Copy till</button><button class="btn ghost" onclick="pvReload()">Refresh</button><button class="btn primary" onclick="shareTxt(PX.share,this)">Share</button></div>`)}
+  const f=x.f||{biz:'',cat:'',phone:'',address:'',desc:''},cats=c.cats||[];
+  paySheet(`${m&&m.status==='REJECTED'?`<div class="pay-err" style="margin:0 0 12px">Your last application was declined${m.note?': '+esc(m.note):'.'} You can fix it and apply again.</div>`:'<p class="sub">Get a 7-digit till number so customers can pay you from their ASAX PAY. A Finance admin reviews every application.</p>'}
+  <form onsubmit="bizApply(event)"><label for="bzBiz">Business name</label><input id="bzBiz" maxlength="60" autocomplete="off" value="${esc(f.biz)}" data-focus>
+  <label for="bzCat">Category</label><select id="bzCat"><option value="">Choose…</option>${cats.map(k=>`<option ${f.cat===k?'selected':''}>${esc(k)}</option>`).join('')}</select>
+  <label for="bzPhone">Business phone</label><input id="bzPhone" inputmode="tel" maxlength="20" autocomplete="off" value="${esc(f.phone)}">
+  <label for="bzAddr">Where is it located?</label><input id="bzAddr" maxlength="120" autocomplete="off" value="${esc(f.address)}">
+  <label for="bzDesc">What do you sell? (optional)</label><input id="bzDesc" maxlength="240" autocomplete="off" value="${esc(f.desc)}">${payErr()}
+  <button class="btn primary block">Apply for a till</button></form>`)}
+async function bizApply(ev){ev.preventDefault();const x=PX;if(!x||x.kind!=='business'||x.step!=='form')return;bizRead();const f=x.f,fail=m=>{x.err=m;rBiz(x)};x.err='';
+  if(f.biz.length<2)return fail('Enter your business name.');if(!f.cat)return fail('Choose a business category.');
+  if(!/^[0-9+ ]{9,16}$/.test(f.phone))return fail('Enter a valid business phone number.');if(f.address.length<3)return fail('Enter where the business is located.');
+  const g=PGEN;x.step='busy';paySheet(payWait('Sending your application…'));
+  try{const r=await payCall('merchantApply',f);if(g!==PGEN)return;x.m=r.merchant;x.f=null;ok('Application sent','Finance will review it shortly');if(PX===x)rBiz(x)}
+  catch(e){if(g!==PGEN)return;x.step='form';pvFail(x,e,()=>rBiz(x))}}
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&PX&&PX.step!=='busy'&&document.getElementById('paym'))payClose()});
 document.addEventListener('visibilitychange',()=>{clearTimeout(FIN.ht);if(document.hidden&&(FIN.pin||FIN.data))FIN.ht=setTimeout(()=>finLock(true),60000)});
 
+function payActions_unused(){}
 document.head.insertAdjacentHTML('beforeend',`<style id="asax-pay-css">
-.pay-acts{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:24px}
-.pay-acts button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:15px;border:1px solid var(--rim);background:rgba(127,127,140,.07);color:var(--text);cursor:pointer;font-size:12.5px;text-align:center;transition:.2s var(--ease)}
+.pay-acts{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:20px}
+.pay-acts button{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:15px;border:1px solid var(--rim);background:rgba(127,127,140,.07);color:var(--text);cursor:pointer;font-size:12.5px;text-align:center;transition:.2s var(--ease)}
 .pay-acts button:hover{border-color:var(--rim-hi);transform:translateY(-2px)}
 .pay-acts svg,.pay-who svg,.pay-ok svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pay-badge{position:absolute;top:6px;right:8px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font:600 11px/18px var(--mono);font-style:normal;text-align:center}
 #paym .card{max-height:calc(100dvh - 32px);overflow:auto}
+#paym select{width:100%;font:inherit;color:var(--text);background:transparent;border:1px solid var(--rim);border-radius:12px;padding:12px 14px}
+#paym select option{color:#111}
 .pay-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}.pay-h h2{margin-top:4px}
 .pay-bal{display:flex;justify-content:space-between;align-items:center;padding:12px 15px;border:1px solid var(--rim);border-radius:13px}
 .pay-hint{font-size:13px;margin-top:12px}.pay-err{color:var(--danger);font-size:13.5px;margin-top:12px}
 .pay-b{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}.pay-b .btn{flex:1}
+.pay-sec{margin:22px 0 4px;font-size:15px}
+.pay-pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 var(--mono);border:1px solid var(--rim);border-radius:12px;padding:12px 14px;margin-top:14px;color:var(--text-2)}
 .pay-wait{text-align:center;padding:26px 0}.pay-wait .spinr{margin:0 auto 16px}
 .pay-who{display:flex;align-items:center;gap:14px;margin-bottom:8px}.pay-who .ic{width:42px;height:42px;border-radius:13px;border:1px solid var(--rim);display:grid;place-items:center;flex:none}.pay-who b{display:block}.pay-who span{font-size:13px;color:var(--text-3);overflow-wrap:anywhere}
 #paym .stat{margin:16px 0 4px}.pay-pin{text-align:center;font:500 22px var(--mono)!important;letter-spacing:.3em}
 .pay-id{font:600 34px var(--mono);letter-spacing:.08em;text-align:center;margin:20px 0 6px}
 .pay-ok{width:58px;height:58px;margin:4px auto 14px;border-radius:50%;display:grid;place-items:center;color:var(--ok);border:1px solid var(--ok)}.pay-ok svg{width:28px;height:28px}
+.pay-ok.failed{color:var(--danger);border-color:var(--danger)}.pay-ok.pending{color:#ffd98a;border-color:#ffd98a}
+.ck{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:22px;padding:14px 16px;border:1px solid var(--rim);border-radius:16px;background:rgba(127,127,140,.06)}
+.ck-l{display:flex;align-items:center;gap:12px;min-width:0}
+.ck-ic{width:42px;height:42px;border-radius:13px;border:1px solid var(--rim);display:grid;place-items:center;flex:none;color:var(--lumen)}.ck-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ck b{display:block}.ck .s{display:block;font-size:12.5px;color:var(--text-3);margin-top:2px}
+.ck-pips{display:flex;gap:5px;margin-top:8px}.ck-pips i{width:20px;height:6px;border-radius:4px;background:var(--rim);transition:.3s}.ck-pips i.on{background:var(--ok)}
+.ck.done .ck-ic{color:var(--ok);border-color:var(--ok)}
+.ins-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.ins-sum div{border:1px solid var(--rim);border-radius:13px;padding:10px 12px;min-width:0}.ins-sum b{display:block;font-size:15px;margin-top:3px;overflow-wrap:anywhere}.ins-sum small{display:block;font-size:11px;color:var(--text-3);margin-top:2px}
+.ins-bars{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:16px}
+.ins-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;height:100%}
+.ins-pair{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:1px}
+.ins-pair i{flex:1;max-width:9px;border-radius:3px 3px 0 0;min-height:0}.ins-pair .in{background:var(--ok)}.ins-pair .out{background:var(--danger);opacity:.8}
+.ins-col span{font:9px var(--mono);color:var(--text-3);margin-top:4px}
+.ins-leg{display:flex;gap:16px;margin-top:8px;font-size:12px;color:var(--text-3)}.ins-leg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}.ins-leg .in{background:var(--ok)}.ins-leg .out{background:var(--danger)}
+.cat{margin-top:10px}.cat>div:first-child{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.cat-bar{height:6px;border-radius:4px;background:var(--rim);margin-top:5px;overflow:hidden}.cat-bar i{display:block;height:100%;border-radius:4px}.cat-bar .in{background:var(--ok)}.cat-bar .out{background:var(--lumen)}
 img.mp-logo{height:22px;width:auto;max-width:56px;object-fit:contain;background:#fff;border-radius:6px;padding:2px 4px;box-sizing:border-box}
 .item .ic img.mp-logo,.pay-who .ic img.mp-logo{max-width:36px;padding:2px}
 .mp-band{display:flex;justify-content:center;margin-bottom:14px}.mp-band img.mp-logo{height:46px;max-width:150px;padding:6px 14px;border-radius:11px}.mp-band svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7}
@@ -283,5 +507,5 @@ img.mp-logo{height:22px;width:auto;max-width:56px;object-fit:contain;background:
 @keyframes fsRun{from{left:0}to{left:100%}}@keyframes fsSlide{from{transform:translateX(-100%)}to{transform:translateX(100%)}}@keyframes fsPop{40%{transform:scale(3)}100%{transform:scale(0);opacity:0}}
 @media(max-width:600px){.fs-steps div span{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.fsync *,.fs-mini *,.fs-bar i{animation:none!important}}
-@media(max-width:600px){.pay-acts{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.pay-acts{grid-template-columns:repeat(3,1fr)}.ins-sum{grid-template-columns:repeat(3,1fr)}.ins-sum b{font-size:13px}}
 </style>`);
