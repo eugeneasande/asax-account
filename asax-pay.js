@@ -258,8 +258,14 @@ const PV_KINDS=['request','earn','insights','business','alerts'],ACT_ORDER=['sen
 function payActions(){const u=(PS.home&&PS.home.unread)||0;
   return `<div class="pay-acts">${ACT_ORDER.map(k=>{const f=PV_KINDS.indexOf(k)>=0?`payView('${k}')`:`payOpen('${k}')`;return `<button onclick="${f}">${PI[k]}<span>${PK_TITLE[k]}</span>${k==='alerts'&&u?`<em class="pay-badge">${u>9?'9+':u}</em>`:''}</button>`}).join('')}<button class="pay-card" onclick="cardSoon()">${PI.card}<span>${PK_TITLE.card}</span><em class="pay-soon">SOON</em></button></div>`}
 function cardSoon(){if(!FIN.pin||!FIN.data)return bad('ASAX Pay is locked','Unlock it first');PX={kind:'card',step:'show',err:''};
-  paySheet(`<div class="vc"><div class="vc-top"><b>ASAX PAY</b><span>VIRTUAL</span></div><i class="vc-chip"></i><div class="vc-no">•••• •••• •••• ••••</div><div class="vc-bot"><span>${esc((ME&&ME.name)||'Your name')}</span><span>••/••</span></div></div>
-  <h3 style="text-align:center;margin-top:20px">Coming soon</h3><p class="sub" style="text-align:center">Virtual cards aren’t available yet.</p><button class="btn primary block" onclick="payClose()">Done</button>`)}
+  const sparks=Array.from({length:14},(_,i)=>`<i class="vc-spark" style="--a:${i*360/14}deg;--r:${120+(i%3)*30}px"></i>`).join('');
+  const feats=[['till','Pay online','Check out using the money in your Kian account.'],['insights','Track every payment','Card spending shows in your transactions.'],['alerts','Stay in control','Set spending limits and freeze your card any time.']];
+  paySheet(`<div class="vcx"><div class="vc-stage" onpointermove="vcTilt(this,event)" onpointerleave="vcTilt(this)"><i class="vc-glow"></i><i class="vc-wave"></i><i class="vc-wave two"></i>${sparks}
+  <div class="vc-tilt"><div class="vc"><div class="vc-top"><b>ASAX PAY</b><span>VIRTUAL</span></div><i class="vc-chip"></i><div class="vc-no">•••• •••• •••• ••••</div><div class="vc-bot"><span>${esc((ME&&ME.name)||'Your name')}</span><span>••/••</span></div></div></div></div>
+  <div class="vc-title"><span class="pay-soon">COMING SOON</span><h3>Your Kian balance, on a card</h3><p class="sub">Here’s what we’re planning for your ASAX virtual card.</p></div>
+  <div class="vc-feats">${feats.map((f,i)=>`<div style="--i:${i}"><div class="vc-ic">${PI[f[0]]}</div><div><b>${f[1]}</b><span>${f[2]}</span></div></div>`).join('')}</div>
+  <button class="btn primary block vc-done" onclick="payClose()">Can’t wait</button></div>`);try{navigator.vibrate&&navigator.vibrate([12,60,20])}catch(e){}}
+function vcTilt(el,e){const c=el.querySelector('.vc-tilt');if(!e){c.style.transform='';return}const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform=`rotateY(${x*22}deg) rotateX(${-y*18}deg)`}
 
 /* ═════════════════════════════ BACKGROUND WARM-UP ═════════════════════════════
    After unlock, quietly loads the home data (alerts badge) and the check-in / Earn data about once a minute.
@@ -706,5 +712,20 @@ html .paym{z-index:1000}
 .vc-chip{width:38px;height:28px;border-radius:7px;background:linear-gradient(135deg,#d9c48a,#8f7a45)}
 .vc-no{font:500 clamp(15px,5vw,21px) var(--mono);letter-spacing:.12em;white-space:nowrap}
 @media(max-width:600px){.pay-acts button.pay-card{grid-column:span 2}}
+.vc-stage{position:relative;overflow:hidden;padding:30px 12px;perspective:900px;border-radius:20px;background:radial-gradient(90% 80% at 50% 50%,rgba(127,127,160,.14),transparent 70%)}
+.vc-tilt{position:relative;z-index:2;transition:transform .18s ease-out;transform-style:preserve-3d}
+.vc-stage .vc{margin:0 auto;animation:vcLaunch 1.3s cubic-bezier(.2,.9,.25,1.15) .15s backwards,vcFloat 4s ease-in-out 1.5s infinite}
+.vc-glow{position:absolute;left:50%;top:50%;width:260px;height:260px;margin:-130px;border-radius:50%;background:radial-gradient(circle,var(--lumen),transparent 65%);opacity:.18;animation:vcGlow 1.6s ease-out backwards}
+.vc-wave{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px;border-radius:50%;border:2px solid var(--lumen);opacity:0;animation:vcWave 1.2s ease-out .7s}.vc-wave.two{border-color:var(--ok);animation-delay:.95s}
+.vc-spark{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--lumen);box-shadow:0 0 10px 2px var(--lumen);opacity:0;animation:vcSpark 1.1s cubic-bezier(.15,.8,.3,1) .85s}
+.vc-title{text-align:center;margin-top:12px;animation:pdRise .5s 1.1s backwards}.vc-title h3{margin:10px 0 4px;font-size:20px}
+.vc-feats>div{display:flex;gap:12px;align-items:center;margin-top:10px;padding:12px 14px;border:1px solid var(--rim);border-radius:14px;text-align:left;animation:pdRise .5s calc(1.3s + var(--i) * .14s) backwards}
+.vc-feats b{display:block}.vc-feats span{display:block;font-size:12.5px;color:var(--text-3)}
+.vc-ic{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:12px;border:1px solid var(--rim);color:var(--lumen)}.vc-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.vc-done{animation:pdRise .5s 1.75s backwards}
+@keyframes vcLaunch{0%{opacity:0;transform:translateY(220px) rotateX(55deg) rotateY(-360deg) scale(.4)}25%{opacity:1}100%{transform:none}}
+@keyframes vcFloat{50%{transform:translateY(-8px)}}@keyframes vcGlow{from{opacity:0;transform:scale(.2)}60%{opacity:.4}}
+@keyframes vcWave{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(4)}}
+@keyframes vcSpark{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--r) * -1))}}
 @media(prefers-reduced-motion:reduce){#pdx,#pdx *,.pd *,.paym,.paym *,.sk i{animation:none!important;transition:none!important}}
 </style>`);
