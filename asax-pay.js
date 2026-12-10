@@ -311,7 +311,28 @@ async function pvReload(){const x=PX;if(!x)return;x.err='';
 function pvLock(e){if(e&&e.code==='LOCK'){const m=e.message;payClose();finLock(true);FIN.perr=m;repaint();bad('ASAX Pay locked',m);return true}return false}
 function pvFail(x,e,back){if(pvLock(e))return;const m=e&&e.message||'Something went wrong.';if(PX!==x)return bad('Failed',m);
   x.err=(e&&(e.code==='NET'||e.code==='SERVER'))?m+' We couldn’t confirm the result, so check before trying again.':m;back()}
-function shareTxt(t,b){if(navigator.share){navigator.share({text:t}).catch(()=>{})}else copy(t,b)}
+/* ═════ SHARE LINKS (expire after 15 minutes) ═════ */
+function shareDoc(){const x=PX;if(!x)return null;
+  if(x.kind==='receipt'){const t=x.t,st=txSt(t);return {kind:'Transaction receipt',title:txTitle(t),amount:(txIn(t)?'+':'−')+mny(t.amt,t.cur),status:st==='failed'?'Failed':st==='pending'?'Pending':'Completed',rows:[[txIn(t)?'From':'To',t.name||'—'],['Method',METH[t.m]||t.m||'—'],['Reference',t.ref],['Date',full(t.d)]]}}
+  if(x.kind==='request'){const u=PS.home.user||{},g=i=>((document.getElementById(i)||{}).value||'').trim(),a=Number(g('rqAmt').replace(/,/g,''));return {kind:'Payment request',title:'Send money to '+(u.name||ME.name),amount:a>0?kes(a):'',status:'',rows:[['Pay ID',fmtPayId(u.payId)],['Name',u.name||ME.name]].concat(g('rqNote')?[['For',g('rqNote')]]:[])}}
+  if(x.kind==='business'&&x.m)return {kind:'Business till',title:x.m.biz,amount:fmtTill(x.m.till),status:'',rows:[['Till number',x.m.till],['How to pay','ASAX PAY → Pay a till']]};
+  return null}
+async function shareTxt(t,b){const doc=shareDoc();if(!doc||(b&&b.classList.contains('loading')))return;if(b)b.classList.add('loading');const g=PGEN;
+  try{const r=await api('shareMake',{doc});if(g===PGEN)shareShow(r.doc,location.origin+location.pathname+'#share='+r.token)}
+  catch(e){bad('Could not create the link',e.message||'Try again.')}
+  finally{if(b)b.classList.remove('loading')}}
+function shareShow(d,url,gone){let o=document.getElementById('pshare');if(o){clearInterval(o.t);o.remove()}
+  o=document.createElement('div');o.id='pshare';
+  o.innerHTML=`<div class="card"><div class="sh-h">${PL}<div><span class="mono">ASAX PAY</span><b>${esc(d?d.kind:'Shared link')}</b></div></div>${d?`${d.amount?`<div class="sh-amt">${esc(d.amount)}</div>`:''}<h3>${esc(d.title)}</h3>${d.status?`<span class="chip ${d.status==='Completed'?'ok':''}">${esc(d.status.toUpperCase())}</span>`:''}<div class="sh-rows">${payRows(d.rows)}</div><p class="sh-note">Shared by ${esc(d.by)}. This is not proof of payment; confirm it in ASAX PAY.</p><p class="sh-time mono"></p>`:`<p class="sub">${esc(gone)}</p>`}<div class="pay-b">${url?'<button class="btn ghost" data-a="copy">Copy link</button><button class="btn ghost" data-a="send">Send</button>':''}<button class="btn primary" data-a="close">Close</button></div></div>`;
+  document.body.appendChild(o);
+  o.onclick=ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+    if(a==='close'){clearInterval(o.t);o.remove()}else if(a==='send'&&navigator.share)navigator.share({title:'ASAX PAY · '+d.kind,url}).catch(()=>{});else copy(url,b)};
+  if(!d)return;const end=Date.now()+d.left,tick=()=>{const s=Math.max(0,Math.round((end-Date.now())/1000));if(!s){clearInterval(o.t);return shareShow(null,'', 'This link has expired.')}o.querySelector('.sh-time').textContent='Link expires in '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};o.t=setInterval(tick,1000);tick()}
+/* anyone opening a share link sees the card */
+(function(){const m=/^#share=([a-f0-9]{64})$/.exec(location.hash);if(!m)return;
+  const go=()=>api('shareView',{token:m[1]}).then(r=>shareShow(r.doc,'')).catch(e=>shareShow(null,'',e.message||'This link has expired.'));
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else setTimeout(go,0)})();
+document.addEventListener('visibilitychange',()=>{const o=document.getElementById('pshare');if(document.hidden&&o&&!location.hash.startsWith('#share=')){clearInterval(o.t);o.remove()}});
 const dd=(n)=>String(n).slice(8);
 function barsHtml(rows){const mx=Math.max(1,...rows.map(r=>Math.max(r.i,r.o)));
   return `<div class="ins-bars">${rows.map(r=>`<div class="ins-col" title="${esc(r.l)}"><div class="ins-pair"><i class="in" style="height:${r.i?Math.max(3,r.i/mx*100):0}%"></i><i class="out" style="height:${r.o?Math.max(3,r.o/mx*100):0}%"></i></div><span>${esc(r.l)}</span></div>`).join('')}</div>`}
@@ -670,5 +691,9 @@ html .paym{z-index:1000}
 #pdx .pd-grid::-webkit-scrollbar-thumb:active,#pdx .pd-grid *::-webkit-scrollbar-thumb:active,html .paym .card::-webkit-scrollbar-thumb:active{border-width:1px}
 @supports selector(::-webkit-scrollbar){#pdx .pd-grid,#pdx .pd-grid *,html .paym .card{scrollbar-width:auto;scrollbar-color:auto}}
 @supports not selector(::-webkit-scrollbar){#pdx .pd-grid,#pdx .pd-grid *,html .paym .card{scrollbar-width:thin;scrollbar-color:var(--lumen) transparent}}
+#pshare{position:fixed;inset:0;z-index:2000;display:flex;overflow:auto;padding:16px;background:rgba(0,0,0,.7);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:pdFade .2s}
+#pshare .card{margin:auto;width:min(420px,100%);box-sizing:border-box;background:var(--surface);text-align:center;animation:pdRise .35s}
+.sh-h{display:flex;align-items:center;gap:12px;text-align:left}.sh-h img,.sh-h>svg{width:42px;height:42px;border-radius:13px}.sh-h b{display:block}
+.sh-amt{font-size:clamp(28px,9vw,40px);font-weight:700;margin:22px 0 4px}.sh-rows{margin-top:16px;text-align:left}.sh-note{font-size:12px;color:var(--text-3);margin-top:16px}
 @media(prefers-reduced-motion:reduce){#pdx,#pdx *,.pd *,.paym,.paym *,.sk i{animation:none!important;transition:none!important}}
 </style>`);
