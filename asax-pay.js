@@ -329,9 +329,9 @@ function shareShow(d,url,gone){let o=document.getElementById('pshare');if(o){cle
     if(a==='close'){clearInterval(o.t);o.remove()}else if(a==='send'&&navigator.share)navigator.share({title:'ASAX PAY · '+d.kind,url}).catch(()=>{});else copy(url,b)};
   if(!d)return;const end=Date.now()+d.left,tick=()=>{const s=Math.max(0,Math.round((end-Date.now())/1000));if(!s){clearInterval(o.t);return shareShow(null,'', 'This link has expired.')}o.querySelector('.sh-time').textContent='Link expires in '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};o.t=setInterval(tick,1000);tick()}
 /* anyone opening a share link sees the card */
-(function(){const m=/^#share=([a-f0-9]{64})$/.exec(location.hash);if(!m)return;
-  const go=()=>api('shareView',{token:m[1]}).then(r=>shareShow(r.doc,'')).catch(e=>shareShow(null,'',e.message||'This link has expired.'));
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else setTimeout(go,0)})();
+(function(){const open=()=>{const m=/^#share=([a-f0-9]{64})$/.exec(location.hash);if(!m)return;
+  const go=()=>api('shareView',{share:m[1]}).then(r=>shareShow(r.doc,'')).catch(e=>shareShow(null,'',e.message||'This link has expired.'));
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else setTimeout(go,0)};open();window.addEventListener('hashchange',open)})();
 document.addEventListener('visibilitychange',()=>{const o=document.getElementById('pshare');if(document.hidden&&o&&!location.hash.startsWith('#share=')){clearInterval(o.t);o.remove()}});
 const dd=(n)=>String(n).slice(8);
 function barsHtml(rows){const mx=Math.max(1,...rows.map(r=>Math.max(r.i,r.o)));
