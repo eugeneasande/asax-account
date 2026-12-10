@@ -323,7 +323,7 @@ async function shareTxt(t,b){const doc=shareDoc();if(!doc||(b&&b.classList.conta
   finally{if(b)b.classList.remove('loading')}}
 function shareShow(d,url,gone){let o=document.getElementById('pshare');if(o){clearInterval(o.t);o.remove()}
   o=document.createElement('div');o.id='pshare';
-  o.innerHTML=`<div class="card"><div class="sh-h">${PL}<div><span class="mono">ASAX PAY</span><b>${esc(d?d.kind:'Shared link')}</b></div></div>${d?`${d.amount?`<div class="sh-amt">${esc(d.amount)}</div>`:''}<h3>${esc(d.title)}</h3>${d.status?`<span class="chip ${d.status==='Completed'?'ok':''}">${esc(d.status.toUpperCase())}</span>`:''}<div class="sh-rows">${payRows(d.rows)}</div><p class="sh-note">Shared by ${esc(d.by)}. This is not proof of payment; confirm it in ASAX PAY.</p><p class="sh-time mono"></p>`:`<p class="sub">${esc(gone)}</p>`}<div class="pay-b">${url?'<button class="btn ghost" data-a="copy">Copy link</button><button class="btn ghost" data-a="send">Send</button>':''}<button class="btn primary" data-a="close">Close</button></div></div>`;
+  o.innerHTML=`<div class="card"><div class="sh-h"><div class="sh-logo">${PL}</div><div><span class="mono">ASAX PAY</span><b>${esc(d?d.kind:'Shared link')}</b></div></div>${d?`${d.amount?`<div class="sh-amt">${esc(d.amount)}</div>`:''}<h3>${esc(d.title)}</h3>${d.status?`<span class="chip ${d.status==='Completed'?'ok':''}">${esc(d.status.toUpperCase())}</span>`:''}<div class="sh-rows">${payRows(d.rows)}</div><p class="sh-note">Shared by ${esc(d.by)}. This is not proof of payment; confirm it in ASAX PAY.</p><p class="sh-time mono"></p>`:`<p class="sub">${esc(gone)}</p>`}<div class="pay-b">${url?'<button class="btn ghost" data-a="copy">Copy link</button><button class="btn ghost" data-a="send">Send</button>':''}<button class="btn primary" data-a="close">Close</button></div></div>`;
   document.body.appendChild(o);
   o.onclick=ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
     if(a==='close'){clearInterval(o.t);o.remove()}else if(a==='send'&&navigator.share)navigator.share({title:'ASAX PAY · '+d.kind,url}).catch(()=>{});else copy(url,b)};
@@ -693,7 +693,7 @@ html .paym{z-index:1000}
 @supports not selector(::-webkit-scrollbar){#pdx .pd-grid,#pdx .pd-grid *,html .paym .card{scrollbar-width:thin;scrollbar-color:var(--lumen) transparent}}
 #pshare{position:fixed;inset:0;z-index:2000;display:flex;overflow:auto;padding:16px;background:rgba(0,0,0,.7);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:pdFade .2s}
 #pshare .card{margin:auto;width:min(420px,100%);box-sizing:border-box;background:var(--surface);text-align:center;animation:pdRise .35s}
-.sh-h{display:flex;align-items:center;gap:12px;text-align:left}.sh-h img,.sh-h>svg{width:42px;height:42px;border-radius:13px}.sh-h b{display:block}
-.sh-amt{font-size:clamp(28px,9vw,40px);font-weight:700;margin:22px 0 4px}.sh-rows{margin-top:16px;text-align:left}.sh-note{font-size:12px;color:var(--text-3);margin-top:16px}
+.sh-h{display:flex;align-items:center;gap:12px;text-align:left}.sh-logo{width:44px;height:44px;flex:none;border-radius:13px;overflow:hidden;display:grid;place-items:center}.sh-logo svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7}.sh-h b{display:block}
+.sh-amt{font-size:clamp(28px,9vw,40px);font-weight:700;margin:18px 0 4px}.sh-rows{margin-top:16px;text-align:left}.sh-note{font-size:12px;color:var(--text-3);margin-top:16px}
 @media(prefers-reduced-motion:reduce){#pdx,#pdx *,.pd *,.paym,.paym *,.sk i{animation:none!important;transition:none!important}}
 </style>`);
