@@ -581,11 +581,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
    The PIN is never stored, so Pay comes back locked. */
 const PAY_SRC=(document.currentScript&&document.currentScript.src)||'';
 async function payUpdate(b){if(PX&&PX.step==='busy')return;if(PPOLL)return bad('Top-up in progress','Update after it finishes');if(b){b.classList.add('loading');b.textContent='Updating…'}
-  try{const urls=[location.pathname+location.search].concat(PAY_SRC?[PAY_SRC]:[]);
+  try{const urls=PAY_SRC?[PAY_SRC]:[location.pathname+location.search];
     const res=await Promise.all(urls.map(u=>fetch(u,{cache:'reload'})));if(res.some(r=>!r.ok))throw 0;
     if(window.caches)for(const k of await caches.keys()){const c=await caches.open(k);for(const u of urls)await c.delete(u)}}
   catch(e){if(b){b.classList.remove('loading');b.textContent='Update app'}return bad('Could not update','Check your connection and try again.')}
   try{sessionStorage.setItem('asax_upd',UPD.ready?'new':'same')}catch(e){} /* a flag only, no secrets */
+  try{if(window.mxLeave)await window.mxLeave()}catch(e){} /* smooth exit animation from asax-motion.js */
   location.reload()}
 /* after reloading: say what happened and put the cursor in the PIN box */
 (function(){let f=null;try{f=sessionStorage.getItem('asax_upd');sessionStorage.removeItem('asax_upd')}catch(e){}if(!f)return;
