@@ -101,7 +101,7 @@ function payCard(){
 let PS={token:null,home:null},PX=null,PGEN=0,PPOLL=0,PSEQ=0,PDONE=0,PVC={ins:{},biz:null};
 let EC={data:null,at:0,busy:0,err:'',cki:0},WM={busy:0,at:0};   /* EC = Earn / check-in data from ASAX FINANCE, WM = background warm-up */
 function ecReset(){EC={data:null,at:0,busy:0,err:'',cki:0};WM.at=0;PVC={ins:{},biz:null}}
-const PK_TITLE={send:'Send money',till:'Pay a till',mpesa:'Send to M-Pesa',topup:'Top up',receive:'Receive money',request:'Request money',earn:'Earn',insights:'Insights',business:'My business',alerts:'Alerts',receipt:'Receipt',card:'Virtual card'};
+const PK_TITLE={send:'Send money',till:'Pay a till',mpesa:'Send to M-Pesa',topup:'Top up',receive:'Receive money',request:'Request money',earn:'Earn',insights:'Insights',business:'My business',alerts:'Alerts',receipt:'Receipt',card:'ASAX Volt'};
 /* M-PESA logo. Falls back to a phone icon if it can't load. */
 const MPESA_LOGO='https://upload.wikimedia.org/wikipedia/commons/1/15/M-PESA_LOGO-01.svg';
 const PHONE_IC='<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="3"/><path d="M11 18.5h2"/></svg>';
@@ -264,10 +264,10 @@ function cardSoon(){if(!FIN.pin||!FIN.data)return bad('ASAX Pay is locked','Unlo
   const feats=[['till','Pay online','Check out using the money in your Kian account.'],['insights','Track every payment','Card spending shows in your transactions.'],['alerts','Stay in control','Set spending limits and freeze your card any time.']];
   paySheet(`<div class="vcx"><div class="vc-stage"><i class="vc-glow"></i><i class="vc-wave"></i><i class="vc-wave two"></i>${sparks}
   <div class="vc3"><div class="vc-flip" data-a="0" role="button" tabindex="0" aria-label="Flip card" onpointerdown="vcDown(this,event)" onpointermove="vcMove(this,event)" onpointerup="vcUp(this,event)" onpointercancel="vcUp(this,event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();vcFlip()}">
-  <div class="vc vc-front"><div class="vc-top"><b>ASAX PAY</b><span>VIRTUAL · SAMPLE</span></div><i class="vc-chip"></i><div class="vc-no">0000 0000 0000 0000</div><div class="vc-bot"><span>${esc((ME&&ME.name)||'Your name')}</span><span>EXP 00/00</span>${VC_NETWORK_LOGO?`<img class="vc-net" src="${VC_NETWORK_LOGO}" alt="Card network">`:''}</div></div>
-  <div class="vc vc-back"><i class="vc-stripe"></i><div class="vc-sign"><span>${esc((ME&&ME.name)||'Your name')}</span><b>CVV 000</b></div><p>Sample card for preview only. It cannot be used to pay.</p><div class="vc-top"><b>ASAX PAY</b><span>KIAN ACCOUNT</span></div></div></div></div></div>
+  <div class="vc vc-front"><div class="vc-top"><b>ASAX VOLT</b><span>VIRTUAL · SAMPLE</span></div><i class="vc-chip"></i><div class="vc-no">0000 0000 0000 0000</div><div class="vc-bot"><span>${esc((ME&&ME.name)||'Your name')}</span><span>EXP 00/00</span>${VC_NETWORK_LOGO?`<img class="vc-net" src="${VC_NETWORK_LOGO}" alt="Card network">`:''}</div></div>
+  <div class="vc vc-back"><i class="vc-stripe"></i><div class="vc-sign"><span>${esc((ME&&ME.name)||'Your name')}</span><b>CVV 000</b></div><p>Sample card for preview only. It cannot be used to pay.</p><div class="vc-top"><b>ASAX VOLT</b><span>KIAN ACCOUNT</span></div></div></div></div></div>
   <button type="button" class="btn ghost mini vc-turn" onclick="vcFlip()">Flip card</button>
-  <div class="vc-title"><span class="pay-soon">COMING SOON</span><h3>Your Kian balance, on a card</h3><p class="sub">Here’s what we’re planning for your ASAX virtual card.</p></div>
+  <div class="vc-title"><span class="pay-soon">COMING SOON</span><h3>Your Kian balance, on a card</h3><p class="sub">Here’s what we’re planning for ASAX Volt, your ASAX PAY virtual card.</p></div>
   <div class="vc-feats">${feats.map((f,i)=>`<div style="--i:${i}"><div class="vc-ic">${PI[f[0]]}</div><div><b>${f[1]}</b><span>${f[2]}</span></div></div>`).join('')}</div>
   <h3 class="pay-sec">How shopping online will work</h3>${payRows([['1. Shop','Choose card payment at checkout'],['2. Enter','Your card number, expiry and CVV'],['3. Confirm','Approve the payment securely'],['4. Done','The money leaves your Kian account']])}
   <p class="sub pay-hint">Planned for shopping sites, app stores and subscriptions that accept the card’s network. Never share your card number or CVV.</p>
