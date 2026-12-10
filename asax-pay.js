@@ -35,7 +35,7 @@ async function finUnlock(){const el=$('#fpin'),v=el?el.value.trim():'';if(!/^\d{
 function finLock(quiet){dashDrop();payClose();payEnd();ecReset();FIN.pin=null;FIN.data=null;FIN.err='';FIN.perr='';FIN.unl=false;if(!quiet)island('info','ASAX Pay locked','Enter your PIN to view it again');repaint()}
 function lockCard(){const b=FIN.busy;return `<div class="card wal" data-k="pay" style="padding:30px 24px"><div style="max-width:340px;margin:0 auto;text-align:center"><div class="tile" style="margin:0 auto 16px">${PL}</div><h2>ASAX PAY is locked</h2><p class="sub" style="font-size:14px">Enter your ASAX PAY PIN to see your balance and transactions.</p>
   <label style="text-align:left">PIN</label><input id="fpin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••" style="text-align:center;font:500 22px var(--mono);letter-spacing:.3em" onkeydown="if(event.key==='Enter')finUnlock()">
-  ${FIN.perr?`<div style="color:var(--danger);font-size:13px;margin-top:10px">${esc(FIN.perr)}</div>`:''}<button class="btn primary block" onclick="finUnlock()" ${b?'disabled':''}>${b?'Unlocking…':'Unlock'}</button></div></div>`}
+  ${FIN.perr?`<div style="color:var(--danger);font-size:13px;margin-top:10px">${esc(FIN.perr)}</div>`:''}<button class="btn primary block" onclick="finUnlock()" ${b?'disabled':''}>${b?'Unlocking…':'Unlock'}</button><button class="link" style="margin-top:14px" onclick="payUpdate(this)">Update app</button></div></div>`}
 /* ═════════════════════════════ SYNC SCREEN ═════════════════════════════
    Shown while ASAX Pay is fetched. The card is marked data-keep so page repaints don't
    restart the animation; fsPaint() updates it in place. Steps follow the real requests. */
@@ -510,7 +510,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElemen
 window.addEventListener('popstate',()=>txExpand(false));window.addEventListener('hashchange',()=>txExpand(false));
 function dashBuild(){if(!DS())dashSync();const el=document.createElement('div');el.className='pd pd-in';setTimeout(()=>el.classList.remove('pd-in'),900);
   el.innerHTML=`<div class="card wal" style="padding:28px"><div class="pd-top"><div class="pd-id"><div class="ic">${PL}</div><div><span class="mono">ASAX PAY · KIAN ACCOUNT</span><div class="pd-when" data-b="when"></div></div></div>
-  <div class="pd-tools"><button class="btn ghost mini" data-b="eye" onclick="finEye()"></button><button class="btn ghost mini" onclick="finLock()">Lock</button><button class="btn ghost mini" data-b="ref" onclick="finRefresh()">Refresh</button></div></div>
+  <div class="pd-tools"><button class="btn ghost mini" data-b="eye" onclick="finEye()"></button><button class="btn ghost mini" onclick="finLock()">Lock</button><button class="btn ghost mini" data-b="ref" onclick="finRefresh()">Refresh</button><button class="btn ghost mini" onclick="payUpdate(this)">Update app</button></div></div>
   <div class="stat pd-bal" data-b="bal"></div><div style="color:var(--text-2)">Available balance</div><div data-b="ck"></div><div data-b="acts"></div>
   <div class="pd-kpi"><div><span class="mono">In · 30 days</span><b data-b="tin" style="color:var(--ok)"></b></div><div><span class="mono">Out · 30 days</span><b data-b="tout"></b></div><div><span class="mono">Transactions</span><b data-b="n"></b></div></div>
   <div style="margin-top:22px"><a class="btn ghost mini" style="text-decoration:none" href="${FIN_HOME}/" target="_blank" rel="noopener">Open ASAX FINANCE</a></div></div>
@@ -576,6 +576,20 @@ async function sheetSync(slow){const x=PX;if(!x||!FIN.data)return;
 setInterval(()=>{if(!document.hidden)paySync()},20000);
 window.addEventListener('online',()=>paySync());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(paySync,300)});
+
+/* ═════ UPDATE APP: fetch the newest files past the browser cache and reload.
+   The PIN is never stored, so Pay comes back locked. */
+const PAY_SRC=(document.currentScript&&document.currentScript.src)||'';
+async function payUpdate(b){if(PX&&PX.step==='busy')return;if(PPOLL)return bad('Top-up in progress','Update after it finishes');if(b){b.classList.add('loading');b.textContent='Updating…'}
+  try{const urls=[location.pathname+location.search].concat(PAY_SRC?[PAY_SRC]:[]);
+    const res=await Promise.all(urls.map(u=>fetch(u,{cache:'reload'})));if(res.some(r=>!r.ok))throw 0;
+    if(window.caches)for(const k of await caches.keys()){const c=await caches.open(k);for(const u of urls)await c.delete(u)}}
+  catch(e){if(b){b.classList.remove('loading');b.textContent='Update app'}return bad('Could not update','Check your connection and try again.')}
+  try{sessionStorage.setItem('asax_upd','1')}catch(e){} /* a flag only, no secrets */
+  location.reload()}
+/* after an update, put the cursor in the PIN box */
+(function(){try{if(!sessionStorage.getItem('asax_upd'))return;sessionStorage.removeItem('asax_upd')}catch(e){return}
+  let n=0;const timer=setInterval(()=>{const el=document.getElementById('fpin');if(el)el.focus();if(el||++n>60)clearInterval(timer)},500)})();
 
 document.head.insertAdjacentHTML('beforeend',`<style id="asax-pay-css">
 .pay-acts{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:20px}
