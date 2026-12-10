@@ -460,20 +460,25 @@ function dashSync(){const d=FIN.data;if(!SOL||!d)return;const now=Date.now();let
   for(const t of d.tx){if(txSt(t)!=='done'||now-t.d>=2592e6)continue;if(txIn(t))tin+=+t.amt||0;else tout+=+t.amt||0}
   SETDS({bal:+d.bal||0,tx:d.tx,tin,tout,hide:FHIDE,tab:FTAB,spin:!!FIN.spin,when:'Connected from ASAX FINANCE · updated '+ago(FIN.at),ck:ckStrip(),acts:payActions()})}
 function dashAttach(){const h=document.getElementById('payd');if(!h||!SOL||!FIN.data)return;if(!DASH)dashBuild();if(DASH&&DASH.el.parentNode!==h)h.replaceChildren(DASH.el)}
-function dashDrop(){const D=DASH;if(!D)return;DASH=null;D.dead=true;cancelAnimationFrame(D.raf);if(D.dispose)D.dispose();if(D.grid)D.grid.destroy();D.el.remove();if(SETDS)SETDS(null)}
+function dashDrop(){const D=DASH;if(!D)return;DASH=null;D.dead=true;txExpand(false,D);cancelAnimationFrame(D.raf);if(D.dispose)D.dispose();if(D.grid)D.grid.destroy();D.el.remove();if(SETDS)SETDS(null)}
+function txExpand(on,D){D=D||DASH;let o=document.getElementById('pdx');
+  if(!on){if(!o)return;o.remove();document.body.style.overflow='';if(D){D.tx.classList.remove('open');D.el.appendChild(D.tx)}return}
+  if(o||!D)return;o=document.createElement('div');o.id='pdx';o.onclick=e=>{if(e.target===o)txExpand(false)};D.tx.classList.add('open');o.appendChild(D.tx);document.body.appendChild(o);document.body.style.overflow='hidden'}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('paym'))txExpand(false)},true);
+window.addEventListener('popstate',()=>txExpand(false));window.addEventListener('hashchange',()=>txExpand(false));
 function dashBuild(){if(!DS())dashSync();const el=document.createElement('div');el.className='pd pd-in';setTimeout(()=>el.classList.remove('pd-in'),900);
   el.innerHTML=`<div class="card wal" style="padding:28px"><div class="pd-top"><div class="pd-id"><div class="ic">${PL}</div><div><span class="mono">ASAX PAY · KIAN ACCOUNT</span><div class="pd-when" data-b="when"></div></div></div>
   <div class="pd-tools"><button class="btn ghost mini" data-b="eye" onclick="finEye()"></button><button class="btn ghost mini" onclick="finLock()">Lock</button><button class="btn ghost mini" data-b="ref" onclick="finRefresh()">Refresh</button></div></div>
   <div class="stat pd-bal" data-b="bal"></div><div style="color:var(--text-2)">Available balance</div><div data-b="ck"></div><div data-b="acts"></div>
   <div class="pd-kpi"><div><span class="mono">In · 30 days</span><b data-b="tin" style="color:var(--ok)"></b></div><div><span class="mono">Out · 30 days</span><b data-b="tout"></b></div><div><span class="mono">Transactions</span><b data-b="n"></b></div></div>
   <div style="margin-top:22px"><a class="btn ghost mini" style="text-decoration:none" href="${FIN_HOME}/" target="_blank" rel="noopener">Open ASAX FINANCE</a></div></div>
-  <div class="card" style="margin-top:14px"><div class="pd-th"><h3>Transactions</h3><div class="tabs" style="margin:0">${[['all','All'],['in','Money in'],['out','Money out']].map(x=>`<button data-t="${x[0]}">${x[1]}</button>`).join('')}</div></div><div class="pd-grid">${paySkel()}</div></div>`;
-  const D=DASH={el,grid:null,raf:0,dead:false,shown:null},q=n=>el.querySelector('[data-b="'+n+'"]'),box=el.querySelector('.pd-grid');
-  el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{FTAB=b.dataset.t;dashSync()});
+  <div class="card pd-tx" style="margin-top:14px"><button type="button" class="pd-open" onclick="txExpand(true)"><span><b>Transactions</b><small data-b="sum"></small></span><em>Open</em></button><div class="pd-full"><div class="pd-th"><h3>Transactions</h3><button class="btn ghost mini" onclick="txExpand(false)">Close</button><div class="tabs" style="margin:0">${[['all','All'],['in','Money in'],['out','Money out']].map(x=>`<button data-t="${x[0]}">${x[1]}</button>`).join('')}</div></div><div class="pd-grid">${paySkel()}</div></div></div>`;
+  const D=DASH={el,grid:null,raf:0,dead:false,shown:null},q=n=>el.querySelector('[data-b="'+n+'"]'),box=el.querySelector('.pd-grid'),tabs=Array.from(el.querySelectorAll('[data-t]'));D.box=box;D.tx=el.querySelector('.pd-tx');
+  tabs.forEach(b=>b.onclick=()=>{FTAB=b.dataset.t;dashSync()});
   SOL.createRoot(dispose=>{D.dispose=dispose;const {createMemo:memo,createRenderEffect:fx}=SOL;
     const pick=f=>memo(p=>{const v=DS();return v?f(v):p}),bind=(f,w)=>{const m=pick(f);fx(()=>{const v=m();if(v!==undefined)w(v)})},text=(n,f)=>{const e=q(n);bind(f,v=>e.textContent=v)};
     const H=(v,x)=>v.hide?'••••••':x;
-    text('when',v=>v.when);text('eye',v=>v.hide?'Show':'Hide');text('tin',v=>H(v,'+'+mny(v.tin)));text('tout',v=>H(v,'−'+mny(v.tout)));text('n',v=>String(v.tx.length));
+    text('when',v=>v.when);text('eye',v=>v.hide?'Show':'Hide');text('tin',v=>H(v,'+'+mny(v.tin)));text('tout',v=>H(v,'−'+mny(v.tout)));text('n',v=>String(v.tx.length));text('sum',v=>v.tx.length+' in your history · tap to view');
     bind(v=>v.spin,v=>q('ref').classList.toggle('loading',v));
     bind(v=>v.ck,v=>payMorph(q('ck'),v));bind(v=>v.acts,v=>payMorph(q('acts'),v));
     const bal=pick(v=>v.bal),hide=pick(v=>v.hide);
@@ -483,12 +488,12 @@ function dashBuild(){if(!DS())dashSync();const el=document.createElement('div');
       if(D.shown!=null&&to!==from){e.classList.remove('up','down');void e.offsetWidth;e.classList.add(to>from?'up':'down')}
       const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/700)),v=from+(to-from)*(1-Math.pow(1-k,3));D.shown=k<1?v:to;e.textContent=mny(D.shown);if(k<1)D.raf=requestAnimationFrame(step)};
       if(from===to){D.shown=to;e.textContent=mny(to)}else D.raf=requestAnimationFrame(step)});
-    bind(v=>v.tab,v=>el.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===v)));
+    bind(v=>v.tab,v=>tabs.forEach(b=>b.classList.toggle('on',b.dataset.t===v)));
     const sig=pick(v=>v.tab+'|'+v.tx.map(t=>t.ref+t.status+t.amt+t.d).join()),mask=pick(v=>v.hide);
     fx(()=>{sig();dashRows(D)});fx(()=>{mask();if(D.grid)D.grid.refreshCells({force:true});else dashRows(D)})});
   agLoad().then(ag=>{if(!D.dead)dashGrid(D,ag,box)}).catch(()=>{if(!D.dead){D.plain=true;dashRows(D)}})}
 const dashList=()=>((FIN.data&&FIN.data.tx)||[]).filter(t=>FTAB==='all'||(FTAB==='in'?txIn(t):!txIn(t)));
-function dashRows(D){const box=D.el.querySelector('.pd-grid'),L=dashList();
+function dashRows(D){const box=D.box,L=dashList();
   if(D.grid){box.style.height=Math.min(560,Math.max(180,52+L.length*60))+'px';D.grid.setGridOption('rowData',L.slice());return}
   if(D.plain)payMorph(box,L.length?L.slice(0,60).map(t=>`<div class="item" data-ref="${esc(t.ref)}" onclick="txOpen(this.dataset.ref)" style="cursor:pointer"><div class="meta"><b>${esc(txTitle(t))}</b><span>${esc(t.ref)} · ${full(t.d)}</span></div><div class="amt">${FHIDE?'••••••':(txIn(t)?'+':'−')+esc(mny(t.amt,t.cur))}<small>${txSt(t).toUpperCase()}</small></div></div>`).join(''):'<div class="empty">No transactions here yet</div>')}
 function dashGrid(D,ag,box){const mq=window.matchMedia('(max-width:700px)'),wide=['when','ref','st'],ST_TXT={done:'COMPLETED',pending:'PENDING',failed:'FAILED'};
@@ -511,7 +516,7 @@ function dashGrid(D,ag,box){const mq=window.matchMedia('(max-width:700px)'),wide
   dashRows(D)}
 
 /* ═════════════════════════════ SILENT SYNC ═════════════════════════════
-   Every 60s while visible and unlocked, and on return or reconnect. One request at a time. */
+   Every 20s while visible and unlocked, and on return or reconnect. One request at a time. */
 const SY={busy:0,slow:0};
 async function paySync(manual){if(SY.busy||FIN.busy||!FIN.pin||!FIN.data)return false;SY.busy=1;const g=PGEN;
   try{await payHomeLoad();if(g!==PGEN||!FIN.pin)return false;
@@ -526,7 +531,7 @@ async function sheetSync(slow){const x=PX;if(!x||!FIN.data)return;
   if((x.kind==='insights'||x.kind==='business')&&!slow)return;
   if(x.kind==='insights'||x.kind==='business'){try{await pvLoad(x)}catch(e){return}}
   if(PX===x&&x.step==='form'&&x.kind!=='request')pvDraw(x)}
-setInterval(()=>{if(!document.hidden)paySync()},60000);
+setInterval(()=>{if(!document.hidden)paySync()},20000);
 window.addEventListener('online',()=>paySync());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(paySync,300)});
 
@@ -645,5 +650,15 @@ button.loading{position:relative;pointer-events:none;overflow:hidden}button.load
  .ins-bars{gap:1px}.ins-col:nth-child(even) span{visibility:hidden}
  html .pd>.card{padding:18px 16px!important}.pd-tools{width:100%}.pd-tools .btn{flex:1}
 }
-@media(prefers-reduced-motion:reduce){.pd *,.paym,.paym *,.sk i{animation:none!important;transition:none!important}}
+/* centred dashboard + expandable transactions */
+.pd{max-width:760px;margin:0 auto}
+.pd>.card.wal{text-align:center}.pd .pd-top{text-align:left}.pd .pd-kpi{justify-content:center}.pd .ck{text-align:left}
+.pd-open{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;background:none;border:0;padding:0;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.pd-open b{display:block;font-size:16px}.pd-open small{display:block;color:var(--text-3);margin-top:2px}.pd-open em{font-style:normal;border:1px solid var(--rim-hi);border-radius:10px;padding:7px 16px}
+.pd-full,.pd-tx.open .pd-open{display:none}
+#pdx{position:fixed;inset:0;z-index:900;display:grid;place-items:center;background:rgba(0,0,0,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:pdFade .2s}
+html #pdx .pd-tx{width:min(1000px,calc(100vw - 24px));height:min(86dvh,820px);margin:0!important;box-sizing:border-box;display:flex;flex-direction:column;background:var(--surface);animation:pdRise .35s cubic-bezier(.2,.8,.2,1)}
+#pdx .pd-full{display:flex;flex-direction:column;flex:1;min-height:0}#pdx .pd-th>.btn{margin-left:auto}#pdx .pd-th>.tabs{order:3;width:100%}#pdx .pd-grid{flex:1;min-height:0;height:auto!important;overflow:auto}
+html .paym{z-index:1000}
+@media(prefers-reduced-motion:reduce){#pdx,#pdx *,.pd *,.paym,.paym *,.sk i{animation:none!important;transition:none!important}}
 </style>`);
