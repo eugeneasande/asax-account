@@ -451,6 +451,20 @@ button.tb-pill:hover{color:#fff;border-color:var(--rim-hi)}
 #ap input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:1px solid rgba(0,0,0,.18);box-shadow:0 2px 8px rgba(0,0,0,.4)}
 @media(prefers-reduced-motion:reduce){#ap,#ap *{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
+<style id="ax-scroll">
+/* themed scrollbars: follow Dark / OLED / Light / Warm */
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-button{display:none}
+::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-track{background:rgba(127,127,140,.1);background-clip:padding-box;border:3px solid transparent;border-radius:12px}
+::-webkit-scrollbar-thumb{min-height:48px;border:3px solid transparent;border-radius:12px;background:linear-gradient(180deg,var(--lumen),var(--ok)) padding-box;box-shadow:inset 0 0 6px var(--lumen)}
+::-webkit-scrollbar-thumb:hover{border-width:2px}
+::-webkit-scrollbar-thumb:active{border-width:1px}
+nav::-webkit-scrollbar{display:none} /* keep the tab strip clean */
+@supports not selector(::-webkit-scrollbar){
+  *{scrollbar-width:thin;scrollbar-color:var(--lumen) transparent}
+}
+</style>  
 </head>
 <body>
 <div id="island" role="status" aria-live="polite"><div class="fx"></div><div class="row"><div class="ico" id="isIco"><svg class="s-ok" viewBox="0 0 24 24"><path class="d" d="M5 12.5l4.5 4.5L19 7.5"/></svg><svg class="s-err" viewBox="0 0 24 24"><path class="d" d="M12 3.5L2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/></svg><svg class="s-load" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9" /></svg><svg class="s-info" viewBox="0 0 24 24"><circle class="d" cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.1"/></svg></div><div class="txt"><span class="k" id="isK"></span><b id="isT"></b><span class="sub" id="isS"></span></div><div class="bars"><i></i><i></i><i></i></div></div><div class="pg"></div></div>
