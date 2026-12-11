@@ -1,4 +1,4 @@
-/* ASAX VOLT + REFUNDS  ·  frontend add-on v1.0.0
+/* ASAX VOLT + REFUNDS  ·  frontend add-on v1.0.1
    Load this AFTER asax-pay.js (and before or after the page's main script, but after asax-pay.js).
    Uses from asax-pay.js: PX, PS, FIN, PGEN, payCall, paySheet, payClose, payApply, payHomeLoad, payWait, payRows, payErr, paySkel, payRef,
    pvFail, pvLock, txOpen, txSt, txIn, rRcpt, kes, mny, esc, ok, bad, copy, full, FHIDE, PI, PK_TITLE, METH, ACT_ORDER, PV_KINDS, IIN, IOUT.
@@ -20,9 +20,7 @@ Object.assign(PI, {
   ban: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>',
   refund: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8"/><path d="M3 3v5h5"/></svg>'
 });
-PI.refunds = PI.refund;   // ← fix: tile uses the key "refunds"
-if (ACT_ORDER.indexOf('refunds') < 0) ACT_ORDER.push('refunds');
-});
+PI.refunds = PI.refund; /* the Refunds tile uses the key "refunds" */
 if (ACT_ORDER.indexOf('refunds') < 0) ACT_ORDER.push('refunds');
 
 /* ───────── hooks into asax-pay.js (originals are kept and called) ───────── */
@@ -89,7 +87,7 @@ payActions = function () {
   return `<div class="pay-acts">${ACT_ORDER.map(k => {
     const f = k === 'refunds' ? 'refundsOpen()' : PV_KINDS.indexOf(k) >= 0 ? `payView('${k}')` : `payOpen('${k}')`;
     const badge = k === 'alerts' && u ? `<em class="pay-badge">${u > 9 ? '9+' : u}</em>` : k === 'refunds' && rb ? `<em class="pay-badge">${rb > 9 ? '9+' : rb}</em>` : '';
-    return `<button onclick="${f}">${PI[k]}<span>${PK_TITLE[k]}</span>${badge}</button>`;
+    return `<button onclick="${f}">${PI[k] || ''}<span>${PK_TITLE[k] || k}</span>${badge}</button>`;
   }).join('')}${voltTile()}</div>`;
 };
 
