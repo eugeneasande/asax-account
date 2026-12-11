@@ -5,13 +5,19 @@
 const AK='asax_accounts';
 const L=()=>{try{return JSON.parse(lsGet(AK)||'[]')||[]}catch(e){return[]}};
 const S=a=>lsSet(AK,JSON.stringify(a.slice(0,8)));
-function remember(u,tok){if(!u||!u.uid||!tok)return;const a=L(),i=a.findIndex(x=>x.uid===u.uid),o={uid:u.uid,email:u.email||'',name:u.name||'',first:u.firstName||'',token:tok,out:false};if(i<0)a.push(o);else a[i]=o;S(a)}
-function forget(tok){if(tok)S(L().filter(x=>x.token!==tok))}
+function remember(u,tok){if(!u||!u.uid||!tok)return;
+  const a=L().map(x=>x.uid!==u.uid&&x.token===tok?Object.assign({},x,{token:'',out:true}):x),
+  i=a.findIndex(x=>x.uid===u.uid),o={uid:u.uid,email:u.email||'',name:u.name||'',first:u.firstName||'',token:tok,out:false};
+  if(i<0)a.push(o);else a[i]=o;S(a)}
+function forget(tok){if(tok)S(L().filter(x=>!x.token||x.token!==tok))}
 function markOut(tok){if(!tok)return;S(L().map(x=>x.token===tok?Object.assign({},x,{out:true}):x))}
 const nm=a=>a.name||a.email;
 
 /* ── keep the list in sync with the existing code ── */
-const _setMe=setMe;setMe=function(d){_setMe(d);if(TOKEN&&d&&d.user)remember(d.user,TOKEN)};
+const _setMe=setMe;setMe=function(d){
+  const e=L().find(x=>x.token===TOKEN);
+  if(e&&d&&d.user&&e.uid!==d.user.uid)return;   /* late data from another account: ignore */
+  _setMe(d);if(TOKEN&&d&&d.user)remember(d.user,TOKEN)};
 const _adopt=adopt;adopt=function(r,t,s){if(r&&r.token&&r.user)remember(r.user,r.token);_adopt(r,t,s)};
 const _drop=dropSession;dropSession=function(){markOut(TOKEN);_drop()}; /* expired / invalid session → shown as "Signed out" */
 if(TOKEN&&ME&&ME.uid)remember(ME,TOKEN); /* migrate an already signed-in user */
