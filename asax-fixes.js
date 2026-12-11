@@ -26,6 +26,11 @@ run=async function(want){
   if(d.pulse)handlePulse(d.pulse);
   if(ch){repaint();saveCache()}};
 
+/* ── refunds tile: the tile key is "refunds" but the icon was only defined as "refund" (shown as "undefined") ── */
+if(typeof PI!=='undefined'&&!PI.refunds)PI.refunds=PI.refund||'<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8"/><path d="M3 3v5h5"/></svg>';
+if(typeof PK_TITLE!=='undefined'&&!PK_TITLE.refunds)PK_TITLE.refunds='Refunds';
+try{if(typeof dashSync==='function')dashSync()}catch(e){}
+
 /* ── 2. themed scrollbars ── */
 const old=document.getElementById('ax-scroll');if(old)old.remove();
 const st=document.createElement('style');st.id='ax-scroll';
