@@ -24,7 +24,8 @@ const CORE = [
   '/asax-motion.js',
   '/sentinel-ui.js',
   '/location.html',
-  '/offline.html'
+  '/offline.html',
+     '/404.html',
 ];
 
 const isCode = (url, req) =>
