@@ -565,9 +565,10 @@ function hideIsland(){const el=IS.el||$('#island');clearTimeout(isTimer);IS.mode
 const ok=(t,s)=>island('ok',t,s),bad=(t,s)=>island('err',t,s,4200);
 const FP=()=>({wd:navigator.webdriver===true,tz:(Intl.DateTimeFormat().resolvedOptions().timeZone||''),lg:navigator.language||'',hr:new Date().getHours()});
 async function api(action,data={},auth=true){
+  const tk=TOKEN;
   const body=JSON.stringify(Object.assign({action,geo:GEO,did:DID,fp:FP()},data,auth&&TOKEN?{token:TOKEN}:{}));let r;
   try{r=await fetch(API,{method:'POST',body,headers:{'Content-Type':'text/plain;charset=utf-8'}}).then(x=>x.json())}catch(e){throw{code:'NET',message:'No connection. Check your internet and try again.'}}
-  if(!r.ok){if(r.code==='AUTH'&&auth){dropSession();route()}throw{code:r.code,message:r.error}}return r.data}
+  if(!r.ok){if(r.code==='AUTH'&&auth){if(tk!==TOKEN)throw{code:'STALE',message:'Account changed'};dropSession();route()}throw{code:r.code,message:r.error}}return r.data}
 async function busy(btn,label,fn){const t=btn.innerHTML;btn.setAttribute('data-keep','1');btn.disabled=true;btn.innerHTML='<span class="sp"></span>';if(label)island('load',label);try{return await fn()}catch(e){bad(e.message||'Something went wrong');throw e}finally{btn.disabled=false;btn.innerHTML=t;btn.removeAttribute('data-keep')}}
 function modal(html){closeModal();const m=document.createElement('div');m.className='modal';m.id='modal';m.innerHTML='<div class="card">'+html+'</div>';document.body.appendChild(m);return m}
 function closeModal(){const m=$('#modal');if(m)m.remove()}
@@ -1102,6 +1103,7 @@ net();tick();setInterval(tick,1000);
 <script src="/asax-accounts.js"></script>
 <script src="/asax-profile.js"></script>
 <script src="/asax-motion.js?v=2"></script>  
-<script src="/asax-volt.js"></script>  
+<script src="/asax-volt.js"></script>
+<script src="/asax-fixes.js"></script>  
 </body>
 </html>
