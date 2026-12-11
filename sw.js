@@ -1,30 +1,86 @@
-const CACHE_NAME = 'asax-account-v2';
-const CORE_ASSETS = [
+/* ASAX ACCOUNT service worker · v3
+   - Code (HTML / JS / CSS / JSON) is NETWORK-FIRST, so updates and fixes show up immediately and
+     the in-app "Update app" check can see new files. The cache is only the offline fallback.
+   - Images and fonts are cache-first (they rarely change).
+   - Cross-origin API calls (Apps Script, maps, IP lookups) are never touched.
+   - Update CACHE_VERSION whenever you want to force every device to drop old caches. */
+const CACHE_VERSION = 'v3';
+const CACHE = 'asax-account-' + CACHE_VERSION;
+const FONTS = 'asax-fonts-' + CACHE_VERSION;
+const NET_TIMEOUT = 4500;   // slow connection: fall back to the cached page after this long
+const MAX_ENTRIES = 80;
+
+/* Everything the app needs to open offline. Missing files are skipped, they never break the install. */
+const CORE = [
   '/',
   '/index.html',
   '/manifest.json',
   '/asax-account.jpeg',
-  '/asax-pay.js'
+  '/asax-pay.js',
+  '/asax-volt.js',
+  '/asax-fixes.js',
+  '/asax-accounts.js',
+  '/asax-profile.js',
+  '/asax-motion.js',
+  '/sentinel-ui.js',
+  '/location.html',
+  '/offline.html'
 ];
 
+const isCode = (url, req) =>
+  req.destination === 'script' || req.destination === 'style' || req.destination === 'worker' ||
+  /\.(?:js|css|json|html)$/i.test(url.pathname);
+
+const okToCache = (res) => res && res.ok && (res.type === 'basic' || res.type === 'default');
+
+/* page key: ignore ?service=…&return=… so every sign-in link shares one cached shell */
+const pageKey = (url) => (url.pathname === '/' || url.pathname === '') ? '/index.html' : url.pathname;
+
+async function put(cacheName, key, res) {
+  try {
+    const c = await caches.open(cacheName);
+    await c.put(key, res);
+    trim(cacheName);
+  } catch (e) { /* quota or opaque response: ignore */ }
+}
+
+async function trim(cacheName) {
+  const c = await caches.open(cacheName);
+  const keys = await c.keys();
+  if (keys.length > MAX_ENTRIES) await Promise.all(keys.slice(0, keys.length - MAX_ENTRIES).map((k) => c.delete(k)));
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
-  );
+  event.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await Promise.all(CORE.map(async (u) => {
+      try {
+        const res = await fetch(new Request(u, { cache: 'reload' }));
+        if (okToCache(res)) await c.put(u, res);
+      } catch (e) { /* file missing or offline: skip it */ }
+    }));
+  })());
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      )
-    )
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keep = [CACHE, FONTS];
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => keep.indexOf(k) < 0).map((k) => caches.delete(k)));
+    if (self.registration.navigationPreload) {
+      try { await self.registration.navigationPreload.enable(); } catch (e) { }
+    }
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('message', (event) => {
+  const d = event.data;
+  if (d === 'SKIP_WAITING' || (d && d.type === 'SKIP_WAITING')) self.skipWaiting();
+  if (d === 'CLEAR_CACHE' || (d && d.type === 'CLEAR_CACHE')) {
+    event.waitUntil(caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))));
+  }
 });
 
 self.addEventListener('fetch', (event) => {
@@ -33,37 +89,75 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Always let cross-origin / API calls go straight to network
-  if (url.origin !== self.location.origin) return;
-
-  // For navigation requests, try network first, fall back to cached /index.html
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('/index.html'))
-    );
+  /* Google Fonts: cache so the UI keeps its fonts offline (stale-while-revalidate) */
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    event.respondWith((async () => {
+      const c = await caches.open(FONTS);
+      const cached = await c.match(req);
+      const fresh = fetch(req).then((res) => { if (res && (res.ok || res.type === 'opaque')) c.put(req, res.clone()); return res; }).catch(() => cached);
+      return cached || fresh;
+    })());
     return;
   }
 
-  // For same-origin static assets (including /asax-account.jpeg), cache-first with network update
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      const networkFetch = fetch(req)
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
+  /* everything else cross-origin (Apps Script API, maps, IP lookup…) goes straight to the network */
+  if (url.origin !== self.location.origin) return;
 
-      return cached || networkFetch;
-    })
-  );
+  /* never cache or intercept the worker itself */
+  if (url.pathname === '/sw.js') return;
+
+  /* ── pages: network first (with a timeout), cached shell when offline ── */
+  if (req.mode === 'navigate') {
+    event.respondWith((async () => {
+      const key = pageKey(url);
+      const network = (async () => {
+        const pre = await event.preloadResponse;
+        const res = pre || await fetch(req);
+        if (okToCache(res)) put(CACHE, key, res.clone());
+        return res;
+      })();
+      network.catch(() => { });
+
+      const timeout = new Promise((resolve) => setTimeout(() => resolve(null), NET_TIMEOUT));
+      try {
+        const res = await Promise.race([network, timeout.then(async () => {
+          const cached = await caches.match(key) || await caches.match('/index.html');
+          if (cached) return cached;
+          return network;   // nothing cached yet: keep waiting for the network
+        })]);
+        if (res) return res;
+      } catch (e) { /* offline */ }
+
+      return (await caches.match(key)) ||
+             (await caches.match('/index.html')) ||
+             (await caches.match('/offline.html')) ||
+             new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font:16px system-ui;background:#0c0d10;color:#eceef2;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center"><div><h1>You\'re offline</h1><p>Reconnect and reload to open ASAX ACCOUNT.</p></div>',
+               { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    })());
+    return;
+  }
+
+  /* ── code: network first so fixes and updates are never stale; cache is the offline fallback ── */
+  if (isCode(url, req)) {
+    event.respondWith((async () => {
+      try {
+        const res = await fetch(req);
+        if (okToCache(res)) put(CACHE, url.pathname + url.search, res.clone());
+        return res;
+      } catch (e) {
+        return (await caches.match(url.pathname + url.search)) ||
+               (await caches.match(req, { ignoreSearch: true })) ||
+               Response.error();
+      }
+    })());
+    return;
+  }
+
+  /* ── images and other static files: cache first, refresh in the background ── */
+  event.respondWith((async () => {
+    const cached = await caches.match(req);
+    const refresh = fetch(req).then((res) => { if (okToCache(res)) put(CACHE, req, res.clone()); return res; }).catch(() => null);
+    if (cached) { refresh.catch(() => { }); return cached; }
+    return (await refresh) || Response.error();
+  })());
 });
