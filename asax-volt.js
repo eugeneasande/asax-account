@@ -20,6 +20,9 @@ Object.assign(PI, {
   ban: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>',
   refund: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8"/><path d="M3 3v5h5"/></svg>'
 });
+PI.refunds = PI.refund;   // ← fix: tile uses the key "refunds"
+if (ACT_ORDER.indexOf('refunds') < 0) ACT_ORDER.push('refunds');
+});
 if (ACT_ORDER.indexOf('refunds') < 0) ACT_ORDER.push('refunds');
 
 /* ───────── hooks into asax-pay.js (originals are kept and called) ───────── */
