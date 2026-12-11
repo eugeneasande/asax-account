@@ -5,6 +5,7 @@
 const AK='asax_accounts';
 const L=()=>{try{return JSON.parse(lsGet(AK)||'[]')||[]}catch(e){return[]}};
 const S=a=>lsSet(AK,JSON.stringify(a.slice(0,8)));
+/* one token can only ever belong to one account */
 function remember(u,tok){if(!u||!u.uid||!tok)return;
   const a=L().map(x=>x.uid!==u.uid&&x.token===tok?Object.assign({},x,{token:'',out:true}):x),
   i=a.findIndex(x=>x.uid===u.uid),o={uid:u.uid,email:u.email||'',name:u.name||'',first:u.firstName||'',token:tok,out:false};
@@ -16,7 +17,7 @@ const nm=a=>a.name||a.email;
 /* ── keep the list in sync with the existing code ── */
 const _setMe=setMe;setMe=function(d){
   const e=L().find(x=>x.token===TOKEN);
-  if(e&&d&&d.user&&e.uid!==d.user.uid)return;   /* late data from another account: ignore */
+  if(e&&d&&d.user&&e.uid!==d.user.uid)return; /* late data from another account: ignore */
   _setMe(d);if(TOKEN&&d&&d.user)remember(d.user,TOKEN)};
 const _adopt=adopt;adopt=function(r,t,s){if(r&&r.token&&r.user)remember(r.user,r.token);_adopt(r,t,s)};
 const _drop=dropSession;dropSession=function(){markOut(TOKEN);_drop()}; /* expired / invalid session → shown as "Signed out" */
@@ -24,19 +25,19 @@ if(TOKEN&&ME&&ME.uid)remember(ME,TOKEN); /* migrate an already signed-in user */
 
 /* ── switching ── */
 window.switchTo=function(uid){const a=L().find(x=>x.uid===uid);if(!a)return;
-  if(a.out){pending={view:'signin',email:a.email};return renderAuth('signin')}
+  if(a.out||!a.token){pending={view:'signin',email:a.email};return renderAuth('signin')}
   if(a.token===TOKEN){pending={};return route()}
   clearStore();TOKEN=a.token;lsSet(TK,TOKEN);ME=null;pending={};ok('Switched account',a.first||a.email);route()};
 window.pickAcct=window.switchTo;
 window.addAcct=function(){amClose();TOKEN=null;lsSet(TK,null);ME=null;clearStore();pending={view:'signin',add:1};route()};
 window.rmAcct=async function(uid){const a=L().find(x=>x.uid===uid);if(!a)return;if(a.token===TOKEN)return signOut();
-  if(!a.out)fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'logout',token:a.token,did:DID})}).catch(()=>{});
-  forget(a.token);L().length?chooser():renderAuth('signin')};
+  if(!a.out&&a.token)fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'logout',token:a.token,did:DID})}).catch(()=>{});
+  S(L().filter(x=>x.uid!==uid));L().length?chooser():renderAuth('signin')};
 signOut=async function(){const t=TOKEN;try{await api('logout')}catch(e){}forget(t);dropSession();pending={};
-  const nx=L().find(a=>!a.out);if(nx){ok('Signed out','Switching to '+(nx.first||nx.email));return switchTo(nx.uid)}
+  const nx=L().find(a=>!a.out&&a.token);if(nx){ok('Signed out','Switching to '+(nx.first||nx.email));return switchTo(nx.uid)}
   clearInterval(pulseT);pulseT=null;ok('Signed out','See you soon');route()};
 window.signOutAll=async function(){amClose();island('load','Signing out…');
-  await Promise.all(L().filter(x=>!x.out).map(x=>fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'logout',token:x.token,did:DID})}).catch(()=>{})));
+  await Promise.all(L().filter(x=>!x.out&&x.token).map(x=>fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'logout',token:x.token,did:DID})}).catch(()=>{})));
   S([]);dropSession();pending={};clearInterval(pulseT);pulseT=null;ok('Signed out of all accounts');route()};
 
 /* ── "Choose an account" screen ── */
