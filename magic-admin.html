@@ -122,18 +122,31 @@ async function load(){
   if(!ls('asax_account_token')||!ls('asax_did'))return gate('<h3>Sign in first</h3><p class="sub">Open ASAX ACCOUNT in this browser and sign in with your admin account, then come back here.</p><p style="margin-top:18px"><a class="btn primary" href="/">Open ASAX ACCOUNT</a></p>');
   try{const d=await call('admMagicList');$('#gate').hidden=true;$('#main').hidden=false;draw(d.links)}
   catch(e){gate('<h3>'+(e.code==='DENIED'?'Admin access needed':'Couldn’t open this page')+'</h3><p class="sub">'+esc(e.message)+'</p><p style="margin-top:18px"><a class="btn primary" href="/">Back to ASAX ACCOUNT</a></p>')}}
+/* Links made on this browser are remembered here (only while they are still active) so the full URL can be shown in the list.
+   The server keeps just a hash, so links made elsewhere can't be shown. */
+const MK='asax_magic_urls';
+function mStore(){try{const a=JSON.parse(ls(MK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function mSave(a){try{localStorage.setItem(MK,JSON.stringify(a.slice(-40)))}catch(e){}}
+function mFind(a,r){return a.find(x=>(x.id&&r.id&&x.id===r.id)||(x.email===String(r.email).toLowerCase()&&Math.abs(+x.exp-+r.exp)<5000))}
 function draw(L){
-  $('#list').innerHTML=L.length?L.map(r=>`<div class="it"><div class="m"><b>${esc(r.email)}</b><span>${esc(when(r.at))} · valid until ${esc(when(r.exp))} · stays signed in ${esc(dur(r.sessionMin))} · used ${r.uses}/${r.max}${r.last?' · last '+esc(when(r.last)):''}${r.note?' · “'+esc(r.note)+'”':''}</span></div><span class="chip ${r.status}">${r.status.toUpperCase()}</span>${r.status==='active'?`<button class="btn mini danger" data-id="${esc(r.id)}">Cancel</button>`:''}</div>`).join(''):'<div class="empty">No links yet</div>'}
+  let S=mStore();
+  const keep=S.filter(x=>x.exp>Date.now()&&!L.some(r=>mFind([x],r)&&r.status!=='active'));
+  if(keep.length!==S.length){S=keep;mSave(S)}
+  $('#list').innerHTML=L.length?L.map(r=>{const s=r.status==='active'?mFind(S,r):null;
+    return `<div class="it" style="flex-wrap:wrap"><div class="m"><b>${esc(r.email)}</b><span>${esc(when(r.at))} · valid until ${esc(when(r.exp))} · stays signed in ${esc(dur(r.sessionMin))} · used ${r.uses}/${r.max}${r.last?' · last '+esc(when(r.last)):''}${r.note?' · “'+esc(r.note)+'”':''}</span></div><span class="chip ${r.status}">${r.status.toUpperCase()}</span>${r.status==='active'?`<button class="btn mini danger" data-id="${esc(r.id)}">Cancel</button>`:''}
+    ${s?`<div style="flex:0 0 100%"><div class="url">${esc(s.url)}</div><div class="acts"><button class="btn mini" data-copy="${esc(s.url)}">Copy link</button><a class="btn mini" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.url)}">WhatsApp</a></div></div>`:''}</div>`}).join(''):'<div class="empty">No links yet</div>'}
+$('#list').addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if(!c)return;navigator.clipboard.writeText(c.dataset.copy).then(()=>{const o=c.textContent;c.textContent='Copied ✓';setTimeout(()=>c.textContent=o,1400)})});
 $('#list').onclick=async e=>{const b=e.target.closest('[data-id]');if(!b)return;if(!confirm('Cancel this link? It will stop working immediately.'))return;b.disabled=true;try{await call('admMagicRevoke',{id:b.dataset.id});load()}catch(x){alert(x.message);b.disabled=false}};
 $('#rf').onclick=load;
 $('#f').onsubmit=async e=>{
   e.preventDefault();const btn=$('#go'),er=$('#err');er.hidden=true;btn.disabled=true;btn.textContent='Creating…';
   try{
     const r=await call('admMagicMake',{email:$('#em').value.trim(),validMin:Math.round($('#v1').value*$('#u1').value),sessionMin:Math.round($('#v2').value*$('#u2').value),maxUses:+$('#uses').value,note:$('#note').value.trim(),trust:$('#trust').checked,send:$('#send').checked});
+    {const S=mStore();S.push({id:r.id||'',email:String(r.email||$('#em').value).trim().toLowerCase(),exp:+r.expires,url:r.url});mSave(S)}
     const msg='Hi '+(r.name.split(' ')[0]||'')+', tap this link to sign in to your ASAX ACCOUNT with no password: '+r.url+' (it expires in '+dur(Math.round((r.expires-Date.now())/60000))+')';
     $('#out').innerHTML=`<div class="res"><b>Link ready for ${esc(r.name||r.email)}</b>${r.emailed?'<span class="hint" style="display:block">Also emailed to '+esc(r.email)+'.</span>':''}<div class="url" id="u">${esc(r.url)}</div>
       <div class="acts"><button class="btn mini" id="cp">Copy link</button><a class="btn mini" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Send on WhatsApp</a><button class="btn mini" id="sh">Share…</button></div>
-      <p class="hint">Valid until ${esc(when(r.expires))} · stays signed in ${esc(dur(r.sessionMin))} · ${r.maxUses===1?'works once':'works '+r.maxUses+' times'}. This is the only time the full link is shown.</p></div>`;
+      <p class="hint">Valid until ${esc(when(r.expires))} · stays signed in ${esc(dur(r.sessionMin))} · ${r.maxUses===1?'works once':'works '+r.maxUses+' times'}. It also stays in Recent links on this browser until it expires or is used up.</p></div>`;
     $('#cp').onclick=()=>navigator.clipboard.writeText(r.url).then(()=>{$('#cp').textContent='Copied ✓'});
     $('#sh').onclick=()=>navigator.share?navigator.share({title:'ASAX ACCOUNT sign-in',text:msg}).catch(()=>{}):navigator.clipboard.writeText(msg).then(()=>{$('#sh').textContent='Message copied ✓'});
     load();
