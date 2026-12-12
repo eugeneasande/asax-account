@@ -810,7 +810,7 @@ function asaxSilent(){location.href=ASAX.accounts+'/?service='+ASAX.service+'&pr
   fetch('/api/asax-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:m[1]})})
     .then(function(r){return r.json()}).then(function(user){ /* user = {uid,email,name,firstName,lastName} → you are signed in */ });
 })();
-</script>`;
+<script>`;
 KIT.gas=`// Google Apps Script — verify the ticket on YOUR server (never in the browser: the secret must stay private)
 const ASAX_API='${API}';
 const ASAX_SERVICE='${id}';
@@ -1100,7 +1100,7 @@ net();tick();setInterval(tick,1000);
 })();
 </script>
 <script src="/sentinel-ui.js"></script>
-<script src="/asax-accounts.js"></script>\
+<script src="/asax-accounts.js"></script>
 <script src="/asax-magic.js"></script>  
 <script src="/asax-profile.js"></script>
 <script src="/asax-motion.js?v=2"></script>  
