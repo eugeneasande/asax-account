@@ -24,7 +24,7 @@ async function finLoad(force,silent){
   try{const call=()=>{fsStage(2);return finPost({action:'payLite',token:FIN.token,pin})};let r;
     try{if(!FIN.token)await finLogin();r=await call()}
     catch(e){if(FIN.token&&(e.code==='AUTH'||/session|sign in|expired/i.test(e.message||''))){FIN.token=null;await finLogin();r=await call()}else throw e}
-    if(first&&FIN.pin===pin){fsStage(3);await sleep(250)}
+    if(first&&FIN.pin===pin){fsStage(3);await sleep(900)}
     if(gen!==PGEN||FIN.pin!==pin)return; /* locked or signed out while waiting */
     const k=r.kian||{};if(seq>PDONE||!FIN.data){PDONE=seq;FIN.data={bal:k.bal||0,tx:k.tx||[]};FIN.at=Date.now()}FIN.err='';FIN.unl=false}
   catch(e){const m=String(e.message||'');if(e&&(e.code==='PIN'||e.code==='LOCK')){FIN.pin=null;FIN.data=null;FIN.err='';FIN.perr=m;if(!silent)bad(e.code==='LOCK'?'ASAX Pay locked':'Wrong PIN',m)}else if(/ASAX_UNLINKED/.test(m)){FIN.unl=true;FIN.err=m.split('::')[2]||'Link your ASAX ACCOUNT inside ASAX FINANCE first.'}else{FIN.unl=false;FIN.err=(m||'Something went wrong.')+(e&&e.code&&e.code!=='NET'?' ['+e.code+']':'')}if(!silent&&FIN.err)bad(FIN.unl?'Link ASAX FINANCE first':'ASAX FINANCE',FIN.err)}
