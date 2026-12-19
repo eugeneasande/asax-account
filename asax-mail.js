@@ -43,6 +43,9 @@ select.mx-sel{width:100%;background:color-mix(in srgb,var(--void) 55%,transparen
 .mx-fc button{background:none;border:0;color:var(--text-3);cursor:pointer;font-size:15px;line-height:1;padding:0 4px}
 .mx-cf{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap;align-items:center}.mx-cf .sp1{margin-right:auto}
 .mx-mr{display:flex;gap:10px;align-items:flex-end;padding:12px 0;border-bottom:1px solid var(--rim)}.mx-mr input{margin-top:8px;padding:9px 12px;font-size:13.5px}
+.mx-rpw{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.mx-rpw select{width:auto;padding:8px 12px;font-size:13px}.mx-mr{flex-wrap:wrap}
+.mx-pol{font:500 10.5px var(--mono);letter-spacing:.04em;margin-left:6px}.mx-pol.y{color:var(--ok)}.mx-pol.n{color:var(--danger)}
 .mx-lb{max-width:min(92vw,900px);max-height:88vh;display:block;border-radius:16px}
 #navMail em{font:600 9px var(--mono);font-style:normal;margin-left:6px;padding:1px 6px;border-radius:99px;background:var(--lumen);color:var(--void)}
 @media(max-width:860px){.mx{grid-template-columns:1fr}.mx.open .mx-l,.mx:not(.open) .mx-r{display:none}.mx-back{display:inline-flex}.mx-l{max-height:none}.mx-rd{padding:20px}}
@@ -66,6 +69,11 @@ const fmt=n=>!n?'':n<1024?n+' B':n<1048576?Math.round(n/1024)+' KB':(n/1048576).
 const ext=n=>((/\.([a-z0-9]{1,5})$/i.exec(n||'')||[])[1]||'FILE').toUpperCase();
 const isImg=t=>/^image\/(png|jpe?g|gif|webp)$/i.test(t||'');
 const link=s=>esc(s).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g,'<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+function replyInfo(c){
+  if(c&&c.nr)return{ok:false,why:"This address doesn't accept replies"};
+  const a=c&&c.addr;
+  return{ok:true,addr:a};
+}
 
 function navBadge(){const b=document.getElementById('navMail');if(!b)return;const on=!!(ME&&allowed());b.classList.toggle('hide',!on);const e=b.querySelector('em');if(e){e.textContent=MS.unread>9?'9+':MS.unread;e.classList.toggle('hide',!MS.unread)}}
 function paint(){try{navBadge();if(curView()==='mail')repaint()}catch(e){}}
@@ -82,7 +90,7 @@ function claim(){return `<div class="auth" style="max-width:500px"><div class="c
  <label style="text-align:left">Address</label><div class="mx-claim"><input id="mxH" maxlength="24" placeholder="yourname" autocomplete="off" spellcheck="false" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9._-]/g,'')" onkeydown="if(event.key==='Enter')mxClaim()"><span>@${esc(MS.domain)}</span></div>
  <button class="btn primary block" id="mxCb" onclick="mxClaim()">Claim address</button></div></div>`}
 function boxRow(){if(!MS.boxes.length||(MS.boxes.length<2&&!MS.admin))return '';
- return `<div class="mx-bx"><button class="${!MS.addr?'on':''}" onclick="mxAddr('')">All addresses${MS.unread?`<em>${MS.unread}</em>`:''}</button>${MS.boxes.map(b=>`<button class="${MS.addr===b.h?'on':''}" data-k="b${esc(b.h)}" onclick="mxAddr('${esc(b.h)}')">${esc(b.h)}@${MS.by[b.h]?`<em>${MS.by[b.h]}</em>`:''}</button>`).join('')}${MS.admin?`<button class="mx-mg" onclick="mxManage()">⚙ Manage addresses</button>`:''}</div>`}
+ return `<div class="mx-bx"><button class="${!MS.addr?'on':''}" onclick="mxAddr('')">All addresses${MS.unread?`<em>${MS.unread}</em>`:''}</button>${MS.boxes.map(b=>`<button class="${MS.addr===b.h?'on':''}" data-k="b${esc(b.h)}" onclick="mxAddr('${esc(b.h)}')">${esc(b.h)}@${b.open===false?' 🔒':''}${MS.by[b.h]?`<em>${MS.by[b.h]}</em>`:''}</button>`).join('')}${MS.admin?`<button class="mx-mg" onclick="mxManage()">⚙ Manage addresses</button>`:''}</div>`}
 function list(){const v=vis();if(MS.bl&&!v.length)return '<div class="skel" style="margin:14px"></div><div class="skel" style="margin:14px;width:70%"></div><div class="skel" style="margin:14px;width:85%"></div>';
  if(!v.length)return `<div class="empty">${MS.q?'No messages match your search':MS.box==='in'?'Your inbox is empty':'Nothing here'}</div>`;
  const multi=MS.boxes.length>1&&!MS.addr;
@@ -137,7 +145,8 @@ async function mxDo(op){const c=MS.cur;if(!c)return;const id=c.id;
  else{MS.items=MS.items.filter(z=>z.id!==id);MS.sel=null;MS.cur=null}
  MS.hl=0;paint();try{await api('mailAct',{ids:[id],op});ok(({trash:'Moved to trash',restore:'Restored',delete:'Deleted',star:'Starred',unstar:'Unstarred',unread:'Marked unread'})[op]);loadBox(true)}catch(e){bad(e.message);loadBox(true)}}
 async function mxEmpty(){if(!confirm('Permanently delete everything in Trash?'))return;try{await api('mailAct',{ids:MS.items.map(i=>i.id),op:'delete'});MS.items=[];MS.hl=0;ok('Trash emptied');paint();loadBox(true)}catch(e){bad(e.message)}}
-function mxReply(){const c=MS.cur;if(!c)return;const p=peer(c.peer),q=(c.body||'').split('\n').map(l=>'> '+l).join('\n');
+function mxReply(){const c=MS.cur;if(!c)return;const ri=replyInfo(c);if(!ri.ok)return bad(ri.why);
+ const p=peer(c.peer),q=(c.body||'').split('\n').map(l=>'> '+l).join('\n');
  compose({from:c.addr,to:c.box==='out'?c.peer:p.addr,subject:/^re:/i.test(c.subject)?c.subject:'Re: '+c.subject,body:'\n\nOn '+full(c.at)+', '+(p.name||p.addr)+' wrote:\n'+q})}
 function mxCompose(){compose({from:MS.addr})}
 
@@ -163,16 +172,20 @@ function compose(o){
  $('#mxS').onclick=send;$('#mxBo').onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();send()}}}
 
 /* ── manage addresses (admin) ── */
+const polTxt=b=>b.rp==='closed'?'No replies':b.rp==='timed'?(b.open?'Replies until '+full(b.until):'Reply window ended'):'Accepts replies';
+const polSel=(id,b)=>`<select class="mx-sel rp" id="${id}" onchange="this.parentNode.querySelector('.rh').style.display=this.value==='timed'?'':'none'"><option value="open"${(b.rp||'open')==='open'?' selected':''}>Accept replies</option><option value="closed"${b.rp==='closed'?' selected':''}>No replies</option><option value="timed"${b.rp==='timed'?' selected':''}>Replies for a set time</option></select><select class="mx-sel rh" style="${b.rp==='timed'?'':'display:none'}"><option value="1">1 hour</option><option value="24" selected>1 day</option><option value="72">3 days</option><option value="168">7 days</option><option value="720">30 days</option></select>`;
 function mxManage(){
- const rows=MS.boxes.map((b,i)=>`<div class="mx-mr"><div style="flex:1;min-width:0"><b style="word-break:break-all">${esc(b.h)}@${esc(MS.domain)}</b>${i===0?' <span class="chip">PRIMARY</span>':''}<input data-h="${esc(b.h)}" value="${esc(b.n||'')}" placeholder="Display name (e.g. ASAX Support)" maxlength="50"></div><button class="btn mini" onclick="mxRename('${esc(b.h)}',this)">Save</button>${i?`<button class="btn mini danger" onclick="mxRemove('${esc(b.h)}')">Remove</button>`:''}</div>`).join('');
+ const rows=MS.boxes.map((b,i)=>`<div class="mx-mr"><div style="flex:1;min-width:0"><b style="word-break:break-all">${esc(b.h)}@${esc(MS.domain)}</b>${i===0?' <span class="chip">PRIMARY</span>':''}<span class="mx-pol ${b.open===false?'n':'y'}">● ${esc(polTxt(b))}</span><input data-h="${esc(b.h)}" value="${esc(b.n||'')}" placeholder="Display name (e.g. ASAX Support)" maxlength="50"><div class="mx-rpw">${polSel('',b)}<button class="btn mini" onclick="mxPolicy('${esc(b.h)}',this)">Save replies</button></div></div><button class="btn mini" onclick="mxRename('${esc(b.h)}',this)">Save name</button>${i?`<button class="btn mini danger" onclick="mxRemove('${esc(b.h)}')">Remove</button>`:''}</div>`).join('');
  const m=modal(`<h2>Your addresses</h2><p class="sub">${MS.boxes.length} of ${MS.max} used. Mail to any of these arrives in your one inbox.</p>${rows}
- ${MS.boxes.length<MS.max?`<h3 style="margin-top:22px;font-size:15px">Add an address</h3><label>Address</label><div class="mx-claim"><input id="mxNh" maxlength="24" placeholder="support" autocomplete="off" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9._-]/g,'')"><span>@${esc(MS.domain)}</span></div><label>Display name</label><input id="mxNn" maxlength="50" placeholder="ASAX Support"><button class="btn primary block" id="mxNa" onclick="mxAdd()">Add address</button>`:''}
+ ${MS.boxes.length<MS.max?`<h3 style="margin-top:22px;font-size:15px">Add an address</h3><label>Address</label><div class="mx-claim"><input id="mxNh" maxlength="24" placeholder="support" autocomplete="off" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9._-]/g,'')"><span>@${esc(MS.domain)}</span></div><label>Display name</label><input id="mxNn" maxlength="50" placeholder="ASAX Support"><label>Replies</label><div class="mx-rpw" id="mxNr">${polSel('mxNrs',{})}</div><button class="btn primary block" id="mxNa" onclick="mxAdd()">Add address</button>`:''}
  <button class="btn ghost block" style="margin-top:12px" onclick="closeModal()">Done</button>`);m.querySelector('.card').classList.add('mx-comp')}
 async function mxBoxOp(p,msg){try{const r=await api('mailBox',p);applyState(r);ok(msg);paint();return true}catch(e){bad(e.message);return false}}
-async function mxAdd(){const h=($('#mxNh').value||'').trim(),n=($('#mxNn').value||'').trim();if(!h)return bad('Enter an address');if(await mxBoxOp({op:'add',h,name:n},h+'@'+MS.domain+' added')){closeModal();mxManage()}}
+async function mxAdd(){const h=($('#mxNh').value||'').trim(),n=($('#mxNn').value||'').trim(),w=$('#mxNr');if(!h)return bad('Enter an address');
+ if(await mxBoxOp({op:'add',h,name:n,rp:w.querySelector('.rp').value,hours:w.querySelector('.rh').value},h+'@'+MS.domain+' added')){closeModal();mxManage()}}
+async function mxPolicy(h,b){const w=b.closest('.mx-rpw');if(await mxBoxOp({op:'reply',h,rp:w.querySelector('.rp').value,hours:w.querySelector('.rh').value},'Reply setting saved')){closeModal();mxManage()}}
 async function mxRename(h,b){const v=b.closest('.mx-mr').querySelector('input').value;await mxBoxOp({op:'name',h,name:v},'Name saved')}
 async function mxRemove(h){if(!confirm('Remove '+h+'@'+MS.domain+'? Its messages stay in your inbox.'))return;if(await mxBoxOp({op:'del',h},'Address removed')){closeModal();mxManage()}}
-Object.assign(window,{mxRetry,mxSearch,mxBox,mxAddr,mxBack,mxClaim,mxOpen,mxReload,mxDo,mxEmpty,mxReply,mxCompose,mxDl,mxView,mxManage,mxAdd,mxRename,mxRemove});
+Object.assign(window,{mxRetry,mxSearch,mxBox,mxAddr,mxBack,mxClaim,mxOpen,mxReload,mxDo,mxEmpty,mxReply,mxCompose,mxDl,mxView,mxManage,mxAdd,mxPolicy,mxRename,mxRemove});
 
 /* ── wire into the app ── */
 const nav=document.getElementById('nav');
@@ -180,8 +193,5 @@ if(nav&&!document.getElementById('navMail')){const b=document.createElement('but
 try{ACT.mail_sent=['Mail sent'];ACT.mail_claimed=['ASAX address changed',1]}catch(e){}
 const _ns=navSync;navSync=function(){_ns();navBadge();try{fitNav()}catch(e){}};
 const _vw=view;view=function(v){_vw(v);if(v==='mail')enter()};
-setInterval(()=>{if(document.hidden||!TOKEN||!ME||!allowed())return;if(curView()==='mail'&&MS.handle)loadBox(true);else loadState()},30000);
-setTimeout(()=>{if(TOKEN&&ME&&allowed()&&!MS.ready)loadState()},2500);
-if(location.hash.slice(1).split('?')[0]==='mail')setTimeout(()=>{try{route()}catch(e){}},500);
-navBadge();
+setInterval(()=>{if(document.hidden||!TOKEN||!ME||!allowed())return;if(curView()==='mail'&&MS.handle)loadBox(true);else loadState()},60000);
 })();
