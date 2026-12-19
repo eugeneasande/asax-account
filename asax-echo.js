@@ -97,23 +97,6 @@ const css=document.createElement('style');css.textContent=`
 #ecall.video .ec-av{display:none}.ec-av .avatar{box-shadow:0 0 0 3px rgba(255,255,255,.15)}`;
 document.head.appendChild(css);
 
-@media (max-width: 600px) {
-.modal .card .btn,
-.modal .card button:not(.ec-ib):not(.ec-row) {
-padding: 8px 12px;
-font-size: 13px;
-min-height: 36px;
-border-radius: 10px;
-white-space: nowrap;
-}
-
-/* Tighten the gap between the Add people / Leave group / Close buttons */
-.modal .card .actions,
-.modal .card .row {
-gap: 8px;
-}
-}   
-
 /* ── glue into ASAX ACCOUNT ── */
 NEED.echo=[];
 RV.echo=()=>{setTimeout(()=>{const e=$$('#echo');if(e&&!e.dataset.b){e.dataset.b=1;boot()}},0);return `<div class="sechead"><div><span class="mono">ASAX ECHO</span><h1 style="margin-top:6px">Echo</h1><p class="sub">Chat, voice notes and calls with anyone on ASAX.</p></div></div><div id="echo" data-keep="1"></div>`};
