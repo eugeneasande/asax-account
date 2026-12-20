@@ -1074,6 +1074,7 @@ function cmds(){
   c.push({g:'Actions',l:'Appearance & lighting',k:'theme light dark oled warm brightness appearance',run:()=>toggleTheme()});
   c.push({g:'Actions',l:payOn()?'Turn ASAX PAY off':'Turn ASAX PAY on',k:'wallet finance',run:()=>setPay(!payOn())});
   if(PK)c.push({g:'Actions',l:'Add a passkey',k:'fingerprint face biometric security',run:()=>{go('security');setTimeout(pkAdd,350)}});c.push({g:'Actions',l:'Refresh account data',k:'reload sync',run:()=>{need(ALL,1);ok('Refreshing','Pulling the latest data')}});
+  const ax=window.axInstallCmd&&window.axInstallCmd();if(ax)c.push(ax);
   c.push({g:'Actions',l:'Sign out',k:'logout',run:()=>signOut()});
   return c;
 }
