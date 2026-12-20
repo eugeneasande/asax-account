@@ -1,7 +1,7 @@
 {
   "id": "/",
   "name": "ASAX ACCOUNT",
-  "short_name": "ASAX",
+  "short_name": "ASAX ACCOUNT",
   "description": "One account for every ASAX system.",
   "start_url": "/",
   "scope": "/",
