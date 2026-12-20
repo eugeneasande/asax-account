@@ -198,4 +198,60 @@
   window.addEventListener('hashchange', function () { setTimeout(qrApproveFlow, 500); });
   var tq = setInterval(function () { if (/^#qr=/.test(location.hash)) qrApproveFlow(); }, 800);
   setTimeout(function () { clearInterval(tq); }, 60000);
+
+  /* ── Security page: "Approve a QR sign-in" card + in-app camera scanner ── */
+  var QRCARD = '<div class="card" data-k="qrcard" style="margin-bottom:14px"><div class="item" style="border:0;padding:0"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-4M14 18v2"/></svg></div><div class="meta"><b>Approve a QR sign-in</b><span>Scan the code shown on a new device to sign it in</span></div><button class="btn primary mini" onclick="qrScan()">Scan</button></div></div>';
+  function wrapSec() {
+    if (typeof RV === 'undefined' || !RV.security || RV.security._ax) return false;
+    var o = RV.security;
+    var w = function () {
+      var h = o.apply(this, arguments), m = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><h3>Signed-in devices</h3>';
+      return h.indexOf(m) >= 0 ? h.replace(m, QRCARD + m) : h.replace('<div class="grid g2"', QRCARD + '<div class="grid g2"');
+    };
+    w._ax = 1; RV.security = w;
+    try { window.repaint(); } catch (e) {}
+    return true;
+  }
+  if (!wrapSec()) { var t2 = setInterval(function () { if (wrapSec()) clearInterval(t2); }, 300); setTimeout(function () { clearInterval(t2); }, 10000); }
+
+  function loadJsQR() {
+    return new Promise(function (res, rej) {
+      if (window.jsQR) return res();
+      var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js';
+      s.onload = res; s.onerror = function () { rej(new Error('scanner library')); }; document.head.appendChild(s);
+    });
+  }
+  window.qrScan = async function () {
+    window.modal('<h2>Scan QR code</h2><p class="sub">Point the camera at the code shown on the new device.</p>' +
+      '<div style="margin-top:16px;border-radius:16px;overflow:hidden;background:#000"><video id="qrv" playsinline muted style="width:100%;display:block;max-height:320px;object-fit:cover"></video></div>' +
+      '<p class="sub" id="qrm" style="font-size:13px">Starting camera…</p><label>Or paste the link</label><input id="qrl" placeholder="https://accounts.asax.co.ke/#qr=…">' +
+      '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn ghost" style="flex:1" id="qrx">Cancel</button><button class="btn primary" style="flex:1" id="qrg">Continue</button></div>');
+    var v = document.getElementById('qrv'), msg = document.getElementById('qrm'), stream = null, alive = true, done = false;
+    function stop() { alive = false; if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); }
+    function take(txt) {
+      var r = /#qr=([a-z0-9]+\.[a-f0-9]+)/i.exec(String(txt || ''));
+      if (!r) return false;
+      if (done) return true; done = true; stop(); window.closeModal();
+      history.replaceState(null, '', '#qr=' + r[1]); qrApproveFlow(); return true;
+    }
+    document.getElementById('qrx').onclick = function () { stop(); window.closeModal(); };
+    document.getElementById('qrg').onclick = function () { if (!take(document.getElementById('qrl').value)) window.bad('That isn\'t an ASAX QR link'); };
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      v.srcObject = stream; await v.play(); msg.textContent = 'Looking for a QR code…';
+      var det = null, cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+      if ('BarcodeDetector' in window) det = new BarcodeDetector({ formats: ['qr_code'] }); else await loadJsQR();
+      (function loop() {
+        if (!alive) return;
+        var next = function () { if (alive && !done) setTimeout(loop, 200); };
+        if (v.readyState < 2) return next();
+        if (det) det.detect(v).then(function (c) { if (c && c[0] && take(c[0].rawValue)) return; next(); }).catch(next);
+        else {
+          cv.width = v.videoWidth; cv.height = v.videoHeight; cx.drawImage(v, 0, 0);
+          var im = cx.getImageData(0, 0, cv.width, cv.height), q = window.jsQR(im.data, im.width, im.height);
+          if (q && take(q.data)) return; next();
+        }
+      })();
+    } catch (e) { msg.textContent = 'Camera unavailable. Allow camera access, or paste the link below.'; }
+  };
 })();
