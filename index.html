@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ASAX ACCOUNT</title>
 <meta name="theme-color" content="#0c0d10">
-<script>try{var d=document.documentElement,s=localStorage.getItem('asax_skin'),t=localStorage.getItem('asax_theme')||'dark';if(['dark','oled','light','warm'].indexOf(s)<0)s=t==='light'?'light':'dark';d.setAttribute('data-skin',s);d.setAttribute('data-theme',s==='light'||s==='warm'?'light':'dark')}catch(e){}</script>
+<script>try{var d=document.documentElement,s=localStorage.getItem('asax_skin'),t=localStorage.getItem('asax_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');if(['dark','oled','light','warm'].indexOf(s)<0)s=t==='light'?'light':'dark';d.setAttribute('data-skin',s);d.setAttribute('data-theme',s==='light'||s==='warm'?'light':'dark')}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ASAX ACCOUNT">
@@ -596,6 +596,31 @@ nav::-webkit-scrollbar{display:none} /* keep the tab strip clean */
 }
 @media(prefers-reduced-motion:reduce){.axt,.axrc,.axp-box{transition:none;animation:none}}
 </style>
+<style id="ax-glow">
+/* smart icons: dark glass tiles, tinted by each app's colour */
+.ai{position:relative;background:linear-gradient(155deg,color-mix(in srgb,var(--c) 42%,#0d0f14),color-mix(in srgb,var(--c) 12%,#06070a));color:color-mix(in srgb,var(--c) 36%,#fff);border:1px solid color-mix(in srgb,var(--c) 46%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 20px color-mix(in srgb,var(--c) 26%,transparent),0 10px 20px -12px var(--c);overflow:hidden}
+.ai::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(160deg,rgba(255,255,255,.18),transparent 42%);pointer-events:none}
+.ai svg{width:54%;height:54%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;position:relative;z-index:1;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--c) 70%,transparent))}
+.ai svg .d{fill:currentColor;fill-opacity:.2;stroke:none}
+[data-theme=light] .ai{background:linear-gradient(155deg,color-mix(in srgb,var(--c) 26%,#fff),color-mix(in srgb,var(--c) 9%,#fff));color:color-mix(in srgb,var(--c) 80%,#000);border-color:color-mix(in srgb,var(--c) 32%,transparent);box-shadow:inset 0 1px 0 #fff,0 8px 16px -10px var(--c)}
+[data-theme=light] .ai svg{filter:none}
+.axli.ai svg{width:56%;height:56%}
+/* soft aura behind each icon, grows on hover */
+.axic::before{content:"";position:absolute;inset:-4px;border-radius:22px;background:var(--c);filter:blur(16px);opacity:.28;transition:opacity .35s var(--ease),transform .35s var(--ease);pointer-events:none}
+.axic>.apic{position:relative;z-index:1}
+.axt:hover .axic::before{opacity:.5;transform:scale(1.1)}
+[data-theme=light] .axic::before{opacity:.16}[data-theme=light] .axt:hover .axic::before{opacity:.3}
+.axgrid.list .axic::before{inset:-2px;filter:blur(11px)}
+/* tile: calmer ambient tint, pointer spotlight, lit edge */
+.axt{background:radial-gradient(110% 80% at 0 0,color-mix(in srgb,var(--c) 10%,transparent),transparent 62%),var(--grad);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.05)}
+.axtx{position:relative}
+.axt::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(220px circle at var(--mx,50%) var(--my,0%),color-mix(in srgb,var(--c) 20%,transparent),transparent 70%)}
+@media(hover:hover){.axt:hover::before{opacity:1}.axt:hover{box-shadow:var(--shadow),0 20px 44px -26px var(--c)}}
+[data-theme=light] .axt{box-shadow:var(--shadow),inset 0 1px 0 #fff}
+.axrc .apic{width:32px;height:32px;border-radius:10px}
+.axrc .ai svg{width:58%;height:58%}
+@media(prefers-reduced-motion:reduce){.axic::before,.axt::before{transition:none}}
+</style>
 <body>
 <div id="island" role="status" aria-live="polite"><div class="fx"></div><div class="row"><div class="ico" id="isIco"><svg class="s-ok" viewBox="0 0 24 24"><path class="d" d="M5 12.5l4.5 4.5L19 7.5"/></svg><svg class="s-err" viewBox="0 0 24 24"><path class="d" d="M12 3.5L2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/></svg><svg class="s-load" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9" /></svg><svg class="s-info" viewBox="0 0 24 24"><circle class="d" cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.1"/></svg></div><div class="txt"><span class="k" id="isK"></span><b id="isT"></b><span class="sub" id="isS"></span></div><div class="bars"><i></i><i></i><i></i></div></div><div class="pg"></div></div>
 <header>
@@ -1007,7 +1032,7 @@ const APPS=[
  {id:'finance',name:'ASAX FINANCE',desc:'Payments, ledgers and staff operations',url:'https://finance.asax.co.ke',cat:'Money',color:'#2f8a4e',service:'finance'}
 ];
 const APPB={};let MINI=null,mnSkip=false;
-const appClr=a=>a.color||('hsl('+(hsh(a.id)%360)+' 52% 42%)');
+const appClr=a=>a.color||(axKind(a).color)||('hsl('+(hsh(a.id)%360)+' 52% 42%)');
 /* ── Apps hub: registry, pins, usage ── */
 const AXS={q:'',sort:lsGet('asax_apps_sort')||'smart',cat:'all',view:lsGet('asax_apps_view')||'grid'};
 const AXREG=[];
@@ -1026,6 +1051,44 @@ function axReg(a){if(!a||!a.id)return;const i=AXREG.findIndex(x=>x.id===a.id);if
   axReg({id:'nav-'+v,name:nm||v,desc:'Added to your account',cat:'Tools',run:()=>b.click()})})}
  const go=()=>{const n=document.getElementById('nav');if(!n)return;sweep();new MutationObserver(sweep).observe(n,{childList:true,subtree:true})};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()})();
+/* ── smart app intelligence: reads name / description / address and works out what an app is ── */
+const AXV=b=>'<svg viewBox="0 0 24 24">'+b+'</svg>';
+const AXK=[
+ {k:'pay',re:/\bpay\b|wallet|checkout|mpesa|m-pesa/,cat:'Money',color:'#c58a1b',blurb:'Wallet, send and receive money',kw:'wallet payments send money mpesa',svg:AXV('<rect class="d" x="3.5" y="6.5" width="17" height="12" rx="3"/><rect x="3.5" y="6.5" width="17" height="12" rx="3"/><path d="M3.8 10h16.4"/><circle cx="16.4" cy="14.2" r="1.1" fill="currentColor"/>')},
+ {k:'finance',re:/financ|ledger|accounting|invoice|bank|payroll|budget|billing|\bloan|money|payment/,cat:'Money',color:'#2f8a4e',blurb:'Payments, ledgers and money tools',kw:'money payments invoices accounting cash bank',svg:AXV('<path class="d" d="M4 17l5-5 3.5 3.5L20 8v11H4z"/><path d="M4 17l5-5 3.5 3.5L20 8"/><path d="M15 8h5v5"/>')},
+ {k:'mail',re:/mail|inbox|webmail/,cat:'Communication',color:'#0f9d8a',blurb:'Your inbox, messages and contacts',kw:'email inbox messages letters contacts',svg:AXV('<rect class="d" x="3.5" y="6" width="17" height="12.5" rx="3"/><rect x="3.5" y="6" width="17" height="12.5" rx="3"/><path d="M4.5 8.5l7.5 5.2 7.5-5.2"/>')},
+ {k:'storage',re:/storage|cloud|drive|\bfiles?\b|backup|upload|vault/,cat:'Cloud & Files',color:'#2e9e4f',blurb:'Store, sync and share your files',kw:'files cloud storage backup drive upload documents',svg:AXV('<path class="d" d="M7.5 18.5h9.2a4 4 0 00.8-7.9 5.5 5.5 0 00-10.600 1.500 3.200 3.200 0 00.6 6.400z"/><path d="M7.5 18.5h9.2a4 4 0 00.8-7.9 5.5 5.5 0 00-10.600 1.500 3.200 3.200 0 00.6 6.400z"/><path d="M12 15.500v-4.500M10 13l2-2 2 2"/>')},
+ {k:'events',re:/event|calendar|booking|schedule|meetup|conference|rsvp|agenda/,cat:'Events & Planning',color:'#7c3aed',blurb:'Plan, publish and manage events',kw:'events calendar booking schedule meetups tickets',svg:AXV('<rect class="d" x="4" y="5.500" width="16" height="14.500" rx="3"/><rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/><circle cx="12" cy="14.800" r="1.500" fill="currentColor"/>')},
+ {k:'notes',re:/note|memo|journal|notebook|\bdocs?\b|wiki|document|writer/,cat:'Productivity',color:'#c99a2e',blurb:'Notes, documents and ideas',kw:'notes documents write memo journal ideas',svg:AXV('<path class="d" d="M6.500 3.500h8.200l3.800 3.800v13.200h-12z"/><path d="M6.500 3.500h8.200l3.800 3.800v13.200h-12z"/><path d="M14.500 3.800V8h4M9.500 12.500h6M9.500 16h6"/>')},
+ {k:'tasks',re:/task|todo|to-do|project|kanban|checklist|planner/,cat:'Productivity',color:'#3b82f6',blurb:'Tasks, projects and to-dos',kw:'tasks todo projects planner checklist',svg:AXV('<circle class="d" cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="8.500"/><path d="M8 12.300l2.800 2.800 5.200-5.600"/>')},
+ {k:'chat',re:/chat|message|messenger|\btalk\b|whatsapp|\bsms\b|community|forum/,cat:'Communication',color:'#3b82f6',blurb:'Chats and conversations',kw:'chat messages talk conversations sms',svg:AXV('<path class="d" d="M5 5.500h14a2 2 0 012 2v8a2 2 0 01-2 2h-8l-4.500 3v-3H5a2 2 0 01-2-2v-8a2 2 0 012-2z"/><path d="M5 5.500h14a2 2 0 012 2v8a2 2 0 01-2 2h-8l-4.500 3v-3H5a2 2 0 01-2-2v-8a2 2 0 012-2z"/>')},
+ {k:'health',re:/health|clinic|hospital|pharm|medic|patient|doctor|care\b/,cat:'Health',color:'#e5484d',blurb:'Health records and care',kw:'health clinic medical patients doctor',svg:AXV('<path class="d" d="M12 20s-7.500-4.400-7.500-10A4.200 4.200 0 0112 7.600 4.200 4.200 0 0119.500 10c0 5.600-7.500 10-7.500 10z"/><path d="M12 20s-7.500-4.400-7.500-10A4.200 4.200 0 0112 7.600 4.200 4.200 0 0119.500 10c0 5.600-7.500 10-7.500 10z"/>')},
+ {k:'fitness',re:/\bfit|gym|workout|exercise|sport|wellness|training/,cat:'Health',color:'#ef4444',blurb:'Workouts, goals and activity',kw:'fitness workout gym health activity',svg:AXV('<path d="M3 12h4l2.500-6 4 12 2.500-6H21"/>')},
+ {k:'school',re:/school|learn|course|class|academy|student|educat|exam|lesson|teach|\bedu\b/,cat:'Learning',color:'#6366f1',blurb:'Courses, classes and learning',kw:'school learning courses students education classes',svg:AXV('<path class="d" d="M2.500 9.500L12 5l9.500 4.500L12 14z"/><path d="M2.500 9.500L12 5l9.500 4.500L12 14z"/><path d="M6.500 11.800V16c0 1.200 2.500 2.500 5.500 2.500s5.500-1.300 5.500-2.500v-4.200"/>')},
+ {k:'shop',re:/shop|\bstore\b|market|retail|\bpos\b|inventory|order|commerce|sales|catalog/,cat:'Commerce',color:'#f08a24',blurb:'Sales, stock and orders',kw:'shop store sales inventory orders pos',svg:AXV('<path class="d" d="M5.500 8h13l-1 11.500h-11z"/><path d="M5.500 8h13l-1 11.500h-11z"/><path d="M9 8V7a3 3 0 016 0v1"/>')},
+ {k:'logistics',re:/logistic|shipping|warehouse|cargo|parcel|supply|courier|freight/,cat:'Commerce',color:'#b7791f',blurb:'Shipping, stock and deliveries',kw:'logistics shipping delivery warehouse cargo',svg:AXV('<path class="d" d="M12 3.500l8 4.200v8.600l-8 4.200-8-4.200V7.700z"/><path d="M12 3.500l8 4.200v8.600l-8 4.200-8-4.200V7.700zM4.300 7.800L12 12l7.700-4.200M12 12v8.500"/>')},
+ {k:'hr',re:/\bhr\b|staff|team|people|employee|recruit|hiring|workforce|member/,cat:'People',color:'#d6558b',blurb:'Teams, staff and people',kw:'people staff team hr employees members',svg:AXV('<circle class="d" cx="9" cy="9" r="3"/><circle cx="9" cy="9" r="3"/><path d="M3.500 19c.5-3 2.700-4.500 5.500-4.500s5 1.500 5.500 4.500"/><circle cx="17" cy="9.500" r="2.200"/><path d="M16.500 14.600c2.300.2 3.600 1.600 4 4.400"/>')},
+ {k:'analytics',re:/analytic|report|insight|dashboard|statistic|metric|\bbi\b|data/,cat:'Insights',color:'#0ea5c9',blurb:'Reports, charts and insights',kw:'analytics reports charts insights data dashboard',svg:AXV('<rect class="d" x="4.500" y="12" width="3.500" height="7.500" rx="1"/><rect x="4.500" y="12" width="3.500" height="7.500" rx="1"/><rect x="10.300" y="6" width="3.500" height="13.500" rx="1"/><rect x="16" y="9.500" width="3.500" height="10" rx="1"/>')},
+ {k:'map',re:/\bmaps?\b|location|track|fleet|gps|navigat|ride|transport/,cat:'Maps & Travel',color:'#e0653a',blurb:'Places, routes and tracking',kw:'maps location tracking gps places routes',svg:AXV('<path class="d" d="M12 21s6.500-5.600 6.500-11a6.500 6.500 0 00-13 0c0 5.400 6.500 11 6.500 11z"/><path d="M12 21s6.500-5.600 6.500-11a6.500 6.500 0 00-13 0c0 5.400 6.500 11 6.500 11z"/><circle cx="12" cy="10" r="2.300"/>')},
+ {k:'music',re:/music|audio|podcast|radio|song|\bsound/,cat:'Media',color:'#9333ea',blurb:'Music, audio and podcasts',kw:'music audio songs podcasts radio',svg:AXV('<path d="M9 18V6.500l10-2V16"/><circle class="d" cx="7" cy="18" r="2.200"/><circle cx="7" cy="18" r="2.200"/><circle class="d" cx="17" cy="16" r="2.200"/><circle cx="17" cy="16" r="2.200"/>')},
+ {k:'media',re:/video|stream|\btv\b|film|movie|watch|studio|\blive\b|cinema/,cat:'Media',color:'#c026a3',blurb:'Videos, streams and shows',kw:'video streaming movies tv watch',svg:AXV('<rect class="d" x="3.500" y="5.500" width="17" height="13" rx="3.500"/><rect x="3.500" y="5.500" width="17" height="13" rx="3.500"/><path d="M10.500 9.500v5l4.200-2.500z" fill="currentColor"/>')},
+ {k:'photos',re:/photo|gallery|image|picture|camera/,cat:'Media',color:'#14b8a6',blurb:'Photos and galleries',kw:'photos gallery images pictures camera',svg:AXV('<rect class="d" x="3.500" y="4.500" width="17" height="15" rx="3.500"/><rect x="3.500" y="4.500" width="17" height="15" rx="3.500"/><circle cx="9" cy="10" r="1.600"/><path d="M4 17l5-4.500 3.500 3 2.500-2.500 5 4"/>')},
+ {k:'support',re:/support|help|desk|feedback|ticket|assist|care team/,cat:'Support',color:'#4f8cff',blurb:'Help, tickets and support',kw:'support help desk tickets feedback',svg:AXV('<path d="M4.500 13.500v-1.500a7.500 7.500 0 0115 0v1.500"/><rect class="d" x="3.500" y="13" width="4" height="6" rx="1.800"/><rect x="3.500" y="13" width="4" height="6" rx="1.800"/><rect x="16.500" y="13" width="4" height="6" rx="1.800"/><path d="M18.500 19c0 1.400-1.800 2-4 2"/>')},
+ {k:'security',re:/secur|sentinel|auth|identity|password|guard|\bvpn|protect/,cat:'Security',color:'#3f6ee8',blurb:'Protection and sign-in safety',kw:'security protect passwords identity safety',svg:AXV('<path class="d" d="M12 3l7 3v5.500c0 4.300-3 7.600-7 9.500-4-1.900-7-5.200-7-9.500V6z"/><path d="M12 3l7 3v5.500c0 4.300-3 7.600-7 9.500-4-1.900-7-5.200-7-9.500V6z"/><path d="M8.800 12l2.200 2.200 4.200-4.400"/>')},
+ {k:'rewards',re:/reward|loyal|points|bonus|gift|perk|volt/,cat:'Rewards',color:'#e0a41b',blurb:'Points, perks and rewards',kw:'rewards points loyalty bonus gifts',svg:AXV('<path class="d" d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1.100 5.800L12 16.800l-5.300 2.800 1.100-5.800L3.500 9.700l5.900-.8z"/><path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1.100 5.800L12 16.800l-5.300 2.800 1.100-5.800L3.500 9.700l5.900-.8z"/>')},
+ {k:'ai',re:/\bai\b|assistant|intelligen|copilot|\bgpt|\bbot\b|echo|magic|smart/,cat:'Intelligence',color:'#8b5cf6',blurb:'Your smart assistant',kw:'ai assistant smart intelligence bot',svg:AXV('<path class="d" d="M11 3.500l1.900 5.100 5.100 1.900-5.100 1.900L11 17.500l-1.900-5.100L4 10.500l5.100-1.900z"/><path d="M11 3.500l1.900 5.100 5.100 1.900-5.100 1.900L11 17.500l-1.900-5.100L4 10.500l5.100-1.900z"/><path d="M18.500 16.500l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>')},
+ {k:'code',re:/\bdev(eloper)?s?\b|\bcode\b|\bapi\b|\bgit|deploy|\bbuild/,cat:'Developer',color:'#64748b',blurb:'Build and ship with code',kw:'code developer api deploy build git',svg:AXV('<path d="M8.500 8L4 12l4.500 4M15.500 8l4.500 4-4.500 4M13.200 5.500l-2.400 13"/>')}
+];
+const AXD={k:'app',cat:null,color:null,blurb:null,kw:'',svg:AXV('<rect class="d" x="4" y="4" width="6.500" height="6.500" rx="1.800"/><rect x="4" y="4" width="6.500" height="6.500" rx="1.800"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.800"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.800"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.800"/>')};
+function axKind(x){const s=typeof x==='string';let nm=s?x:String(x.name||x.label||'')+' '+String(x.id||''),ds=s?'':String(x.desc||'')+' '+String(x.cat||'');
+  if(!s&&x.url)nm+=' '+host(x.url);const cl=t=>t.toLowerCase().replace(/\basax\b/g,' ').replace(/\.co\.ke|\.com|\.org|\.net/g,' ');
+  for(const t of [cl(nm),cl(ds)]){if(!t.trim())continue;for(let i=0;i<AXK.length;i++)if(AXK[i].re.test(t))return AXK[i]}return AXD}
+const axBg=s=>{s=s.toLowerCase().replace(/[^a-z0-9]/g,'');const o={};for(let i=0;i<s.length-1;i++){const b=s.substr(i,2);o[b]=(o[b]||0)+1}return o};
+function axSim(a,b){const x=axBg(a),y=axBg(b);let i=0,t=0,u=0;for(const k in x){t+=x[k];if(y[k])i+=Math.min(x[k],y[k])}for(const k in y)u+=y[k];return t+u?2*i/(t+u):0}
+function axEnrich(a){const k=axKind(a);a._k=k;if(!a.color&&k.color)a.color=k.color;
+  if(['Apps','Your systems','Tools'].indexOf(a.cat)>=0&&k.cat)a.cat=k.cat;
+  const d=String(a.desc||'').trim().toLowerCase(),n=String(a.name||'').trim().toLowerCase();
+  if(k.blurb&&(!d||d===n||axSim(d,n)>.7||['added to your account','your system','asax system'].indexOf(d)>=0))a.desc=k.blurb}
 function appsAll(){const out=[],seen={},kids={};
   const add=a=>{if(!a||!a.id||seen[a.id])return;seen[a.id]=1;out.push(Object.assign({},a))};
   APPS.forEach(add);
@@ -1034,11 +1097,11 @@ function appsAll(){const out=[],seen={},kids={};
   out.forEach(a=>{const L=[];
     if(a.launchers&&a.launchers.length)a.launchers.forEach(l=>L.push(l));
     else if(a.url||a.service||a.run)L.push({label:a.name,desc:a.desc,run:a.run||null});
-    if(a.id==='finance'){try{if(finLinked()&&payOn())L.push({label:'ASAX Pay',desc:'Wallet, send and receive money',color:'#c58a1b',svg:(typeof PL!=='undefined'?PL:''),run:()=>go('finance')})}catch(e){}}
+    if(a.id==='finance'){try{if(finLinked()&&payOn())L.push({label:'ASAX Pay',desc:'Wallet, send and receive money',color:'#c58a1b',run:()=>go('finance')})}catch(e){}}
     (kids[a.id]||[]).forEach(c=>L.push({label:c.name,desc:c.desc,color:c.color,run:c.run||(c.url||c.service?()=>miniOpen(c):null)}));
-    a.launchers=L;a.cat=a.cat||'Apps'});
+    a.launchers=L;a.cat=a.cat||'Apps';axEnrich(a)});
   return out}
-function appIc(a,sz){return '<div class="apic" style="--c:'+appClr(a)+(sz?';width:'+sz+'px;height:'+sz+'px;font-size:'+Math.round(sz*.4)+'px;border-radius:'+Math.round(sz*.3)+'px':'')+'">'+(a.icon?'<img src="'+esc(a.icon)+'" alt="">':esc(String(a.name||'?').trim().split(/\s+/).pop().charAt(0).toUpperCase()))+'</div>'}
+function appIc(a,sz){const k=a.icon?null:axKind(a);return '<div class="apic'+(k?' ai':'')+'" style="--c:'+appClr(a)+(sz?';width:'+sz+'px;height:'+sz+'px;border-radius:'+Math.round(sz*.3)+'px':'')+'">'+(a.icon?'<img src="'+esc(a.icon)+'" alt="">':k.svg)+'</div>'}
 function appBadge(a){if(lsGet('asax_app_nb_'+a.id)==='1')return 0;let n=APPB[a.id]||0;const h=a.url?host(a.url):null;((ST.notifs&&ST.notifs.items)||[]).forEach(x=>{if(!x.read&&(x.app===a.id||(h&&x.link&&host(x.link)===h)))n++});return n}
 function appsNavBadge(){const b=$('#navAppsB');if(!b)return;const n=ME?appsAll().reduce((t,a)=>t+appBadge(a),0):0;b.textContent=n>9?'9+':n;b.classList.toggle('hide',!n)}
 const axLast=a=>+lsGet('asax_app_last_'+a.id)||0;
@@ -1046,7 +1109,7 @@ function axSortList(l,mode){const P=axPins(),U=axUses(),now=Date.now(),c=l.slice
   const sc=a=>(P.includes(a.id)?1e6:0)+(U[a.id]||0)*3+(axLast(a)?Math.max(0,14-(now-axLast(a))/864e5):0);
   if(mode==='az')c.sort(nm);else if(mode==='recent')c.sort((a,b)=>axLast(b)-axLast(a)||nm(a,b));
   else if(mode==='used')c.sort((a,b)=>(U[b.id]||0)-(U[a.id]||0)||nm(a,b));else c.sort((a,b)=>sc(b)-sc(a)||nm(a,b));return c}
-function axMatch(a,q){q=q.trim().toLowerCase();if(!q)return 1;const n=String(a.name).toLowerCase(),h=[n,a.desc||'',a.cat||'',a.launchers.map(l=>l.label).join(' ')].join(' ').toLowerCase();
+function axMatch(a,q){q=q.trim().toLowerCase();if(!q)return 1;const n=String(a.name).toLowerCase(),h=[n,a.desc||'',a.cat||'',a.launchers.map(l=>l.label).join(' '),(a._k&&a._k.kw)||''].join(' ').toLowerCase();
   if(!q.split(/\s+/).every(t=>h.includes(t)))return 0;return n.startsWith(q)?4:n.includes(q)?3:2}
 function axList(all){all=all||appsAll();const q=AXS.q.trim(),P=axPins();let l=all;
   if(AXS.cat==='pinned')l=l.filter(a=>P.includes(a.id));
@@ -1089,8 +1152,10 @@ function axRun(id,i){const a=appsAll().find(x=>x.id===id);if(!a)return;axClose()
   try{if(L&&L.run)L.run();else if(a.run)a.run();else miniOpen(id)}catch(e){try{bad('Could not open this app')}catch(_){}}}
 function axPick(id){const a=appsAll().find(x=>x.id===id);if(!a)return;axClose();const pin=axPins().indexOf(id)>=0;
   const el=document.createElement('div');el.id='axPick';
-  el.innerHTML=`<div class="axp-bd" data-ax="close"></div><div class="axp-box" role="dialog" aria-modal="true" aria-label="Open ${esc(a.name)}" style="--c:${appClr(a)}"><div class="axp-grab"></div><div class="axp-hd">${appIc(a,46)}<div><b>${esc(a.name)}</b><span>Choose what to open</span></div><button type="button" class="axp-x" data-ax="close" aria-label="Close">${AXI.x}</button></div><div class="axp-list">${a.launchers.map((l,i)=>`<button type="button" class="axp-it" data-ax="run" data-id="${esc(id)}" data-i="${i}"><i class="axli" style="--c:${l.color||appClr(a)}">${l.svg||esc(String(l.label||'?').trim().split(/\s+/).pop().charAt(0).toUpperCase())}</i><div><b>${esc(l.label)}</b><span>${esc(l.desc||'')}</span></div>${AXI.chev}</button>`).join('')}</div><button type="button" class="axp-pin" data-ax="pinp" data-id="${esc(id)}">${pin?'Unpin from top':'Pin to top'}</button></div>`;
+  el.innerHTML=`<div class="axp-bd" data-ax="close"></div><div class="axp-box" role="dialog" aria-modal="true" aria-label="Open ${esc(a.name)}" style="--c:${appClr(a)}"><div class="axp-grab"></div><div class="axp-hd">${appIc(a,46)}<div><b>${esc(a.name)}</b><span>Choose what to open</span></div><button type="button" class="axp-x" data-ax="close" aria-label="Close">${AXI.x}</button></div><div class="axp-list">${a.launchers.map((l,i)=>`<button type="button" class="axp-it" data-ax="run" data-id="${esc(id)}" data-i="${i}"><i class="axli ai" style="--c:${l.color||(axKind(String(l.label||'')).color)||appClr(a)}">${l.svg||axKind(String(l.label||'')).svg}</i><div><b>${esc(l.label)}</b><span>${esc(l.desc||'')}</span></div>${AXI.chev}</button>`).join('')}</div><button type="button" class="axp-pin" data-ax="pinp" data-id="${esc(id)}">${pin?'Unpin from top':'Pin to top'}</button></div>`;
   document.body.appendChild(el);const f=el.querySelector('.axp-it');if(f)f.focus()}
+document.addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('.axt');if(!t)return;const r=t.getBoundingClientRect();t.style.setProperty('--mx',(e.clientX-r.left)+'px');t.style.setProperty('--my',(e.clientY-r.top)+'px')},{passive:true});
+try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',e=>{if(lsGet('asax_skin')||lsGet('asax_theme'))return;const v=e.matches?'light':'dark',d=document.documentElement;d.setAttribute('data-skin',v);d.setAttribute('data-theme',v)})}catch(e){}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-ax]');if(!t)return;const k=t.dataset.ax,id=t.dataset.id;
   if(k==='pin'){e.stopPropagation();axPin(id)}else if(k==='open')axTap(id);else if(k==='run')axRun(id,+t.dataset.i);else if(k==='close')axClose();
   else if(k==='pinp'){axPin(id);axPick(id)}else if(k==='cat'){AXS.cat=t.dataset.v;repaint()}
