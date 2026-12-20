@@ -257,7 +257,6 @@
   /* ── fit the sign-in / auth screens to the viewport exactly (no cut-off, no scrolling) ── */
   var fs = document.createElement('style');
   fs.textContent =
-    'main:has(.auth){padding-bottom:0!important}' +
     'main:has(.auth) .auth .card{padding:24px 26px}' +
     'main:has(.auth) .auth label{margin:12px 0 6px}' +
     'main:has(.auth) .auth input{padding:11px 14px}' +
@@ -268,22 +267,38 @@
     'body:has(main .auth){overflow-x:hidden}';
   document.head.appendChild(fs);
   var fitRaf = 0;
+  function ensureQr() {   /* put the QR button on the sign-in form even if the screen was drawn before this file loaded */
+    var f = document.querySelector('#app .auth form[onsubmit^="doLogin"]');
+    if (!f || document.getElementById('qrBtn')) return;
+    var card = f.closest('.card'), foot = card && card.querySelector('.foot');
+    if (!foot) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'qrBtn'; b.className = 'btn block'; b.style.marginTop = '12px';
+    b.textContent = 'Sign in with QR code'; b.onclick = window.qrSignIn; foot.parentNode.insertBefore(b, foot);
+  }
+  function extent(view) {   /* real top/bottom of everything visible, including the logo that sits above the card */
+    var t = Infinity, bt = -Infinity, els = view.querySelectorAll('*');
+    for (var i = 0; i < els.length; i++) {
+      var r = els[i].getBoundingClientRect(); if (!r.width && !r.height) continue;
+      if (r.top < t) t = r.top; if (r.bottom > bt) bt = r.bottom;
+    }
+    return { top: t + window.scrollY, bottom: bt + window.scrollY };
+  }
   function fitAuth() {
     var main = document.getElementById('app') && document.getElementById('app').parentNode;
     var view = document.querySelector('#app > .view');
     if (!main || !view) return;
     if (!view.querySelector('.auth')) { main.style.paddingTop = ''; main.style.paddingBottom = ''; view.style.zoom = ''; return; }
-    view.style.zoom = ''; main.style.paddingTop = '0px';
+    ensureQr();
     var hd = document.querySelector('header'), ft = document.querySelector('footer');
-    var top = (hd ? hd.getBoundingClientRect().bottom : 0) + 14;
-    var fh = ft ? Math.max(0, ft.offsetHeight - 40) + 10 : 20;
-    var avail = window.innerHeight - top - fh;
-    var h = view.scrollHeight, z = Math.max(0.62, Math.min(1, avail / h));
-    if (z < 1) view.style.zoom = z;
-    var slack = Math.max(0, avail - h * z);
-    main.style.paddingTop = (top + Math.min(40, slack / 2)) + 'px';
+    var top = (hd ? hd.getBoundingClientRect().bottom : 0) + 8;
+    var below = 52, fh = ft ? Math.max(0, ft.offsetHeight - 40) + 8 : 20;
+    var avail = window.innerHeight - top - below - fh;
+    view.style.zoom = ''; main.style.paddingTop = '0px'; main.style.paddingBottom = below + 'px';
+    var e = extent(view), h = e.bottom - e.top, z = Math.max(0.62, Math.min(1, avail / h));
+    if (z < 1) { view.style.zoom = z; e = extent(view); }
+    main.style.paddingTop = Math.max(0, top - e.top) + 'px';
   }
-  function queueFit() { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(function () { fitRaf = requestAnimationFrame(fitAuth); }); }
+  function queueFit() { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(function () { fitRaf = requestAnimationFrame(fitAuth); }); clearTimeout(queueFit.t); queueFit.t = setTimeout(fitAuth, 450); }
   var appEl = document.getElementById('app');
   if (appEl) new MutationObserver(queueFit).observe(appEl, { childList: true, subtree: true });
   window.addEventListener('resize', queueFit); window.addEventListener('orientationchange', queueFit);
