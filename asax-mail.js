@@ -138,6 +138,15 @@ pre.mx-src{max-height:60vh;overflow:auto;background:color-mix(in srgb,var(--void
 .mx-body a{word-break:break-all}
 button.mx-tg{background:none;cursor:pointer}button.mx-tg:hover{color:var(--text);border-color:var(--rim-hi)}
 .mx-kv{grid-template-columns:minmax(90px,130px) 1fr}.mx-kv>div{padding:9px 14px}
+.mx-mail{background:#fff;color:#111;border-radius:14px;padding:34px 22px 28px;text-align:center;font:14.5px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Arial,sans-serif;overflow:hidden}
+.mx-mail h3{font-size:21px;line-height:1.3;margin:20px 0 6px;color:#111;font-weight:700}
+.mx-mail p{margin:8px auto;max-width:440px;color:#4a4f5a}
+.mx-mail a{color:#2b6cb0;text-decoration:underline;text-underline-offset:2px;word-break:break-word}
+.mx-ci{margin:4px 0 26px}.mx-ci img{max-width:100%;max-height:64px;border:0!important;border-radius:0!important;margin:0 auto!important;display:inline-block!important}
+.mx-cb{margin:24px 0 30px}.mx-mail a.mx-btn{display:inline-block;background:#111;color:#fff;text-decoration:none;padding:13px 32px;border-radius:11px;font-weight:600;font-size:15px}
+.mx-ft{max-width:520px;margin:36px auto 0;padding-top:16px;border-top:1px solid #e3e5ea;text-align:left;font-size:12px;color:#808692}
+.mx-ft p{margin:4px 0;max-width:none;color:#808692}.mx-ft .mx-ci{margin:4px 0;display:inline}.mx-ft .mx-ci img{max-height:16px;margin:0 8px 0 0!important}
+.mx-rt{gap:4px}.mx-rt .btn.ic{padding:7px 8px}
 @container (max-width:560px){.mx-rb{padding:16px}.mx-dt{display:none}.mx-kv{grid-template-columns:1fr}.mx-kv>div:nth-child(odd){border-bottom:0;padding-bottom:0}.mx-kv>div:nth-last-child(2){border-bottom:0}.mx-rt .btn span{display:none}.mx-rb h2{font-size:20px}}
 @media(max-width:1000px){.mx-app,.mx-app.rail,.mx-app.lc,.mx-app.rail.lc{grid-template-columns:1fr}.mx-app.lc .mx-l{display:block}.mx-sw{display:none}.mx-app.rail .mx-fo button span{display:inline}.mx-app.rail .mx-fo button{justify-content:flex-start;padding:9px 11px}.mx-app.rail .mx-fo em{position:static;font-size:10px;padding:1px 7px}.mx-side{position:static}.mx-fo{flex-direction:row;overflow-x:auto}.mx-fo button{width:auto;white-space:nowrap}.mx-side .btn.primary,.mx-sh,.mx-ad2{display:none}.mx-hc{display:inline-flex}.mx-app.open .mx-l,.mx-app.open .mx-side,.mx-app:not(.open) .mx-r{display:none}.mx-back{display:inline-flex}.mx-ls{max-height:none}.mx-rb{padding:20px}.mx-kv{grid-template-columns:110px 1fr}.mx-rt .btn span{display:none}.mx-dt{display:none}}
 `;
@@ -185,8 +194,31 @@ function linkc(s){return esc(s).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g
 function safeHtml(h){h=String(h||'').replace(/<(script|iframe|object|form)[\s\S]*?<\/\1>/gi,'').replace(/<(embed|link|meta|base)\b[^>]*>/gi,'').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'').replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi,'$1=$2#$2');
  return '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src https: data:; style-src \'unsafe-inline\' https:; font-src https: data:"><base target="_blank"><style>body{margin:0;padding:16px;font:14px/1.6 Arial,sans-serif;color:#111;background:#fff;word-break:break-word}img{max-width:100%;height:auto}</style></head><body>'+h+'</body></html>'}
 function mxFit(f){try{const d=f.contentDocument;f.style.height=(d.documentElement.scrollHeight+4)+'px';if(!f._fit){f._fit=1;d.querySelectorAll('img').forEach(i=>i.addEventListener('load',()=>mxFit(f)));setTimeout(()=>mxFit(f),700)}}catch(e){}}
+const hasDesign=c=>!!c.html||(c.box==='in'&&!isInt(peer(c.peer).addr)&&/https?:\/\//.test(c.body||''));
+/* designed view for text-only mail: logo/images inline, "label + link" lines become buttons, footer set apart (the sender's full HTML design needs the backend HTML patch) */
+function smartMail(txt){
+ const t=String(txt||'').replace(/\[(https?:\/\/[^\]\s]+)\]/g,' $1 ');if(!/https?:\/\//.test(t))return null;
+ const imgU=u=>/\.(png|jpe?g|gif|webp)(\?|$)/i.test(u),foot=s=>/\b(PBC|Inc\.?|LLC|Ltd|GmbH)\b|©|unsubscribe|^\d{2,5}\s.+\b(St|Street|Ave|Avenue|Road|Rd)\b/i.test(s);
+ const A=(u,x)=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(x||lbl(u))}</a>`;
+ let h='',para=[],btn=false,ft=false;
+ const flush=()=>{if(!para.length)return;let p=para;para=[];if(p.length>1&&p[0].p.length<50&&!/[.:,;!?]$/.test(p[0].p)&&!ft){h+='<h3>'+esc(p[0].p)+'</h3>';p=p.slice(1)}h+='<p>'+p.map(x=>x.h).join('<br>')+'</p>'};
+ t.split('\n').map(s=>s.trim()).forEach(s=>{
+  if(!s){flush();return}
+  if(!ft&&foot(s)){flush();ft=true;h+='<div class="mx-ft">'}
+  const m=/^(.*?)\s*(https?:\/\/\S+?)[.,;)]*$/.exec(s);
+  if(!m){para.push({p:s,h:linkc(s)});return}
+  const u=m[2],lab=m[1].trim();
+  if(imgU(u)){flush();h+=`<div class="mx-ci"><img src="${esc(u)}" alt="${esc(lab)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'"></div>`;return}
+  if(lab){para.push({p:s,h:esc(lab)+' '+A(u)});return}
+  const prev=para.length?para[para.length-1]:null;
+  if(!prev){para.push({p:u,h:A(u)});return}
+  if(!btn&&!ft&&prev.p.length<40&&para.length<=2){para.pop();flush();h+=`<div class="mx-cb"><a class="mx-btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(prev.p)}</a></div>`;btn=true;return}
+  const pl=prev.p.match(/^[·•|\s-]*/)[0],rest=prev.p.slice(pl.length),ix=Math.max(rest.lastIndexOf('? '),rest.lastIndexOf('. '),rest.lastIndexOf(': '),rest.lastIndexOf('! ')),pre=pl+(ix>=0?rest.slice(0,ix+2):''),lk=prev.p.slice(pre.length);
+  para.pop();para.push({p:prev.p,h:esc(pre)+A(u,lk.length<=40?lk:'')})});
+ flush();if(ft)h+='</div>';return h?`<div class="mx-mail">${h}</div>`:null}
 function bodyHtml(c){
  if(c.html&&MS.mode==='html')return `<iframe class="mx-fr" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcdoc="${esc(safeHtml(c.html))}" onload="mxFit(this)"></iframe>`;
+ if(!c.html&&MS.mode==='html'&&hasDesign(c)){const sm=smartMail(c.body);if(sm)return sm}
  const txt=String(c.body||''),lines=txt.split('\n'),long=lines.length>40||txt.length>3000,ex=!!MS.fullb[c.id],t=long&&!ex?lines.slice(0,24).join('\n').slice(0,2000):txt;
  return `<div class="mx-body">${rbody(t)}</div>`+(long?`<button class="btn mini mx-more" onclick="mxFull('${esc(c.id)}')">${ex?'Show less':'Show full message'}</button>`:'')}
 function rbody(t){let h='',q=[],b=[];const fq=()=>{if(q.length){h+='<blockquote>'+linkc(q.join('\n'))+'</blockquote>';q=[]}},fb=()=>{if(b.length){h+=linkc(b.join('\n'));b=[]}};
@@ -263,7 +295,7 @@ function reader(){const c=MS.cur;if(!c)return `<div class="card mx-rd mx-empty">
   :intl?`<div class="mx-sec ok">${I.shield}<div><b>Verified ASAX sender</b>This message was sent from inside ASAX MAIL and never left ASAX CLOUD.</div></div>`
   :`<div class="mx-sec wn">${I.warn}<div><b>External sender</b>This came from outside ASAX and the sender is not verified. Be careful with links and attachments.</div></div>`;
  return `<div class="card mx-rd"><div class="mx-rt">${tool}</div><div class="mx-rb"><h2>${esc(c.subject||'(no subject)')}</h2>
- <div class="mx-tags">${bl?`<span class="mx-tg">${bl}</span>`:''}${c.box==='draft'?'':out||intl?`<span class="mx-tg ok">${I.shield}${out?'Sent securely':'Verified ASAX'}</span>`:`<span class="mx-tg wn">${I.warn}External</span>`}${c.star?`<span class="mx-tg wn">★ Starred</span>`:''}${(c.att&&c.att.length)?`<span class="mx-tg">${I.clip}${c.att.length} attachment${c.att.length>1?'s':''}</span>`:''}${c.html?`<button class="mx-tg" onclick="mxMode()">${MS.mode==='html'?'View as text':'View original design'}</button>`:''}</div>
+ <div class="mx-tags">${bl?`<span class="mx-tg">${bl}</span>`:''}${c.box==='draft'?'':out||intl?`<span class="mx-tg ok">${I.shield}${out?'Sent securely':'Verified ASAX'}</span>`:`<span class="mx-tg wn">${I.warn}External</span>`}${c.star?`<span class="mx-tg wn">★ Starred</span>`:''}${(c.att&&c.att.length)?`<span class="mx-tg">${I.clip}${c.att.length} attachment${c.att.length>1?'s':''}</span>`:''}${hasDesign(c)?`<button class="mx-tg" onclick="mxMode()">${MS.mode==='html'?'View as plain text':'View designed'}</button>`:''}</div>
  <div class="mx-meta">${av(out?c.addr||'me':(p.name||p.addr),44)}<div class="mx-mi"><b>${esc(nm)}</b><span class="ad">&lt;${esc(adr)}&gt;</span><div class="mx-to">to ${esc(out?rcp.join(', ')||'(no recipient)':'me ('+(c.addr?c.addr+'@'+MS.domain:MS.address)+')')}<button onclick="mxDet()">${MS.det?'Hide details':'Show details'}</button></div></div><div class="mx-dt">${esc(full(c.at))}</div></div>
  ${ban}${body}${atts}<div class="mx-act"><button class="btn primary" onclick="${c.box==='draft'?`mxOpen('${esc(c.id)}')`:'mxReply()'}">${I.reply} ${c.box==='draft'?'Edit draft':'Reply'}</button><button class="btn" onclick="mxFwd()">${I.fwd} Forward</button></div>
  <div class="mx-dh" onclick="mxDet()"><span>Delivery &amp; security</span><button>${MS.det?'Hide':'Show'}</button></div><div class="mx-acc${MS.det?' open':''}"><div>${details(c,out,rcp,intl,p)}</div></div></div></div>`}
