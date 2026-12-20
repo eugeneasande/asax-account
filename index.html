@@ -374,6 +374,55 @@ button.tb-pill:hover{color:#fff;border-color:var(--rim-hi)}
 [data-theme=light] .pkf-top .pkmini{color:var(--text)}
 [data-theme=light] .pkf-row .ic{color:var(--text);background:rgba(15,20,35,.04)}
 [data-theme=light] .pk-hint{color:#a96a00;border-color:rgba(169,106,0,.4)}
+
+/* ── mini apps ── */
+#island{z-index:450}
+.navb{display:inline-block;min-width:16px;height:16px;border-radius:8px;background:#ff4d4d;color:#fff;font:700 10px/16px var(--sans);text-align:center;padding:0 4px;margin-left:5px;font-style:normal;vertical-align:1px}
+@media(max-width:600px){nav button[data-v=developers],nav button[data-v=activity],nav button[data-v=location]{display:none}}
+.aphd{font:500 10.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);margin:26px 2px 12px}
+.apgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+@media(max-width:600px){.apgrid{grid-template-columns:repeat(2,1fr);gap:10px}}
+.aptile{position:relative;text-align:left;display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:20px;border:1px solid var(--rim);background:var(--grad);box-shadow:var(--shadow);cursor:pointer;transition:.25s var(--ease);color:var(--text)}
+.aptile:hover{transform:translateY(-3px);border-color:var(--rim-hi)}.aptile:active{transform:scale(.97)}
+.aptile b{font-weight:600;font-size:14.5px;margin-top:8px}
+.aptile span{font-size:12.5px;color:var(--text-3);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.apic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-weight:700;font-size:21px;color:#fff;background:linear-gradient(150deg,var(--c),color-mix(in srgb,var(--c) 55%,#000));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 24px -10px var(--c);overflow:hidden;flex:none}
+.apic img{width:100%;height:100%;object-fit:cover}
+.apbadge{position:absolute;top:12px;right:12px;min-width:20px;height:20px;border-radius:10px;background:#ff4d4d;color:#fff;font:700 11px/20px var(--sans);text-align:center;padding:0 6px;font-style:normal;box-shadow:0 0 0 2px var(--void)}
+.aprow{display:flex;gap:16px;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none}.aprow::-webkit-scrollbar{display:none}
+.aprec{position:relative;flex:none;width:70px;display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:0;cursor:pointer;color:var(--text)}
+.aprec b{font-size:11.5px;font-weight:500;color:var(--text-2);max-width:70px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.aprec .apbadge{top:-5px;right:0}
+#mini{position:fixed;inset:0;z-index:400;background:var(--void);color:var(--text);display:flex;flex-direction:column;animation:mnUp .38s var(--ease) both}
+@keyframes mnUp{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+#mini iframe{flex:1;width:100%;border:0;background:#fff;display:block}
+.mn-splash{position:absolute;inset:0;z-index:3;background:var(--void);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .35s,visibility .35s}
+#mini.ready .mn-splash{opacity:0;visibility:hidden;pointer-events:none}
+.mn-back{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;width:44px;height:44px;border-radius:50%;border:0;background:none;color:var(--text);display:grid;place-items:center;cursor:pointer}
+.mn-back svg{width:24px;height:24px}
+.mn-id{display:flex;flex-direction:column;align-items:center;width:min(86%,420px)}
+.mn-id .apic{width:84px;height:84px;border-radius:26px;font-size:34px}
+.mn-id h2{margin:26px 0 14px;font-size:21px;font-weight:550;text-align:center}
+.mn-bar{width:100%;height:5px;border-radius:5px;background:var(--rim-hi);overflow:hidden}
+.mn-bar i{display:block;height:100%;width:8%;border-radius:5px;background:var(--c,var(--ok));transition:width .3s var(--ease)}
+.mn-err{margin-top:16px;color:var(--danger);font-size:14px;text-align:center;min-height:0}
+.mn-cap{position:absolute;z-index:6;top:calc(env(safe-area-inset-top,0px) + 8px);right:12px;display:flex;align-items:center;height:34px;border-radius:999px;background:rgba(246,246,248,.92);border:1px solid rgba(0,0,0,.1);box-shadow:0 4px 18px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#1b1d22}
+.mn-cap button{width:46px;height:34px;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer}
+.mn-cap u{width:1px;height:16px;background:rgba(0,0,0,.2)}.mn-cap svg{width:20px;height:20px;stroke-width:1.8}
+#mnSh{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;justify-content:flex-end;animation:rise .2s var(--ease) both}
+.mn-bd{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+.mn-box{position:relative;border-radius:18px 18px 0 0;overflow:hidden;background:var(--surface);color:var(--text);animation:mnSlide .34s var(--ease) both;padding-bottom:env(safe-area-inset-bottom,0px);max-height:88%;overflow-y:auto}
+@keyframes mnSlide{from{transform:translateY(100%)}to{transform:none}}
+#mnSh.out{opacity:0;transition:opacity .2s}
+.mn-top{padding:18px 20px 24px;background:var(--surface-2)}
+.mn-h{display:flex;align-items:center;gap:12px;font-size:17px}.mn-h b{font-weight:550;flex:1}.mn-h svg{width:18px;height:18px;color:var(--text-3)}.mn-h.click{cursor:pointer}
+.mn-bk{background:none;border:0;color:var(--text);cursor:pointer;width:32px;height:32px;display:grid;place-items:center;margin-left:-6px}
+.mn-acts{display:flex;gap:22px;margin-top:26px}
+.mn-act{display:flex;flex-direction:column;align-items:center;gap:9px;background:none;border:0;color:var(--text);cursor:pointer;font-size:14px}
+.mn-act i{width:68px;height:68px;border-radius:18px;background:var(--surface);display:grid;place-items:center;border:1px solid var(--rim);transition:transform .2s var(--spring)}
+.mn-act:active i{transform:scale(.93)}.mn-act svg{width:28px;height:28px}
+.mn-cancel{display:block;width:100%;padding:18px;background:var(--surface);border:0;border-top:1px solid var(--rim);font-size:18px;color:var(--text);cursor:pointer}
+.mn-top .item{padding:13px 0}.mn-top .kv{padding:11px 0}
 </style>
 <style id="ax-brand">
 .brand .orbit{position:relative;flex:none;width:34px;height:34px;border-radius:12px;padding:2px;overflow:hidden;display:grid;place-items:center;background:var(--rim);box-shadow:0 0 18px -4px rgba(190,200,230,.45)}
@@ -477,7 +526,7 @@ nav::-webkit-scrollbar{display:none} /* keep the tab strip clean */
 <header>
   <div class="brand" onclick="go('home')"><div class="orbit"><div class="logo"><img src="/asax-account.jpeg" alt=""></div></div><span class="wm"><b>ASAX</b> <small>ACCOUNT</small></span></div>
   <nav id="nav" class="hide">
-    <button data-v="home">Home</button><button data-v="personal">Personal</button><button data-v="security">Security</button><button data-v="systems">Systems</button><button data-v="developers">Developers</button><button data-v="activity">Activity</button><button data-v="location">Location</button><button data-v="finance" id="navFin" class="hide">Wallet<span class="finbadge">ASAX FINANCE</span></button><button data-v="settings">Settings</button>
+    <button data-v="home">Home</button><button data-v="apps">Apps<i class="navb hide" id="navAppsB"></i></button><button data-v="personal">Personal</button><button data-v="security">Security</button><button data-v="systems">Systems</button><button data-v="developers">Developers</button><button data-v="activity">Activity</button><button data-v="location">Location</button><button data-v="finance" id="navFin" class="hide">Wallet<span class="finbadge">ASAX FINANCE</span></button><button data-v="settings">Settings</button>
   </nav>
   <div class="right"><button class="bell" id="themeBtn" type="button" aria-label="Appearance and lighting" onclick="toggleTheme()"></button><button class="bell hide" id="bell" title="Notifications" onclick="go('notifications')"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg><i class="badge hide" id="badge">0</i></button>
     <button class="btn ghost so hide" id="so" onclick="signOut()">Sign out</button><div class="avatar hide" id="hdrAv" onclick="go('personal')"></div><button class="btn ghost so" id="devLink" onclick="go('developers')">Developers</button><span class="chip" id="hdrChip">ONE ACCOUNT · EVERY ASAX SYSTEM</span></div>
@@ -589,7 +638,7 @@ const ICONS={user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path 
 const MARK='<img src="/asax-account.jpeg" alt="ASAX ACCOUNT" style="width:28px;height:28px;border-radius:9px;object-fit:cover;display:block">';
 
 /* ── data layer: cached state → instant paint → silent background sync (only what changed repaints) ── */
-const ST={},HS={},AGE={},ALL=['me','sessions','devices','passkeys','activity','notifs','services','prefs'],NEED={finance:['me','prefs'],settings:['me','prefs'],home:['me'],personal:['me'],security:['sessions','devices','passkeys'],systems:['me'],developers:['services'],activity:['activity'],notifications:['notifs']};
+const ST={},HS={},AGE={},ALL=['me','sessions','devices','passkeys','activity','notifs','services','prefs'],NEED={finance:['me','prefs'],settings:['me','prefs'],home:['me'],personal:['me'],security:['sessions','devices','passkeys'],systems:['me'],developers:['services'],activity:['activity'],notifications:['notifs'],apps:['me','notifs','services']};
 let SECV=null,Q=Promise.resolve(),pend=0,tickN=0,failN=0,cT;
 const hsh=o=>{const t=JSON.stringify(o);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h};
 const curView=()=>{const v=(location.hash.slice(1)||'home').split('?')[0];return RV[v]?v:'home'};
@@ -622,7 +671,7 @@ function node(a,b){if(a.nodeType!==1){if(a.nodeValue!==b.nodeValue)a.nodeValue=b
 function patch(cur,html){const t=document.createElement('template');t.innerHTML=html;kids(cur,t.content)}
 function mount(v,html){const cur=app.firstElementChild;if(cur&&cur.dataset.v===v){patch(cur,html);return}clearInterval(chT);app.innerHTML='<div class="view" data-v="'+v+'">'+html+'</div>';window.scrollTo({top:0})}
 function repaint(){try{navSync()}catch(e){}const cur=app.firstElementChild;if(!cur||!cur.dataset.v||!TOKEN||!ME&&cur.dataset.v!=='developers')return;const v=curView();if(cur.dataset.v===v)patch(cur,RV[v]())}
-const RV={finance:RFinance,settings:RSettings,home:RHome,personal:RPersonal,security:RSecurity,systems:RSystems,developers:RDev,activity:RActivity,notifications:RNotifs};
+const RV={apps:RApps,finance:RFinance,settings:RSettings,home:RHome,personal:RPersonal,security:RSecurity,systems:RSystems,developers:RDev,activity:RActivity,notifications:RNotifs};
 function view(v){try{navSync()}catch(e){}mount(v,RV[v]());need(NEED[v]);if(v==='finance')finLoad();else if(FIN.pin||FIN.data)finLock(true)}
 function vHome(){view('home')}function vPersonal(){view('personal')}function vSecurity(){view('security')}function vSystems(){view('systems')}function vDev(){view('developers')}function vActivity(){view('activity')}function vNotifs(){view('notifications')}
 
@@ -874,8 +923,92 @@ function showDetails(sv,api,what){const L=[['System ID',sv.id],['Secret',sv.secr
 async function rotSvc(){const pw=await askPw('Rotate secret','The old secret stops working immediately. Update your server afterwards.','Rotate');if(!pw)return;try{const r=await api('rotateSecret',{id:SEL,password:pw});ok('New secret created');await need(['services'],1);showDetails(r.service,r.api,'has a new secret')}catch(e){bad(e.message)}}
 async function delSvc(){const pw=await askPw('Delete system','People will no longer be able to sign in to it with ASAX ACCOUNT.','Delete',true);if(!pw)return;try{await api('deleteService',{id:SEL,password:pw});SEL=null;ok('System deleted');need(['services'],1)}catch(e){bad(e.message)}}
 
+/* ═════ MINI APPS · listed under Apps, opened full-screen in a sandbox ═════
+   Add an app = add one line to APPS. Systems you register under Developers appear automatically.
+   Apps can talk to ASAX ACCOUNT with window.parent.postMessage({type:'asax:badge',count:3},'https://accounts.asax.co.ke')
+   (also 'asax:ready', 'asax:close', 'asax:notify' {title,body}). */
+const APPS=[
+ {id:'finance',name:'ASAX FINANCE',desc:'Payments, ledgers and staff operations',url:'https://finance.asax.co.ke',cat:'Money',color:'#2f8a4e',service:'finance'}
+];
+const APPB={};let MINI=null,mnSkip=false;
+const appClr=a=>a.color||('hsl('+(hsh(a.id)%360)+' 52% 42%)');
+function appsAll(){const out=[],seen={};APPS.forEach(a=>{seen[a.id]=1;out.push(a)});
+  ((ST.services&&ST.services.services)||[]).forEach(s=>{if(seen[s.id]||!s.origins||!s.origins[0])return;seen[s.id]=1;out.push({id:s.id,name:s.name,desc:s.description||'Your system',url:s.origins[0],cat:'Your systems',service:s.id})});
+  return out}
+function appIc(a,sz){return '<div class="apic" style="--c:'+appClr(a)+(sz?';width:'+sz+'px;height:'+sz+'px;font-size:'+Math.round(sz*.4)+'px;border-radius:'+Math.round(sz*.3)+'px':'')+'">'+(a.icon?'<img src="'+esc(a.icon)+'" alt="">':esc(String(a.name||'?').trim().split(/\s+/).pop().charAt(0).toUpperCase()))+'</div>'}
+function appBadge(a){if(lsGet('asax_app_nb_'+a.id)==='1')return 0;let n=APPB[a.id]||0;const h=host(a.url);((ST.notifs&&ST.notifs.items)||[]).forEach(x=>{if(!x.read&&(x.app===a.id||(x.link&&host(x.link)===h)))n++});return n}
+function appsNavBadge(){const b=$('#navAppsB');if(!b)return;const n=ME?appsAll().reduce((t,a)=>t+appBadge(a),0):0;b.textContent=n>9?'9+':n;b.classList.toggle('hide',!n)}
+function RApps(){const H=head('Apps','Mini apps that open securely inside your ASAX ACCOUNT.'),all=appsAll();
+  if(!all.length)return H+'<div class="card"><div class="empty">No apps yet.</div></div>';
+  let rec=[];try{rec=JSON.parse(lsGet('asax_apps_recent')||'[]').map(id=>all.find(a=>a.id===id)).filter(Boolean).slice(0,6)}catch(e){}
+  const bd=a=>{const n=appBadge(a);return n?'<i class="apbadge">'+(n>9?'9+':n)+'</i>':''};
+  const tile=a=>`<button class="aptile" data-k="ap${esc(a.id)}" onclick="miniOpen('${esc(a.id)}')">${appIc(a)}${bd(a)}<b>${esc(a.name)}</b><span>${esc(a.desc||'')}</span></button>`;
+  const cats={};all.forEach(a=>(cats[a.cat||'Apps']=cats[a.cat||'Apps']||[]).push(a));
+  return H+(rec.length?`<div class="aphd">Recent</div><div class="aprow">${rec.map(a=>`<button class="aprec" data-k="rc${esc(a.id)}" onclick="miniOpen('${esc(a.id)}')">${appIc(a)}${bd(a)}<b>${esc(a.name)}</b></button>`).join('')}</div>`:'')
+    +Object.keys(cats).map(c=>`<div class="aphd">${esc(c)}</div><div class="apgrid">${cats[c].map(tile).join('')}</div>`).join('')}
+const MNI={gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>',
+ info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.1"/></svg>',re:'<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 4.5V11h-6.5"/></svg>',
+ dots:'<svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>',x:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/></svg>',
+ back:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',chev:'<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'};
+async function miniOpen(id){
+  const a=appsAll().find(x=>x.id===id);if(!a)return;if(!TOKEN||!ME)return bad('Sign in first');
+  let origin='';try{origin=new URL(a.url).origin}catch(e){return bad('This app has no valid address')}
+  if(MINI)mnTeardown();
+  try{const r=JSON.parse(lsGet('asax_apps_recent')||'[]').filter(x=>x!==id);r.unshift(id);lsSet('asax_apps_recent',JSON.stringify(r.slice(0,8)))}catch(e){}
+  lsSet('asax_app_last_'+id,String(Date.now()));
+  const el=document.createElement('div');el.id='mini';el.style.setProperty('--c',appClr(a));
+  el.innerHTML=`<div class="mn-splash"><button class="mn-back" aria-label="Close" id="mnBk">${MNI.back}</button><div class="mn-id">${appIc(a)}<h2>${esc(a.name)}</h2><div class="mn-bar"><i id="mnP"></i></div><p class="mn-err" id="mnE"></p><button class="btn mini" id="mnR" style="margin-top:14px" hidden>Try again</button></div></div>
+  <iframe id="mnF" title="${esc(a.name)}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" allow="clipboard-write; geolocation" referrerpolicy="strict-origin"></iframe>
+  <div class="mn-cap"><button id="mnM" aria-label="Menu">${MNI.dots}</button><u></u><button id="mnX" aria-label="Close">${MNI.x}</button></div>`;
+  document.body.appendChild(el);document.body.style.overflow='hidden';
+  const M=MINI={a,el,f:el.querySelector('#mnF'),origin,prog:8,done:false,iv:0,to:0,msg:null};
+  M.msg=e=>{if(MINI!==M||e.source!==M.f.contentWindow||e.origin!==M.origin)return;const d=e.data;if(!d||typeof d!=='object')return;
+    if(d.type==='asax:ready')mnDone();
+    else if(d.type==='asax:badge'){APPB[a.id]=Math.max(0,Math.min(999,+d.count||0));repaint()}
+    else if(d.type==='asax:notify')island('info',String(d.title||a.name).slice(0,60),String(d.body||'').slice(0,140));
+    else if(d.type==='asax:close')miniClose()};
+  addEventListener('message',M.msg);
+  el.querySelector('#mnBk').onclick=el.querySelector('#mnX').onclick=()=>miniClose();
+  el.querySelector('#mnM').onclick=()=>mnSheet('menu');el.querySelector('#mnR').onclick=()=>mnLoad();
+  try{history.pushState({mini:1},'',location.href)}catch(e){}
+  mnLoad()}
+function mnProg(){const M=MINI;if(!M)return;const p=M.el.querySelector('#mnP');if(p)p.style.width=Math.min(100,M.prog)+'%'}
+async function mnLoad(){const M=MINI;if(!M)return;M.done=false;mnSheet();
+  M.el.classList.remove('ready');M.f.onload=null;M.f.removeAttribute('src');
+  const E=M.el.querySelector('#mnE'),R=M.el.querySelector('#mnR');E.textContent='';R.hidden=true;
+  M.prog=8;mnProg();clearInterval(M.iv);M.iv=setInterval(()=>{if(M.done)return;M.prog+=(88-M.prog)*.07;mnProg()},180);
+  clearTimeout(M.to);M.to=setTimeout(()=>{if(MINI===M&&!M.done)mnFail('This app is taking too long to open.')},20000);
+  let src=M.a.url;
+  if(M.a.service){try{const r=await api('issueTicket',{service:M.a.service,returnUrl:M.a.url});if(MINI!==M)return;src=r.returnUrl.split('#')[0]+'#asax_ticket='+r.ticket}catch(e){if(MINI===M)mnFail(e.message||'Could not sign you in to this app.');return}}
+  if(MINI!==M)return;M.f.onload=()=>{if(MINI===M)mnDone()};M.f.src=src}
+function mnDone(){const M=MINI;if(!M||M.done)return;M.done=true;clearInterval(M.iv);clearTimeout(M.to);M.prog=100;mnProg();
+  setTimeout(()=>{if(MINI===M)M.el.classList.add('ready')},240);
+  try{M.f.contentWindow.postMessage({type:'asax:init',skin:curSkin(),user:{uid:ME.uid,name:ME.name,email:ME.email}},M.origin)}catch(e){}}
+function mnFail(msg){const M=MINI;if(!M)return;M.done=true;clearInterval(M.iv);clearTimeout(M.to);M.el.classList.remove('ready');M.el.querySelector('#mnE').textContent=msg;M.el.querySelector('#mnR').hidden=false}
+function mnTeardown(){const M=MINI;if(!M)return;MINI=null;clearInterval(M.iv);clearTimeout(M.to);removeEventListener('message',M.msg);M.f.onload=null;M.el.remove();document.body.style.overflow='';try{repaint()}catch(e){}}
+function miniClose(){if(!MINI)return;mnTeardown();if(history.state&&history.state.mini){mnSkip=true;history.back()}}
+addEventListener('popstate',()=>{if(mnSkip){mnSkip=false;return}if(MINI)mnTeardown()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!MINI)return;e.preventDefault();if(MINI.el.querySelector('#mnSh'))mnSheet();else miniClose()});
+function mnSheet(v){const M=MINI;if(!M)return;let s=M.el.querySelector('#mnSh');
+  if(!v){if(s){s.classList.add('out');setTimeout(()=>s.remove(),210)}return}
+  if(!s){s=document.createElement('div');s.id='mnSh';M.el.appendChild(s)}
+  const a=M.a,nb=lsGet('asax_app_nb_'+a.id)==='1',last=+lsGet('asax_app_last_'+a.id)||Date.now();let top='';
+  if(v==='menu')top=`<div class="mn-h click" onclick="mnSheet('about')">${appIc(a,38)}<b>${esc(a.name)}</b>${MNI.chev}</div><div class="mn-acts">${[['setting','Setting',MNI.gear,"mnSheet('setting')"],['about','About',MNI.info,"mnSheet('about')"],['reopen','Reopen',MNI.re,'mnLoad()']].map(x=>`<button class="mn-act" onclick="${x[3]}"><i>${x[2]}</i>${x[1]}</button>`).join('')}</div>`;
+  else if(v==='setting')top=`<div class="mn-h"><button class="mn-bk" onclick="mnSheet('menu')" aria-label="Back">${MNI.back}</button><b>Setting</b></div>
+    <div class="item" style="margin-top:8px"><div class="meta"><b>Badge on Apps</b><span>Show this app's unread count</span></div><button class="tg ${nb?'':'on'}" role="switch" aria-checked="${!nb}" onclick="mnBadgeToggle()"><i></i></button></div>
+    <div class="item"><div class="meta"><b>Open in browser</b><span>${esc(host(a.url))}</span></div><a class="link" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Open</a></div>
+    <div class="item"><div class="meta"><b>Remove from recent</b><span>Hides it from the Recent row</span></div><button class="link" onclick="mnUnrecent()">Remove</button></div>`;
+  else top=`<div class="mn-h"><button class="mn-bk" onclick="mnSheet('menu')" aria-label="Back">${MNI.back}</button><b>About</b></div>
+    <div style="display:flex;align-items:center;gap:14px;margin:14px 0 6px">${appIc(a,56)}<div><b style="font-size:18px;font-weight:600">${esc(a.name)}</b><div style="color:var(--text-3);font-size:13px">${esc(a.cat||'App')}</div></div></div>
+    <p style="color:var(--text-2);font-size:14px;margin:6px 0 10px">${esc(a.desc||'')}</p>
+    <div class="kv"><span>Address</span><span>${esc(host(a.url))}</span></div><div class="kv"><span>Shared with it</span><span style="text-align:right">Your name and email</span></div>
+    <div class="kv"><span>Isolation</span><span style="text-align:right">Sandboxed, can't read your account</span></div><div class="kv"><span>Opened</span><span>${ago(last)}</span></div>`;
+  s.classList.remove('out');s.innerHTML=`<div class="mn-bd" onclick="mnSheet()"></div><div class="mn-box"><div class="mn-top">${top}</div><button class="mn-cancel" onclick="mnSheet()">Cancel</button></div>`}
+function mnBadgeToggle(){const a=MINI.a;lsSet('asax_app_nb_'+a.id,lsGet('asax_app_nb_'+a.id)==='1'?null:'1');mnSheet('setting');try{repaint()}catch(e){}}
+function mnUnrecent(){const id=MINI.a.id;try{lsSet('asax_apps_recent',JSON.stringify(JSON.parse(lsGet('asax_apps_recent')||'[]').filter(x=>x!==id)))}catch(e){}ok('Removed from recent');mnSheet()}
+
 /* ASAX PAY lives in /asax-pay.js */
-function navSync(){const b=$('#navFin');if(b)b.classList.toggle('hide',!(ME&&finLinked()&&payOn()));fitNav()}
+function navSync(){try{appsNavBadge()}catch(e){}const b=$('#navFin');if(b)b.classList.toggle('hide',!(ME&&finLinked()&&payOn()));fitNav()}
 /* keep every nav tab reachable on desktop */
 function fitNav(){try{const h=document.querySelector('header'),n=$('#nav');if(!h||!n)return;
  const set=v=>{h.classList.toggle('stack',v);document.body.classList.toggle('stack',v)};
@@ -1065,10 +1198,11 @@ document.body.appendChild(pal);
 let items=[],vis=[],sel=0;
 function cmds(){
   const c=[],nav=(l,v,k)=>c.push({g:'Go to',l,k:k||'',run:()=>go(v)});
-  nav('Home','home');nav('Personal info','personal','profile name phone');nav('Security','security','password passkeys devices sessions');nav('Systems','systems','connected');nav('Developers','developers','api sign in');nav('Activity','activity','history log');nav('Notifications','notifications','alerts');nav('Settings','settings','preferences');
+  nav('Home','home');nav('Apps','apps','mini apps external');nav('Personal info','personal','profile name phone');nav('Security','security','password passkeys devices sessions');nav('Systems','systems','connected');nav('Developers','developers','api sign in');nav('Activity','activity','history log');nav('Notifications','notifications','alerts');nav('Settings','settings','preferences');
   const f=$('#navFin');if(f&&!f.classList.contains('hide'))nav('Finance','finance','asax finance pay wallet');
   c.push({g:'Go to',l:'Live location',k:'map track devices',run:()=>location.assign('location.html')});
   ((ST.me&&ST.me.systems)||[]).forEach(s=>c.push({g:'Your systems',l:s.name,h:'last used '+ago(s.lastAt),k:'system',run:()=>go('systems')}));
+  appsAll().forEach(a=>c.push({g:'Apps',l:a.name,h:a.cat||'',k:'app open mini '+(a.desc||''),run:()=>miniOpen(a.id)}));
   c.push({g:'Actions',l:'Copy account ID',h:ME.uid,k:'uid',run:()=>copy(ME.uid)});
   c.push({g:'Actions',l:'Copy email',h:ME.email,k:'mail',run:()=>copy(ME.email)});
   c.push({g:'Actions',l:'Appearance & lighting',k:'theme light dark oled warm brightness appearance',run:()=>toggleTheme()});
