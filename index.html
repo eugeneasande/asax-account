@@ -1134,13 +1134,15 @@ function axEnrich(a){const k=axKind(a);a._k=k;if(!a.color&&k.color)a.color=k.col
   if(['Apps','Your systems','Tools'].indexOf(a.cat)>=0&&k.cat)a.cat=k.cat;
   const d=String(a.desc||'').trim().toLowerCase(),n=String(a.name||'').trim().toLowerCase();
   if(k.blurb&&(!d||d===n||axSim(d,n)>.7||['added to your account','your system','asax system'].indexOf(d)>=0))a.desc=k.blurb}
+const axUL=u=>{try{const x=new URL(u);return x.host.replace(/^www\./,'')+(x.pathname&&x.pathname!=='/'?x.pathname.replace(/\/$/,''):'')}catch(e){return String(u)}};
 function appsAll(){const out=[],seen={},kids={};
   const add=a=>{if(!a||!a.id||seen[a.id])return;seen[a.id]=1;out.push(Object.assign({},a))};
   APPS.forEach(add);
   AXREG.forEach(a=>{if(a.parent)(kids[a.parent]=kids[a.parent]||[]).push(a);else add(a)});
-  ((ST.services&&ST.services.services)||[]).forEach(s=>{if(seen[s.id]||!s.origins||!s.origins[0])return;add({id:s.id,name:s.name,desc:s.description||'Your system',url:s.origins[0],cat:'Your systems',service:s.id})});
+  ((ST.services&&ST.services.services)||[]).forEach(s=>{if(seen[s.id]||!s.origins||!s.origins[0])return;add({id:s.id,name:s.name,desc:s.description||'Your system',url:s.origins[0],urls:s.origins,cat:'Your systems',service:s.id})});
   out.forEach(a=>{const L=[];
     if(a.launchers&&a.launchers.length)a.launchers.forEach(l=>L.push(l));
+    else if(Array.isArray(a.urls)&&a.urls.filter(Boolean).length>1&&!a.run){const seen2={};a.urls.filter(u=>u&&!seen2[u]&&(seen2[u]=1)).forEach(u=>L.push({label:axUL(u),desc:u,inherit:true,run:()=>miniOpen(Object.assign({},a,{url:u}))}))}
     else if(a.url||a.service||a.run)L.push({label:a.name,desc:a.desc,run:a.run||null});
     if(a.id==='finance'){try{if(finLinked()&&payOn())L.push({label:'ASAX Pay',desc:'Wallet, send and receive money',color:'#c58a1b',run:()=>go('finance')})}catch(e){}}
     (kids[a.id]||[]).forEach(c=>L.push({label:c.name,desc:c.desc,color:c.color,run:c.run||(c.url||c.service?()=>miniOpen(c):null)}));
@@ -1197,7 +1199,7 @@ function axRun(id,i){const a=appsAll().find(x=>x.id===id);if(!a)return;axClose()
   try{if(L&&L.run)L.run();else if(a.run)a.run();else miniOpen(id)}catch(e){try{bad('Could not open this app')}catch(_){}}}
 function axPick(id){const a=appsAll().find(x=>x.id===id);if(!a)return;axClose();const pin=axPins().indexOf(id)>=0;
   const el=document.createElement('div');el.id='axPick';
-  el.innerHTML=`<div class="axp-bd" data-ax="close"></div><div class="axp-box" role="dialog" aria-modal="true" aria-label="Open ${esc(a.name)}" style="--c:${appClr(a)}"><div class="axp-grab"></div><div class="axp-hd">${appIc(a,46)}<div><b>${esc(a.name)}</b><span>Choose what to open</span></div><button type="button" class="axp-x" data-ax="close" aria-label="Close">${AXI.x}</button></div><div class="axp-list">${a.launchers.map((l,i)=>`<button type="button" class="axp-it" data-ax="run" data-id="${esc(id)}" data-i="${i}"><i class="axli ai" style="--c:${l.color||(axKind(String(l.label||'')).color)||appClr(a)}">${l.svg||axKind(String(l.label||'')).svg}</i><div><b>${esc(l.label)}</b><span>${esc(l.desc||'')}</span></div>${AXI.chev}</button>`).join('')}</div><button type="button" class="axp-pin" data-ax="pinp" data-id="${esc(id)}">${pin?'Unpin from top':'Pin to top'}</button></div>`;
+  el.innerHTML=`<div class="axp-bd" data-ax="close"></div><div class="axp-box" role="dialog" aria-modal="true" aria-label="Open ${esc(a.name)}" style="--c:${appClr(a)}"><div class="axp-grab"></div><div class="axp-hd">${appIc(a,46)}<div><b>${esc(a.name)}</b><span>Choose what to open</span></div><button type="button" class="axp-x" data-ax="close" aria-label="Close">${AXI.x}</button></div><div class="axp-list">${a.launchers.map((l,i)=>`<button type="button" class="axp-it" data-ax="run" data-id="${esc(id)}" data-i="${i}"><i class="axli ai" style="--c:${l.color||(l.inherit?null:axKind(String(l.label||'')).color)||appClr(a)}">${l.svg||(l.inherit?axKind(a):axKind(String(l.label||''))).svg}</i><div><b>${esc(l.label)}</b><span>${esc(l.desc||'')}</span></div>${AXI.chev}</button>`).join('')}</div><button type="button" class="axp-pin" data-ax="pinp" data-id="${esc(id)}">${pin?'Unpin from top':'Pin to top'}</button></div>`;
   document.body.appendChild(el);const f=el.querySelector('.axp-it');if(f)f.focus()}
 document.addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('.axt');if(!t)return;const r=t.getBoundingClientRect();t.style.setProperty('--mx',(e.clientX-r.left)+'px');t.style.setProperty('--my',(e.clientY-r.top)+'px')},{passive:true});
 try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',e=>{if(lsGet('asax_skin')||lsGet('asax_theme'))return;const v=e.matches?'light':'dark',d=document.documentElement;d.setAttribute('data-skin',v);d.setAttribute('data-theme',v)})}catch(e){}
