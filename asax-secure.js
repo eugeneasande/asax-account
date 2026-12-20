@@ -72,7 +72,7 @@
 
   /* keep the SW supplied with the current session */
   function pushCfg() {
-    try { kvSet('cfg', { token: window.TOKEN || null, api: window.API, did: window.DID }); } catch (e) {}
+    try { kvSet('cfg', { token: TOKEN || null, api: API, did: DID }); } catch (e) {}
   }
   pushCfg(); setInterval(pushCfg, 15000);
   document.addEventListener('visibilitychange', pushCfg);
@@ -91,7 +91,7 @@
       try {
         if (d && d.challenges && 'Notification' in window && Notification.permission === 'granted') {
           navigator.serviceWorker.ready.then(function (reg) {
-            d.challenges.filter(function (c) { return !window.seenCh[c.id]; }).forEach(function (c) {
+            d.challenges.filter(function (c) { return !seenCh[c.id]; }).forEach(function (c) {
               reg.showNotification('Is this you signing in?', {
                 body: c.device + ' · ' + (c.place || 'Unknown location'),
                 tag: 'ch' + c.id, requireInteraction: true, renotify: true,
@@ -129,23 +129,23 @@
 
   /* desktop: show QR, poll until a signed-in device approves */
   window.qrSignIn = async function () {
-    clearInterval(window.chT);
+    clearInterval(chT);
     var r;
     try { await loadQR(); r = await window.api('qrStart', { device: window.device() }, false); }
-    catch (e) { return window.bad(e.message || 'Could not start QR sign-in'); }
-    var url = window.HOME + '/#qr=' + r.id + '.' + r.token, qr = window.qrcode(0, 'M'); qr.addData(url); qr.make();
+    catch (e) { return bad(e.message || 'Could not start QR sign-in'); }
+    var url = HOME + '/#qr=' + r.id + '.' + r.token, qr = window.qrcode(0, 'M'); qr.addData(url); qr.make();
     window.show('<div class="auth">' + window.banner() + '<div class="card center"><h1 style="font-size:28px">Scan to sign in</h1>' +
       '<p class="sub">Open ASAX ACCOUNT on a device you are already signed in on, scan this code, then tap Approve.</p>' +
       '<div class="qrbox" id="qrb">' + qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true }) + '</div>' +
       '<p class="center" id="qrs" style="color:var(--text-3);font-size:13px">Waiting for a signed-in device…</p>' +
       '<div class="foot"><button class="link" onclick="clearInterval(chT);renderAuth(\'signin\')">Use password instead</button><button class="link" onclick="qrSignIn()">New code</button></div></div></div>');
     var exp = Date.now() + (r.ttl || 120) * 1000;
-    window.chT = setInterval(async function () {
-      if (Date.now() > exp) { clearInterval(window.chT); var b = document.getElementById('qrb'); if (b) b.classList.add('dim'); var s = document.getElementById('qrs'); if (s) s.textContent = 'Code expired. Tap “New code”.'; return; }
+    chT = setInterval(async function () {
+      if (Date.now() > exp) { clearInterval(chT); var b = document.getElementById('qrb'); if (b) b.classList.add('dim'); var s = document.getElementById('qrs'); if (s) s.textContent = 'Code expired. Tap “New code”.'; return; }
       try {
         var x = await window.api('qrStatus', { id: r.id, poll: r.poll }, false);
-        if (x.status === 'approved') { clearInterval(window.chT); window.adopt(x, 'Signed in with QR', 'Welcome back, ' + x.user.firstName); }
-        else if (x.status === 'denied') { clearInterval(window.chT); window.bad('Sign-in declined', 'A signed-in device declined this request'); window.renderAuth('signin'); }
+        if (x.status === 'approved') { clearInterval(chT); window.adopt(x, 'Signed in with QR', 'Welcome back, ' + x.user.firstName); }
+        else if (x.status === 'denied') { clearInterval(chT); bad('Sign-in declined', 'A signed-in device declined this request'); window.renderAuth('signin'); }
         else if (x.status === 'expired') { exp = 0; }
       } catch (e) {}
     }, 2000);
@@ -175,20 +175,20 @@
   async function qrApproveFlow() {
     var m = /^qr=([a-z0-9]+)\.([a-f0-9]+)$/i.exec(location.hash.slice(1));
     if (!m || qrBusy) return;
-    if (!(window.TOKEN && window.ME)) return;           // not signed in yet: retried below
+    if (!(TOKEN && ME)) return;           // not signed in yet: retried below
     qrBusy = true;
     var id = m[1], tk = m[2], c;
     try { c = await window.api('qrInfo', { id: id, token: tk }); }
-    catch (e) { qrBusy = false; history.replaceState(null, '', '/'); return window.show('<div class="auth"><div class="card center"><h1 style="font-size:26px">Code not valid</h1><p class="sub">' + window.esc(e.message || 'This QR code expired.') + '</p><button class="btn primary block" onclick="location.hash=\'home\'">Back to account</button></div></div>'); }
-    window.show('<div class="auth"><div class="card center"><div class="tile" style="margin:0 auto 18px">' + window.ICONS.shield + '</div><h1 style="font-size:28px">Sign in on another device?</h1>' +
+    catch (e) { qrBusy = false; history.replaceState(null, '', '/'); return window.show('<div class="auth"><div class="card center"><h1 style="font-size:26px">Code not valid</h1><p class="sub">' + esc(e.message || 'This QR code expired.') + '</p><button class="btn primary block" onclick="location.hash=\'home\'">Back to account</button></div></div>'); }
+    window.show('<div class="auth"><div class="card center"><div class="tile" style="margin:0 auto 18px">' + ICONS.shield + '</div><h1 style="font-size:28px">Sign in on another device?</h1>' +
       '<p class="sub">Only approve if you just scanned this code yourself.</p>' +
-      '<div class="who" style="text-align:left;flex-direction:column;align-items:flex-start;gap:4px"><div><b>' + window.esc(c.device || 'Unknown device') + '</b><span>' + window.esc(c.place || 'Unknown location') + (c.ip ? ' · ' + window.esc(c.ip) : '') + '</span></div></div>' +
+      '<div class="who" style="text-align:left;flex-direction:column;align-items:flex-start;gap:4px"><div><b>' + esc(c.device || 'Unknown device') + '</b><span>' + esc(c.place || 'Unknown location') + (c.ip ? ' · ' + esc(c.ip) : '') + '</span></div></div>' +
       '<button class="btn primary block" id="qa">Approve sign-in</button><button class="btn danger block" style="margin-top:10px" id="qd">Decline</button></div></div>');
     var done = async function (yes) {
       var b = document.getElementById(yes ? 'qa' : 'qd');
       try {
         await window.busy(b, 'Saving…', function () { return window.api('qrApprove', { id: id, token: tk, yes: yes }); });
-        yes ? window.ok('Approved', 'The other device is signing in') : window.bad('Declined');
+        yes ? ok('Approved', 'The other device is signing in') : bad('Declined');
         qrBusy = false; history.replaceState(null, '', '/#home'); window.go('home');
       } catch (e) {}
     };
@@ -235,7 +235,7 @@
       history.replaceState(null, '', '#qr=' + r[1]); qrApproveFlow(); return true;
     }
     document.getElementById('qrx').onclick = function () { stop(); window.closeModal(); };
-    document.getElementById('qrg').onclick = function () { if (!take(document.getElementById('qrl').value)) window.bad('That isn\'t an ASAX QR link'); };
+    document.getElementById('qrg').onclick = function () { if (!take(document.getElementById('qrl').value)) bad('That isn\'t an ASAX QR link'); };
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
       v.srcObject = stream; await v.play(); msg.textContent = 'Looking for a QR code…';
@@ -288,7 +288,7 @@
     var view = document.querySelector('#app > .view');
     if (!main || !view) return;
     if (!view.querySelector('.auth')) { main.style.paddingTop = ''; main.style.paddingBottom = ''; view.style.zoom = ''; return; }
-    ensureQr();
+    ensureQr(); markLast();
     var hd = document.querySelector('header'), ft = document.querySelector('footer');
     var top = (hd ? hd.getBoundingClientRect().bottom : 0) + 8;
     var below = 52, fh = ft ? Math.max(0, ft.offsetHeight - 40) + 8 : 20;
@@ -304,4 +304,38 @@
   window.addEventListener('resize', queueFit); window.addEventListener('orientationchange', queueFit);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueFit);
   window.addEventListener('load', queueFit); queueFit();
+  /* ── "Last used" badge: remembers (in localStorage) how you last signed in ── */
+  var LK = 'asax_last_login', curMethod = null;
+  var lsg = function () { try { return JSON.parse(localStorage.getItem(LK) || 'null'); } catch (e) { return null; } };
+  var lss = function (v) { try { localStorage.setItem(LK, JSON.stringify(v)); } catch (e) {} };
+  var ls2 = document.createElement('style');
+  ls2.textContent = '.axlast{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;border:1px solid currentColor;font:600 9px/1.5 var(--mono);letter-spacing:.12em;text-transform:uppercase;opacity:.7;vertical-align:1px;white-space:nowrap}';
+  document.head.appendChild(ls2);
+  function wrapFn(name, method) {
+    var o = window[name]; if (typeof o !== 'function' || o._axl) return;
+    var w = function () { curMethod = method; return o.apply(this, arguments); }; w._axl = 1; window[name] = w;
+  }
+  function wrapAdopt() {
+    var o = window.adopt; if (typeof o !== 'function' || o._axl) return;
+    var w = function () { if (curMethod) lss({ m: curMethod, t: Date.now() }); curMethod = null; return o.apply(this, arguments); };
+    w._axl = 1; window.adopt = w;
+  }
+  wrapFn('doLogin', 'password'); wrapFn('pkSignIn', 'passkey'); wrapFn('qrSignIn', 'qr');
+  wrapFn('doSignup', null); wrapFn('doVerify', null); wrapFn('doReset', null); wrapAdopt();
+  function markLast() {
+    var L = lsg(), m = L && L.m, root = document.querySelector('#app .auth'); if (!root) return;
+    var btn = {
+      password: root.querySelector('form[onsubmit^="doLogin"] button.btn.primary'),
+      passkey: root.querySelector('.pk-btn'),
+      qr: document.getElementById('qrBtn')
+    };
+    Object.keys(btn).forEach(function (k) {
+      var b = btn[k]; if (!b) return;
+      var tag = b.querySelector('.axlast');
+      if (k === m && !tag) {
+        var t = document.createElement('span'); t.className = 'axlast'; t.textContent = 'Last used';
+        t.title = 'You last signed in this way ' + (ago ? ago(L.t) : ''); b.appendChild(t);
+      } else if (k !== m && tag) tag.remove();
+    });
+  }
 })();
