@@ -127,7 +127,7 @@
     });
   }
 
-  /* desktop: show QR, poll until the phone approves */
+  /* desktop: show QR, poll until a signed-in device approves */
   window.qrSignIn = async function () {
     clearInterval(window.chT);
     var r;
@@ -135,9 +135,9 @@
     catch (e) { return window.bad(e.message || 'Could not start QR sign-in'); }
     var url = window.HOME + '/#qr=' + r.id + '.' + r.token, qr = window.qrcode(0, 'M'); qr.addData(url); qr.make();
     window.show('<div class="auth">' + window.banner() + '<div class="card center"><h1 style="font-size:28px">Scan to sign in</h1>' +
-      '<p class="sub">Open ASAX ACCOUNT on your signed-in phone and scan this code with its camera, then tap Approve.</p>' +
+      '<p class="sub">Open ASAX ACCOUNT on a device you are already signed in on, scan this code, then tap Approve.</p>' +
       '<div class="qrbox" id="qrb">' + qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true }) + '</div>' +
-      '<p class="center" id="qrs" style="color:var(--text-3);font-size:13px">Waiting for your phone…</p>' +
+      '<p class="center" id="qrs" style="color:var(--text-3);font-size:13px">Waiting for a signed-in device…</p>' +
       '<div class="foot"><button class="link" onclick="clearInterval(chT);renderAuth(\'signin\')">Use password instead</button><button class="link" onclick="qrSignIn()">New code</button></div></div></div>');
     var exp = Date.now() + (r.ttl || 120) * 1000;
     window.chT = setInterval(async function () {
@@ -145,7 +145,7 @@
       try {
         var x = await window.api('qrStatus', { id: r.id, poll: r.poll }, false);
         if (x.status === 'approved') { clearInterval(window.chT); window.adopt(x, 'Signed in with QR', 'Welcome back, ' + x.user.firstName); }
-        else if (x.status === 'denied') { clearInterval(window.chT); window.bad('Sign-in declined', 'The phone declined this request'); window.renderAuth('signin'); }
+        else if (x.status === 'denied') { clearInterval(window.chT); window.bad('Sign-in declined', 'A signed-in device declined this request'); window.renderAuth('signin'); }
         else if (x.status === 'expired') { exp = 0; }
       } catch (e) {}
     }, 2000);
@@ -170,7 +170,7 @@
   }
   if (!wrapAuth()) { var t1 = setInterval(function () { if (wrapAuth()) clearInterval(t1); }, 300); setTimeout(function () { clearInterval(t1); }, 10000); }
 
-  /* phone: opened from the scanned link (#qr=ID.TOKEN) → confirm screen */
+  /* signed-in device: opened from the scanned link (#qr=ID.TOKEN) → confirm screen */
   var qrBusy = false;
   async function qrApproveFlow() {
     var m = /^qr=([a-z0-9]+)\.([a-f0-9]+)$/i.exec(location.hash.slice(1));
