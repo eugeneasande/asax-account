@@ -1,32 +1,61 @@
-/* ASAX ACCOUNT service worker · v3
+/* ASAX ACCOUNT service worker · v4
    - Code (HTML / JS / CSS / JSON) is NETWORK-FIRST, so updates and fixes show up immediately and
      the in-app "Update app" check can see new files. The cache is only the offline fallback.
-   - Images and fonts are cache-first (they rarely change).
+   - Images, icons and fonts are cache-first (they rarely change).
+   - /asax-account.jpeg is now served from the new PNG icon (/icons/icon-512.png) everywhere in the app.
    - Cross-origin API calls (Apps Script, maps, IP lookups) are never touched.
    - Update CACHE_VERSION whenever you want to force every device to drop old caches. */
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const CACHE = 'asax-account-' + CACHE_VERSION;
 const FONTS = 'asax-fonts-' + CACHE_VERSION;
 const NET_TIMEOUT = 4500;   // slow connection: fall back to the cached page after this long
-const MAX_ENTRIES = 80;
+const MAX_ENTRIES = 120;
 
-/* Everything the app needs to open offline. Missing files are skipped, they never break the install. */
+/* Everything the app needs to open offline. Missing files are skipped, they never break the install.
+   (admin.html, magic-admin.html, asax-geo.html and backend.gs are deliberately not pre-cached.) */
 const CORE = [
+  /* shell */
   '/',
   '/index.html',
   '/manifest.json',
-  '/asax-account.jpeg',
+  '/location.html',
+  '/404.html',
+  '/offline.html',
+
+  /* app scripts loaded by index.html */
   '/asax-pay.js',
-  '/asax-volt.js',
-  '/asax-fixes.js',
+  '/asax-sync-fx.js',
+  '/sentinel-ui.js',
   '/asax-accounts.js',
+  '/asax-magic.js',
   '/asax-profile.js',
   '/asax-motion.js',
-  '/sentinel-ui.js',
-  '/location.html',
-  '/offline.html',
-     '/404.html',
+  '/asax-volt.js',
+  '/asax-rewards.js',
+  '/asax-fixes.js',
+  '/asax-mfa-fix.js',
+  '/asax-notes.js',
+  '/asax-fit.js',
+  '/asax-mail.js',
+  '/asax-echo.js',
+  '/asax-icons.js',
+
+  /* icon set */
+  '/icons/asax-account.svg',
+  '/icons/favicon.ico',
+  '/icons/favicon-16.png',
+  '/icons/favicon-32.png',
+  '/icons/favicon-48.png',
+  '/icons/favicon-64.png',
+  '/icons/apple-touch-icon.png',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png',
+  '/icons/badge-96.png',
 ];
+
+/* old logo URL -> new PNG. Keeps every <img src="/asax-account.jpeg"> in the app on the new icon. */
+const ALIAS = { '/asax-account.jpeg': '/icons/icon-512.png' };
 
 const isCode = (url, req) =>
   req.destination === 'script' || req.destination === 'style' || req.destination === 'worker' ||
@@ -107,6 +136,24 @@ self.addEventListener('fetch', (event) => {
   /* never cache or intercept the worker itself */
   if (url.pathname === '/sw.js') return;
 
+  /* ── legacy logo URL: serve the new PNG icon ── */
+  if (ALIAS[url.pathname]) {
+    const k = ALIAS[url.pathname];
+    event.respondWith((async () => {
+      const cached = await caches.match(k);
+      if (cached) {
+        fetch(k).then((r) => { if (okToCache(r)) put(CACHE, k, r.clone()); }).catch(() => { });
+        return cached;
+      }
+      try {
+        const r = await fetch(k);
+        if (okToCache(r)) put(CACHE, k, r.clone());
+        return r;
+      } catch (e) { return Response.error(); }
+    })());
+    return;
+  }
+
   /* ── pages: network first (with a timeout), cached shell when offline ── */
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
@@ -154,7 +201,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  /* ── images and other static files: cache first, refresh in the background ── */
+  /* ── images, icons and other static files: cache first, refresh in the background ── */
   event.respondWith((async () => {
     const cached = await caches.match(req);
     const refresh = fetch(req).then((res) => { if (okToCache(res)) put(CACHE, req, res.clone()); return res; }).catch(() => null);
