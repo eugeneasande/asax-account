@@ -83,5 +83,59 @@
         }
       ]
     }
+  ],
+  "widgets": [
+    {
+      "name": "Account status",
+      "short_name": "Status",
+      "description": "Signed-in devices, connected systems and unread alerts for your ASAX ACCOUNT at a glance.",
+      "tag": "asax-status",
+      "template": "asax-status",
+      "ms_ac_template": "/widgets/status-template.json",
+      "data": "/widgets/status-data.json",
+      "type": "application/json",
+      "auth": false,
+      "update": 3600,
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ],
+      "screenshots": [
+        {
+          "src": "/widgets/status-preview.png",
+          "sizes": "600x400",
+          "label": "ASAX ACCOUNT status widget"
+        }
+      ]
+    },
+    {
+      "name": "Quick actions",
+      "short_name": "Quick",
+      "description": "One-tap shortcuts to Security, Activity, Notifications and Live location.",
+      "tag": "asax-quick",
+      "template": "asax-quick",
+      "ms_ac_template": "/widgets/quick-template.json",
+      "data": "/widgets/quick-data.json",
+      "type": "application/json",
+      "auth": false,
+      "update": 86400,
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ],
+      "screenshots": [
+        {
+          "src": "/widgets/quick-preview.png",
+          "sizes": "600x400",
+          "label": "ASAX ACCOUNT quick actions widget"
+        }
+      ]
+    }
   ]
 }
