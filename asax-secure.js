@@ -254,4 +254,39 @@
       })();
     } catch (e) { msg.textContent = 'Camera unavailable. Allow camera access, or paste the link below.'; }
   };
+  /* ── fit the sign-in / auth screens to the viewport exactly (no cut-off, no scrolling) ── */
+  var fs = document.createElement('style');
+  fs.textContent =
+    'main:has(.auth){padding-bottom:0!important}' +
+    'main:has(.auth) .auth .card{padding:24px 26px}' +
+    'main:has(.auth) .auth label{margin:12px 0 6px}' +
+    'main:has(.auth) .auth input{padding:11px 14px}' +
+    'main:has(.auth) .auth .btn.block{margin-top:14px;padding:12px}' +
+    'main:has(.auth) .auth .foot{margin-top:12px}' +
+    'main:has(.auth) .auth h1{font-size:28px}' +
+    'main:has(.auth) .view{transform-origin:top center}' +
+    'body:has(main .auth){overflow-x:hidden}';
+  document.head.appendChild(fs);
+  var fitRaf = 0;
+  function fitAuth() {
+    var main = document.getElementById('app') && document.getElementById('app').parentNode;
+    var view = document.querySelector('#app > .view');
+    if (!main || !view) return;
+    if (!view.querySelector('.auth')) { main.style.paddingTop = ''; main.style.paddingBottom = ''; view.style.zoom = ''; return; }
+    view.style.zoom = ''; main.style.paddingTop = '0px';
+    var hd = document.querySelector('header'), ft = document.querySelector('footer');
+    var top = (hd ? hd.getBoundingClientRect().bottom : 0) + 14;
+    var fh = ft ? Math.max(0, ft.offsetHeight - 40) + 10 : 20;
+    var avail = window.innerHeight - top - fh;
+    var h = view.scrollHeight, z = Math.max(0.62, Math.min(1, avail / h));
+    if (z < 1) view.style.zoom = z;
+    var slack = Math.max(0, avail - h * z);
+    main.style.paddingTop = (top + Math.min(40, slack / 2)) + 'px';
+  }
+  function queueFit() { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(function () { fitRaf = requestAnimationFrame(fitAuth); }); }
+  var appEl = document.getElementById('app');
+  if (appEl) new MutationObserver(queueFit).observe(appEl, { childList: true, subtree: true });
+  window.addEventListener('resize', queueFit); window.addEventListener('orientationchange', queueFit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueFit);
+  window.addEventListener('load', queueFit); queueFit();
 })();
