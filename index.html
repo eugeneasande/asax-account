@@ -521,6 +521,81 @@ nav::-webkit-scrollbar{display:none} /* keep the tab strip clean */
 }
 </style>  
 </head>
+<style id="ax-apps">
+/* ── Apps hub ── */
+#navFin{display:none!important}
+.axbar{display:flex;gap:10px;align-items:center;margin:4px 0 14px;flex-wrap:wrap}
+.axsearch{flex:1 1 280px;min-width:0;display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:16px;border:1px solid var(--rim);background:var(--grad);box-shadow:var(--shadow);transition:.2s var(--ease);color:var(--text-3)}
+.axsearch:focus-within{border-color:var(--rim-hi);box-shadow:0 0 0 3px color-mix(in srgb,var(--text) 10%,transparent),var(--shadow);color:var(--text)}
+.axsearch svg,.axseg svg,.axpin svg,.axp-it>svg,.axp-x svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.axsearch input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--text);font:400 15px var(--sans);padding:0;box-shadow:none}
+.axsearch input::placeholder{color:var(--text-3)}
+.axclr{width:26px;height:26px;border-radius:50%;border:0;background:var(--rim-hi);color:var(--text-2);cursor:pointer;font-size:15px;line-height:1;display:grid;place-items:center;padding:0}
+.axctl{display:flex;gap:10px;align-items:center}
+.axsel{height:48px;border-radius:16px;border:1px solid var(--rim);background:var(--grad);color:var(--text);font:500 13.5px var(--sans);padding:0 12px;cursor:pointer;box-shadow:var(--shadow);outline:0}
+.axseg{display:flex;height:48px;padding:4px;gap:2px;border-radius:16px;border:1px solid var(--rim);background:var(--grad);box-shadow:var(--shadow)}
+.axseg button{width:40px;border:0;border-radius:12px;background:none;color:var(--text-3);cursor:pointer;display:grid;place-items:center;transition:.2s var(--ease)}
+.axseg button.on{background:var(--rim-hi);color:var(--text)}
+.axchips{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 10px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.axchips::-webkit-scrollbar{display:none}
+.axchip{flex:none;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--rim);background:var(--grad);color:var(--text-2);font:500 13px var(--sans);cursor:pointer;transition:.2s var(--ease);white-space:nowrap}
+.axchip em{font:600 11px var(--mono);font-style:normal;color:var(--text-3)}
+.axchip:hover{border-color:var(--rim-hi);color:var(--text)}
+.axchip.on{background:var(--text);color:var(--void);border-color:transparent}.axchip.on em{color:inherit;opacity:.65}
+.axh{display:flex;align-items:center;gap:8px;font:500 10.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);margin:24px 2px 12px}
+.axh em{font-style:normal;padding:1px 7px;border-radius:999px;background:var(--rim);letter-spacing:0}
+.axrow{display:flex;gap:10px;overflow-x:auto;padding:2px 1px 6px;scrollbar-width:none}.axrow::-webkit-scrollbar{display:none}
+.axrc{flex:none;display:flex;align-items:center;gap:10px;height:52px;padding:0 16px 0 10px;border-radius:16px;border:1px solid var(--rim);background:var(--grad);color:var(--text);cursor:pointer;position:relative;transition:.2s var(--ease);font:500 13.5px var(--sans)}
+.axrc:hover{transform:translateY(-2px);border-color:var(--rim-hi)}.axrc:active{transform:scale(.97)}
+.axgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.axt{position:relative;display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:22px;border:1px solid var(--rim);background:radial-gradient(120% 90% at 0 0,color-mix(in srgb,var(--c) 15%,transparent),transparent 60%),var(--grad);box-shadow:var(--shadow);cursor:pointer;transition:transform .25s var(--ease),border-color .25s;color:var(--text);outline:0;-webkit-tap-highlight-color:transparent;min-width:0}
+.axt:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--c) 45%,var(--rim-hi))}.axt:active{transform:scale(.98)}
+.axt:focus-visible,.axrc:focus-visible,.axchip:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--c,var(--text)) 40%,transparent)}
+.axic{position:relative;width:52px;height:52px;flex:none}
+.axic .apbadge,.axrc .apbadge{top:-6px;right:-8px}
+.axrc .apic{width:32px;height:32px;border-radius:10px;font-size:14px}
+.axtx{min-width:0;display:flex;flex-direction:column;gap:4px}
+.axtx b{font-weight:600;font-size:15px;letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.axtx>span{font-size:12.5px;color:var(--text-3);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.axmulti{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.axmulti em{font:600 10.5px var(--sans);font-style:normal;padding:3px 9px;border-radius:999px;color:var(--text-2);background:color-mix(in srgb,var(--c) 18%,transparent);border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
+.axpin{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--text-3);cursor:pointer;display:grid;place-items:center;opacity:0;transition:.2s var(--ease)}
+.axt:hover .axpin,.axpin:focus-visible,.axpin.on{opacity:1}
+.axpin:hover{background:var(--rim-hi);color:var(--text)}.axpin.on{color:var(--c)}.axpin.on svg{fill:currentColor}
+@media(hover:none){.axpin{opacity:.75}}
+.axgrid.list{grid-template-columns:1fr;gap:10px}
+.axgrid.list .axt{flex-direction:row;align-items:center;gap:14px;padding:12px 14px;border-radius:18px}
+.axgrid.list .axic{width:46px;height:46px}.axgrid.list .axic .apic{width:46px;height:46px;border-radius:14px;font-size:19px}
+.axgrid.list .axtx{flex:1}.axgrid.list .axtx>span{-webkit-line-clamp:1}.axgrid.list .axmulti{margin-top:2px}
+.axgrid.list .axpin{position:static;opacity:1;flex:none}
+.axempty{text-align:center;padding:44px 20px;color:var(--text-3)}
+.axempty b{display:block;color:var(--text);font-size:17px;margin-bottom:6px}
+.axempty .btn{margin-top:16px}
+#axPick{position:fixed;inset:0;z-index:430;display:flex;align-items:center;justify-content:center;padding:16px}
+.axp-bd{position:absolute;inset:0;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:rise .2s var(--ease) both}
+.axp-box{position:relative;width:min(440px,100%);border-radius:26px;background:var(--surface);color:var(--text);border:1px solid var(--rim-hi);box-shadow:0 30px 80px -20px rgba(0,0,0,.6);padding:20px;animation:mnUp .3s var(--ease) both;max-height:90%;overflow:auto}
+.axp-grab{display:none}
+.axp-hd{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.axp-hd>div{flex:1;min-width:0}.axp-hd b{display:block;font-size:18px;font-weight:600}.axp-hd span{font-size:13px;color:var(--text-3)}
+.axp-x{width:36px;height:36px;border-radius:50%;border:0;background:var(--rim);color:var(--text-2);cursor:pointer;display:grid;place-items:center}
+.axp-list{display:flex;flex-direction:column;gap:10px}
+.axp-it{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px;border-radius:18px;border:1px solid var(--rim);background:var(--surface-2);color:var(--text);cursor:pointer;transition:.2s var(--ease)}
+.axp-it:hover{border-color:var(--rim-hi);transform:translateY(-1px)}.axp-it:active{transform:scale(.98)}
+.axp-it>div{flex:1;min-width:0}.axp-it b{display:block;font-weight:600;font-size:15px}.axp-it span{font-size:12.5px;color:var(--text-3)}
+.axp-it>svg{color:var(--text-3)}
+.axli{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;color:#fff;font:700 18px var(--sans);font-style:normal;background:linear-gradient(150deg,var(--c),color-mix(in srgb,var(--c) 55%,#000))}
+.axli svg{width:22px;height:22px;stroke:#fff}
+.axp-pin{display:block;width:100%;margin-top:14px;padding:12px;border:0;background:none;color:var(--text-2);font:500 13.5px var(--sans);cursor:pointer;border-radius:12px}.axp-pin:hover{background:var(--rim)}
+@media(max-width:600px){
+ .axgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .axt{padding:14px;gap:12px;border-radius:20px}
+ .axctl{width:100%}.axsel{flex:1}
+ .axsearch{flex-basis:100%}
+ #axPick{align-items:flex-end;padding:0}
+ .axp-box{width:100%;border-radius:26px 26px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));animation:mnSlide .34s var(--ease) both}
+ .axp-grab{display:block;width:40px;height:4px;border-radius:4px;background:var(--rim-hi);margin:0 auto 14px}
+}
+@media(prefers-reduced-motion:reduce){.axt,.axrc,.axp-box{transition:none;animation:none}}
+</style>
 <body>
 <div id="island" role="status" aria-live="polite"><div class="fx"></div><div class="row"><div class="ico" id="isIco"><svg class="s-ok" viewBox="0 0 24 24"><path class="d" d="M5 12.5l4.5 4.5L19 7.5"/></svg><svg class="s-err" viewBox="0 0 24 24"><path class="d" d="M12 3.5L2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/></svg><svg class="s-load" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9" /></svg><svg class="s-info" viewBox="0 0 24 24"><circle class="d" cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.1"/></svg></div><div class="txt"><span class="k" id="isK"></span><b id="isT"></b><span class="sub" id="isS"></span></div><div class="bars"><i></i><i></i><i></i></div></div><div class="pg"></div></div>
 <header>
@@ -533,6 +608,7 @@ nav::-webkit-scrollbar{display:none} /* keep the tab strip clean */
 </header>
 <main id="app"></main>
 <footer style="position:relative;z-index:1;text-align:center;padding:0 0 32px;margin-top:-40px;font-size:12.5px;color:var(--text-3)">powered by <b style="color:var(--text-2);font-weight:600">ASAX CLOUD</b></footer>
+<script>window.ASAX_APPS=window.ASAX_APPS||{q:[],register:function(a){this.q.push(a)}}</script>
 <script src="/asax-pay.js?v=3"></script>
 <script src="/asax-sync-fx.js?v=3"></script>  
 <script>
@@ -932,26 +1008,104 @@ const APPS=[
 ];
 const APPB={};let MINI=null,mnSkip=false;
 const appClr=a=>a.color||('hsl('+(hsh(a.id)%360)+' 52% 42%)');
-function appsAll(){const out=[],seen={};APPS.forEach(a=>{seen[a.id]=1;out.push(a)});
-  ((ST.services&&ST.services.services)||[]).forEach(s=>{if(seen[s.id]||!s.origins||!s.origins[0])return;seen[s.id]=1;out.push({id:s.id,name:s.name,desc:s.description||'Your system',url:s.origins[0],cat:'Your systems',service:s.id})});
+/* ── Apps hub: registry, pins, usage ── */
+const AXS={q:'',sort:lsGet('asax_apps_sort')||'smart',cat:'all',view:lsGet('asax_apps_view')||'grid'};
+const AXREG=[];
+const axJ=(k,d)=>{try{const v=JSON.parse(lsGet(k));return v==null?d:v}catch(e){return d}};
+const axPins=()=>axJ('asax_apps_pins',[]),axUses=()=>axJ('asax_apps_use',{});
+const AXI={pin:'<svg viewBox="0 0 24 24"><path d="M12 16v6M8 3h8l-1.2 6.2L18 13H6l3.2-3.8z"/></svg>',q:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>',grid:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>',list:'<svg viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>',x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',chev:'<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'};
+function axReg(a){if(!a||!a.id)return;const i=AXREG.findIndex(x=>x.id===a.id);if(i>=0)AXREG[i]=a;else AXREG.push(a);clearTimeout(axReg.t);axReg.t=setTimeout(()=>{try{repaint()}catch(e){}},50)}
+/* Other ASAX scripts: ASAX_APPS.register({id,name,desc,cat,color,icon,url|run,launchers:[{label,desc,run}],parent:'finance'}) */
+(function(){const early=(window.ASAX_APPS&&window.ASAX_APPS.q)||[];
+ window.ASAX_APPS={register:axReg,unregister(id){const i=AXREG.findIndex(x=>x.id===id);if(i>=0){AXREG.splice(i,1);try{repaint()}catch(e){}}},list:()=>appsAll(),open:id=>axTap(id)};
+ early.forEach(axReg)})();
+/* anything else that tries to add itself to the top bar is moved into Apps */
+(function(){const core=['home','apps','personal','security','systems','developers','activity','location','settings','finance'];
+ function sweep(){const n=document.getElementById('nav');if(!n)return;n.querySelectorAll('button').forEach(b=>{const v=b.dataset.v;if(!v||core.indexOf(v)>=0||b.dataset.axm)return;b.dataset.axm='1';b.style.display='none';
+  const nm=String((b.firstChild&&b.firstChild.nodeType===3?b.firstChild.nodeValue:b.textContent)||v).trim();
+  axReg({id:'nav-'+v,name:nm||v,desc:'Added to your account',cat:'Tools',run:()=>b.click()})})}
+ const go=()=>{const n=document.getElementById('nav');if(!n)return;sweep();new MutationObserver(sweep).observe(n,{childList:true,subtree:true})};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()})();
+function appsAll(){const out=[],seen={},kids={};
+  const add=a=>{if(!a||!a.id||seen[a.id])return;seen[a.id]=1;out.push(Object.assign({},a))};
+  APPS.forEach(add);
+  AXREG.forEach(a=>{if(a.parent)(kids[a.parent]=kids[a.parent]||[]).push(a);else add(a)});
+  ((ST.services&&ST.services.services)||[]).forEach(s=>{if(seen[s.id]||!s.origins||!s.origins[0])return;add({id:s.id,name:s.name,desc:s.description||'Your system',url:s.origins[0],cat:'Your systems',service:s.id})});
+  out.forEach(a=>{const L=[];
+    if(a.launchers&&a.launchers.length)a.launchers.forEach(l=>L.push(l));
+    else if(a.url||a.service||a.run)L.push({label:a.name,desc:a.desc,run:a.run||null});
+    if(a.id==='finance'){try{if(finLinked()&&payOn())L.push({label:'ASAX Pay',desc:'Wallet, send and receive money',color:'#c58a1b',svg:(typeof PL!=='undefined'?PL:''),run:()=>go('finance')})}catch(e){}}
+    (kids[a.id]||[]).forEach(c=>L.push({label:c.name,desc:c.desc,color:c.color,run:c.run||(c.url||c.service?()=>miniOpen(c):null)}));
+    a.launchers=L;a.cat=a.cat||'Apps'});
   return out}
 function appIc(a,sz){return '<div class="apic" style="--c:'+appClr(a)+(sz?';width:'+sz+'px;height:'+sz+'px;font-size:'+Math.round(sz*.4)+'px;border-radius:'+Math.round(sz*.3)+'px':'')+'">'+(a.icon?'<img src="'+esc(a.icon)+'" alt="">':esc(String(a.name||'?').trim().split(/\s+/).pop().charAt(0).toUpperCase()))+'</div>'}
-function appBadge(a){if(lsGet('asax_app_nb_'+a.id)==='1')return 0;let n=APPB[a.id]||0;const h=host(a.url);((ST.notifs&&ST.notifs.items)||[]).forEach(x=>{if(!x.read&&(x.app===a.id||(x.link&&host(x.link)===h)))n++});return n}
+function appBadge(a){if(lsGet('asax_app_nb_'+a.id)==='1')return 0;let n=APPB[a.id]||0;const h=a.url?host(a.url):null;((ST.notifs&&ST.notifs.items)||[]).forEach(x=>{if(!x.read&&(x.app===a.id||(h&&x.link&&host(x.link)===h)))n++});return n}
 function appsNavBadge(){const b=$('#navAppsB');if(!b)return;const n=ME?appsAll().reduce((t,a)=>t+appBadge(a),0):0;b.textContent=n>9?'9+':n;b.classList.toggle('hide',!n)}
-function RApps(){const H=head('Apps','Mini apps that open securely inside your ASAX ACCOUNT.'),all=appsAll();
+const axLast=a=>+lsGet('asax_app_last_'+a.id)||0;
+function axSortList(l,mode){const P=axPins(),U=axUses(),now=Date.now(),c=l.slice(),nm=(a,b)=>String(a.name).localeCompare(String(b.name));
+  const sc=a=>(P.includes(a.id)?1e6:0)+(U[a.id]||0)*3+(axLast(a)?Math.max(0,14-(now-axLast(a))/864e5):0);
+  if(mode==='az')c.sort(nm);else if(mode==='recent')c.sort((a,b)=>axLast(b)-axLast(a)||nm(a,b));
+  else if(mode==='used')c.sort((a,b)=>(U[b.id]||0)-(U[a.id]||0)||nm(a,b));else c.sort((a,b)=>sc(b)-sc(a)||nm(a,b));return c}
+function axMatch(a,q){q=q.trim().toLowerCase();if(!q)return 1;const n=String(a.name).toLowerCase(),h=[n,a.desc||'',a.cat||'',a.launchers.map(l=>l.label).join(' ')].join(' ').toLowerCase();
+  if(!q.split(/\s+/).every(t=>h.includes(t)))return 0;return n.startsWith(q)?4:n.includes(q)?3:2}
+function axList(all){all=all||appsAll();const q=AXS.q.trim(),P=axPins();let l=all;
+  if(AXS.cat==='pinned')l=l.filter(a=>P.includes(a.id));
+  else if(AXS.cat==='recent'){const r=axJ('asax_apps_recent',[]);l=r.map(id=>all.find(a=>a.id===id)).filter(Boolean)}
+  else if(AXS.cat.indexOf('c:')===0)l=l.filter(a=>a.cat===AXS.cat.slice(2));
+  if(q){const m=new Map();l=l.filter(a=>{const s=axMatch(a,q);m.set(a.id,s);return s});const o=axSortList(l,AXS.sort);o.sort((a,b)=>m.get(b.id)-m.get(a.id));return o}
+  return AXS.cat==='recent'&&AXS.sort==='smart'?l:axSortList(l,AXS.sort)}
+function RApps(){const H=head('Apps','Everything connected to your ASAX ACCOUNT, in one place.'),all=appsAll();
   if(!all.length)return H+'<div class="card"><div class="empty">No apps yet.</div></div>';
-  let rec=[];try{rec=JSON.parse(lsGet('asax_apps_recent')||'[]').map(id=>all.find(a=>a.id===id)).filter(Boolean).slice(0,6)}catch(e){}
+  const P=axPins().filter(id=>all.some(a=>a.id===id)),q=AXS.q.trim();
+  const rec=axJ('asax_apps_recent',[]).map(id=>all.find(a=>a.id===id)).filter(Boolean).slice(0,8);
+  const cats={};all.forEach(a=>{cats[a.cat]=(cats[a.cat]||0)+1});
+  if(AXS.cat!=='all'&&AXS.cat!=='pinned'&&AXS.cat!=='recent'&&!cats[AXS.cat.slice(2)])AXS.cat='all';
+  if(AXS.cat==='pinned'&&!P.length)AXS.cat='all';if(AXS.cat==='recent'&&!rec.length)AXS.cat='all';
   const bd=a=>{const n=appBadge(a);return n?'<i class="apbadge">'+(n>9?'9+':n)+'</i>':''};
-  const tile=a=>`<button class="aptile" data-k="ap${esc(a.id)}" onclick="miniOpen('${esc(a.id)}')">${appIc(a)}${bd(a)}<b>${esc(a.name)}</b><span>${esc(a.desc||'')}</span></button>`;
-  const cats={};all.forEach(a=>(cats[a.cat||'Apps']=cats[a.cat||'Apps']||[]).push(a));
-  return H+(rec.length?`<div class="aphd">Recent</div><div class="aprow">${rec.map(a=>`<button class="aprec" data-k="rc${esc(a.id)}" onclick="miniOpen('${esc(a.id)}')">${appIc(a)}${bd(a)}<b>${esc(a.name)}</b></button>`).join('')}</div>`:'')
-    +Object.keys(cats).map(c=>`<div class="aphd">${esc(c)}</div><div class="apgrid">${cats[c].map(tile).join('')}</div>`).join('')}
+  const tile=(a,p)=>{const pin=P.includes(a.id);return `<div class="axt" data-k="${p}${esc(a.id)}" data-ax="open" data-id="${esc(a.id)}" role="button" tabindex="0" style="--c:${appClr(a)}" aria-label="Open ${esc(a.name)}"><div class="axic">${appIc(a)}${bd(a)}</div><div class="axtx"><b>${esc(a.name)}</b><span>${esc(a.desc||'')}</span>${a.launchers.length>1?`<div class="axmulti">${a.launchers.slice(0,3).map(l=>`<em>${esc(l.label)}</em>`).join('')}</div>`:''}</div><button type="button" class="axpin${pin?' on':''}" data-ax="pin" data-id="${esc(a.id)}" aria-label="${pin?'Unpin':'Pin'} ${esc(a.name)}" aria-pressed="${pin}">${AXI.pin}</button></div>`};
+  const grid=(l,p)=>`<div class="axgrid${AXS.view==='list'?' list':''}">${l.map(a=>tile(a,p)).join('')}</div>`;
+  const chips=[['all','All',all.length]];if(P.length)chips.push(['pinned','Pinned',P.length]);if(rec.length)chips.push(['recent','Recent',rec.length]);
+  Object.keys(cats).sort().forEach(c=>chips.push(['c:'+c,c,cats[c]]));
+  const SO=[['smart','Smart order'],['recent','Recently used'],['used','Most used'],['az','A to Z']];
+  let body='';
+  if(!q&&AXS.cat==='all'&&AXS.sort==='smart'){
+    const pa=P.map(id=>all.find(a=>a.id===id)).filter(Boolean),rest=axSortList(all.filter(a=>P.indexOf(a.id)<0),'smart'),rc=rec.filter(a=>P.indexOf(a.id)<0);
+    if(pa.length)body+=`<section data-k="s-pin"><div class="axh">Pinned<em>${pa.length}</em></div>${grid(pa,'pn')}</section>`;
+    if(rc.length)body+=`<section data-k="s-rec"><div class="axh">Recently used</div><div class="axrow">${rc.map(a=>`<button type="button" class="axrc" data-k="rc${esc(a.id)}" data-ax="open" data-id="${esc(a.id)}" style="--c:${appClr(a)}">${appIc(a)}${bd(a)}<span>${esc(a.name)}</span></button>`).join('')}</div></section>`;
+    if(rest.length)body+=`<section data-k="s-all"><div class="axh">${pa.length?'All apps':'Your apps'}<em>${rest.length}</em></div>${grid(rest,'ap')}</section>`;
+  }else{const l=axList(all);
+    body=l.length?`<section data-k="s-res"><div class="axh">${q?'Results':'Apps'}<em>${l.length}</em></div>${grid(l,'rs')}</section>`
+      :`<div class="axempty" data-k="s-none"><b>${q?'No apps match “'+esc(q)+'”':'Nothing here yet'}</b>Try a different word, or browse everything.<div><button type="button" class="btn mini" data-ax="reset">Show all apps</button></div></div>`}
+  return H+`<div class="axbar" data-k="axbar"><label class="axsearch">${AXI.q}<input id="axQ" type="text" inputmode="search" enterkeyhint="search" placeholder="Search apps" value="${esc(AXS.q)}" oninput="axSearch(this.value)" onkeydown="axKey(event)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search apps"><button type="button" class="axclr${q?'':' hide'}" data-ax="clear" aria-label="Clear search">×</button></label><div class="axctl"><select class="axsel" onchange="axSort(this.value)" aria-label="Sort apps">${SO.map(o=>`<option value="${o[0]}"${AXS.sort===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><div class="axseg"><button type="button" data-ax="view" data-v="grid" class="${AXS.view==='list'?'':'on'}" aria-label="Grid view">${AXI.grid}</button><button type="button" data-ax="view" data-v="list" class="${AXS.view==='list'?'on':''}" aria-label="List view">${AXI.list}</button></div></div></div>`
+    +`<div class="axchips" data-k="axchips">${chips.map(c=>`<button type="button" class="axchip${AXS.cat===c[0]?' on':''}" data-k="ch${esc(c[0])}" data-ax="cat" data-v="${esc(c[0])}">${esc(c[1])}<em>${c[2]}</em></button>`).join('')}</div>`+body}
+function axSearch(v){AXS.q=v;repaint()}
+function axSort(v){AXS.sort=v;lsSet('asax_apps_sort',v);repaint()}
+function axKey(e){if(e.key==='Enter'){const r=axList()[0];if(r){e.preventDefault();e.target.blur();axTap(r.id)}}else if(e.key==='Escape'&&AXS.q){e.stopPropagation();AXS.q='';e.target.value='';repaint()}}
+function axPin(id){let P=axPins();const on=P.indexOf(id)<0;P=on?[id].concat(P):P.filter(x=>x!==id);lsSet('asax_apps_pins',JSON.stringify(P));try{ok(on?'Pinned to top':'Unpinned')}catch(e){}repaint()}
+function axUse(id){const U=axUses();U[id]=(U[id]||0)+1;lsSet('asax_apps_use',JSON.stringify(U));lsSet('asax_app_last_'+id,String(Date.now()));try{const r=axJ('asax_apps_recent',[]).filter(x=>x!==id);r.unshift(id);lsSet('asax_apps_recent',JSON.stringify(r.slice(0,8)))}catch(e){}}
+function axClose(){const el=document.getElementById('axPick');if(el)el.remove()}
+function axTap(id){const a=appsAll().find(x=>x.id===id);if(!a)return;if(a.launchers.length>1)axPick(id);else axRun(id,0)}
+function axRun(id,i){const a=appsAll().find(x=>x.id===id);if(!a)return;axClose();const L=a.launchers[i||0];axUse(id);
+  try{if(L&&L.run)L.run();else if(a.run)a.run();else miniOpen(id)}catch(e){try{bad('Could not open this app')}catch(_){}}}
+function axPick(id){const a=appsAll().find(x=>x.id===id);if(!a)return;axClose();const pin=axPins().indexOf(id)>=0;
+  const el=document.createElement('div');el.id='axPick';
+  el.innerHTML=`<div class="axp-bd" data-ax="close"></div><div class="axp-box" role="dialog" aria-modal="true" aria-label="Open ${esc(a.name)}" style="--c:${appClr(a)}"><div class="axp-grab"></div><div class="axp-hd">${appIc(a,46)}<div><b>${esc(a.name)}</b><span>Choose what to open</span></div><button type="button" class="axp-x" data-ax="close" aria-label="Close">${AXI.x}</button></div><div class="axp-list">${a.launchers.map((l,i)=>`<button type="button" class="axp-it" data-ax="run" data-id="${esc(id)}" data-i="${i}"><i class="axli" style="--c:${l.color||appClr(a)}">${l.svg||esc(String(l.label||'?').trim().split(/\s+/).pop().charAt(0).toUpperCase())}</i><div><b>${esc(l.label)}</b><span>${esc(l.desc||'')}</span></div>${AXI.chev}</button>`).join('')}</div><button type="button" class="axp-pin" data-ax="pinp" data-id="${esc(id)}">${pin?'Unpin from top':'Pin to top'}</button></div>`;
+  document.body.appendChild(el);const f=el.querySelector('.axp-it');if(f)f.focus()}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-ax]');if(!t)return;const k=t.dataset.ax,id=t.dataset.id;
+  if(k==='pin'){e.stopPropagation();axPin(id)}else if(k==='open')axTap(id);else if(k==='run')axRun(id,+t.dataset.i);else if(k==='close')axClose();
+  else if(k==='pinp'){axPin(id);axPick(id)}else if(k==='cat'){AXS.cat=t.dataset.v;repaint()}
+  else if(k==='view'){AXS.view=t.dataset.v;lsSet('asax_apps_view',AXS.view);repaint()}
+  else if(k==='reset'){AXS.q='';AXS.cat='all';const i=$('#axQ');if(i)i.value='';repaint()}
+  else if(k==='clear'){AXS.q='';const i=$('#axQ');if(i){i.value='';i.focus()}repaint()}});
+document.addEventListener('keydown',e=>{const t=e.target;
+  if(e.key==='Escape'&&document.getElementById('axPick')){e.preventDefault();e.stopPropagation();axClose();return}
+  if((e.key==='Enter'||e.key===' ')&&t&&t.dataset&&t.dataset.ax==='open'&&t.getAttribute('role')==='button'){e.preventDefault();axTap(t.dataset.id)}},true);
 const MNI={gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>',
  info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.1"/></svg>',re:'<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 4.5V11h-6.5"/></svg>',
  dots:'<svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>',x:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/></svg>',
  back:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',chev:'<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'};
 async function miniOpen(id){
-  const a=appsAll().find(x=>x.id===id);if(!a)return;if(!TOKEN||!ME)return bad('Sign in first');
+  const a=(id&&typeof id==='object')?id:appsAll().find(x=>x.id===id);if(!a)return;id=a.id;if(!TOKEN||!ME)return bad('Sign in first');
   let origin='';try{origin=new URL(a.url).origin}catch(e){return bad('This app has no valid address')}
   if(MINI)mnTeardown();
   try{const r=JSON.parse(lsGet('asax_apps_recent')||'[]').filter(x=>x!==id);r.unshift(id);lsSet('asax_apps_recent',JSON.stringify(r.slice(0,8)))}catch(e){}
@@ -1008,7 +1162,7 @@ function mnBadgeToggle(){const a=MINI.a;lsSet('asax_app_nb_'+a.id,lsGet('asax_ap
 function mnUnrecent(){const id=MINI.a.id;try{lsSet('asax_apps_recent',JSON.stringify(JSON.parse(lsGet('asax_apps_recent')||'[]').filter(x=>x!==id)))}catch(e){}ok('Removed from recent');mnSheet()}
 
 /* ASAX PAY lives in /asax-pay.js */
-function navSync(){try{appsNavBadge()}catch(e){}const b=$('#navFin');if(b)b.classList.toggle('hide',!(ME&&finLinked()&&payOn()));fitNav()}
+function navSync(){try{appsNavBadge()}catch(e){}const b=$('#navFin');if(b)b.classList.add('hide');fitNav()}
 /* keep every nav tab reachable on desktop */
 function fitNav(){try{const h=document.querySelector('header'),n=$('#nav');if(!h||!n)return;
  const set=v=>{h.classList.toggle('stack',v);document.body.classList.toggle('stack',v)};
@@ -1025,9 +1179,9 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitNav);
 document.addEventListener('DOMContentLoaded',()=>{const n=document.getElementById('nav');if(n)n.addEventListener('wheel',e=>{if(n.scrollWidth<=n.clientWidth)return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){n.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false})});
 
 function RSettings(){const H=head('Settings','Choose what shows up in your ASAX ACCOUNT.');if(!ST.me)return H+'<div class="card"><div class="skel"></div></div>';const on=payOn(),fs=finSys(),others=(ST.me.systems||[]).filter(x=>x.id!=='finance');
-  const fin=fs?`<div class="item" data-k="spay"><div class="ic">${PL}</div><div class="meta"><b>${esc(fs.name||'ASAX FINANCE')}</b><span>Finance menu &amp; ASAX Pay wallet · ${on?'Showing in the top bar':'Hidden from the top bar'} · from your Systems</span></div><span class="chip ${on?'ok':''}">${on?'● ON':'OFF'}</span><button class="tg ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="ASAX FINANCE" onclick="setPay(${!on})"><i></i></button></div>`:'';
+  const fin=fs?`<div class="item" data-k="spay"><div class="ic">${PL}</div><div class="meta"><b>${esc(fs.name||'ASAX FINANCE')}</b><span>Finance menu &amp; ASAX Pay wallet · ${on?'Showing in Apps':'Hidden from Apps'} · from your Systems</span></div><span class="chip ${on?'ok':''}">${on?'● ON':'OFF'}</span><button class="tg ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="ASAX FINANCE" onclick="setPay(${!on})"><i></i></button></div>`:'';
   const rest=others.map(x=>`<div class="item" data-k="sv${esc(x.id)}"><div class="ic" style="font-weight:700">${esc(x.name.split(' ').pop()[0])}</div><div class="meta"><b>${esc(x.name)}</b><span>${esc(x.description||'ASAX system')} · from your Systems</span></div><span class="chip ok">● CONNECTED</span></div>`).join('');
-  return H+`<div class="card"><h3 style="margin-bottom:4px">Connected services</h3><p class="sub" style="margin:0 0 16px;font-size:13.5px">Systems you've signed in to with ASAX ACCOUNT. Turn one off to hide its menu from the top bar.</p>${fin}${rest}${(fin||rest)?'':'<div class="empty">No systems connected yet.<br>Choose <b style="color:var(--text)">Sign in with ASAX ACCOUNT</b> in any ASAX system and it will appear here.</div>'}</div>`}
+  return H+`<div class="card"><h3 style="margin-bottom:4px">Connected services</h3><p class="sub" style="margin:0 0 16px;font-size:13.5px">Systems you've signed in to with ASAX ACCOUNT. Turn ASAX Pay off to remove it from Apps.</p>${fin}${rest}${(fin||rest)?'':'<div class="empty">No systems connected yet.<br>Choose <b style="color:var(--text)">Sign in with ASAX ACCOUNT</b> in any ASAX system and it will appear here.</div>'}</div>`}
 
 /* ── passkeys (WebAuthn) — studio ── */
 const PK=!!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create);
