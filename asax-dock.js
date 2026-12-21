@@ -47,6 +47,7 @@ body.axd-mini #axd{z-index:440}
 body.axd #axd-bd.on{display:block}body.axd-mini #axd-bd{z-index:439}
 #axd button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 #axd button:focus-visible{outline:2px solid #9be6b4;outline-offset:-2px}
+.axd-ico .apic>img{width:100%;height:100%;object-fit:cover}
 #axd svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .axd-pill{position:absolute;left:0;top:0;width:max-content;max-width:calc(100vw - 16px);height:40px;display:flex;align-items:center;gap:8px;padding:0 6px;box-sizing:border-box}
 #axd.open .axd-pill{width:100%}
@@ -124,6 +125,26 @@ body.axd .ec-l,body.axd .ec-r{min-height:0;max-height:none;height:100%}
       box.classList.remove('ping'); void box.offsetWidth; box.classList.add('ping');
     });
     seen = now;
+  }
+
+  /* real logos: an app's own icon wins; otherwise its site's icon, with the drawn glyph underneath as fallback */
+  css.textContent += '.apic{position:relative}.apic>img.axlogo-i{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff;z-index:2;border-radius:inherit}';
+  const BAD = new Set();
+  const logos = url => { try { const o = new URL(url, location.href).origin; if (o === location.origin) return []; return ['/icons/apple-touch-icon.png', '/apple-touch-icon.png', '/favicon.ico'].map(x => o + x) } catch (e) { return [] } };
+  window.axLogoFail = img => {
+    BAD.add(img.getAttribute('src'));
+    const next = logos(img.getAttribute('src')).find(u => !BAD.has(u));
+    if (next) img.src = next; else img.remove();
+  };
+  if (typeof appIc === 'function') {
+    const draw = appIc;
+    appIc = function (a, sz) {
+      const html = draw(a, sz);
+      if (!a || a.icon || !a.url) return html;
+      const u = logos(a.url).find(x => !BAD.has(x));
+      return u ? html.replace(/<\/div>$/, '<img class="axlogo-i" alt="" src="' + e_(u) + '" onerror="axLogoFail(this)"></div>') : html;
+    };
+    try { repaint() } catch (e) { }
   }
 
   const I = {
@@ -282,7 +303,7 @@ body.axd .ec-l,body.axd .ec-r{min-height:0;max-height:none;height:100%}
     watch();
     const m = meta(c), ic = q('#axdIco'), key = c.id + m.name;
     try { box.style.setProperty('--g', appClr(m.app) || '#9be6b4') } catch (e) { }
-    if (ic.dataset.k !== key) { ic.dataset.k = key; ic.innerHTML = appIc(m.app, 28) }
+    if (ic.dataset.k !== key) { ic.dataset.k = key; ic.innerHTML = c.id === 'finance' && typeof PL !== 'undefined' ? '<div class="apic">' + PL + '</div>' : appIc(m.app, 28) }
     const set = (id, t) => { const el = q(id); if (el && el.textContent !== t) el.textContent = t };
     const st = status(c), n = badge(c);
     set('#axdName', m.name); set('#axdSt', st); set('#axdBg', n ? (n > 9 ? '9+' : String(n)) : '');
