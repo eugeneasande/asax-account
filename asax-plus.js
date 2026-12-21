@@ -2,8 +2,8 @@
 (()=>{'use strict';
 const $q=s=>document.querySelector(s),x=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const css=document.createElement('style');css.textContent=`
-.axp-bar{display:flex;gap:6px;padding:8px 4px}.axp-bar button,#axp-fab{flex:1;padding:9px 6px;border-radius:14px;background:#17191e!important;color:#eceef2;border:0;font:600 12px var(--sans,system-ui);cursor:pointer}
-#axp-fab{position:fixed;right:14px;bottom:86px;z-index:460;box-shadow:0 8px 24px #0008}body.axd #axp-fab{display:none}
+.axp-bar{display:flex;gap:6px;padding:8px 4px}.axp-bar button{flex:1;padding:9px 6px;border-radius:14px;background:#17191e!important;color:#eceef2;border:0;font:600 12px var(--sans,system-ui);cursor:pointer}
+
 #axp-live,#axp-sheet{position:fixed;left:50%;transform:translateX(-50%);z-index:470;width:min(360px,94vw);box-sizing:border-box;background:#000;color:#eceef2;border:1px solid #ffffff22;border-radius:24px;font:500 13px var(--sans,system-ui);box-shadow:0 20px 50px -12px #000c;animation:axp .45s cubic-bezier(.34,1.4,.5,1)}
 #axp-live{top:54px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}#axp-live b{flex:1}#axp-live button,#axp-sheet .go{border:0;border-radius:99px;padding:8px 14px;color:#fff;background:#2563eb;cursor:pointer}
 #axp-live .no{background:#dc2626}#axp-live .yes{background:#16a34a}#axp-live i{width:100%;height:4px;border-radius:4px;background:linear-gradient(90deg,#222 20%,#9be6b4,#222 80%) 0/200% 100%;animation:axf 1s linear infinite}
@@ -11,7 +11,7 @@ const css=document.createElement('style');css.textContent=`
 .axp-row{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #ffffff14;color:inherit;padding:10px 4px;cursor:pointer}.axp-row small{display:block;color:#8d93a1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 body.axp-blur .axp-s,body.axp-blur .axp-row small,body.axp-blur [class*=bal],body.axp-blur [class*=snip],body.axp-blur [class*=prev],body.axp-blur [class*=amt]{filter:blur(6px)!important;user-select:none}
 @keyframes axp{from{opacity:0;transform:translateX(-50%) translateY(-14px) scale(.85)}}@keyframes axf{to{background-position:-200% 0}}
-@media(prefers-reduced-motion:reduce){#axp-live,#axp-sheet,#axp-live i{animation:none}}`;css.textContent+=`.axp-bar{display:grid!important;grid-template-columns:repeat(4,1fr)}.axp-bar button{display:flex;flex-direction:column;align-items:center;gap:6px}.axp-x{display:flex;margin:0 0 8px auto;border:0;border-radius:99px;padding:6px;background:#23262d;color:#fff;cursor:pointer}#axp-fab{display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border-radius:99px}body.axd #axp-fab{display:none}`;document.head.append(css);
+@media(prefers-reduced-motion:reduce){#axp-live,#axp-sheet,#axp-live i{animation:none}}`;css.textContent+=`.axp-bar{display:grid!important;grid-template-columns:repeat(4,1fr)}.axp-bar button{display:flex;flex-direction:column;align-items:center;gap:6px}.axp-x{display:flex;margin:0 0 8px auto;border:0;border-radius:99px;padding:6px;background:#23262d;color:#fff;cursor:pointer}`;document.head.append(css);
 
 /* index of whatever the apps have loaded; wiped when the account changes */
 const IDX=new Map();let owner=null;
@@ -50,7 +50,7 @@ let sheet;
 function close(){document.getElementById('axp-sheet')?.remove();sheet=null}
 function open(html){close();window.ASAX_DOCK?.close();const w=document.createElement('div');w.id='axp-sheet';w.innerHTML='<button class="axp-x" aria-label="Close">'+svg('M6 6l12 12M18 6L6 18')+'</button><div></div>';sheet=w.lastChild;sheet.innerHTML=html;w.firstChild.onclick=close;document.body.append(w)}
 const svg=d=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
-addEventListener('pointerdown',e=>{if(sheet&&!e.target.closest('#axp-sheet,#axp-fab,.axp-bar'))close()});
+addEventListener('pointerdown',e=>{if(sheet&&!e.target.closest('#axp-sheet,.axp-bar'))close()});
 const all=()=>{mine();if(typeof ST!=='undefined')walk(ST,'activity');return[...IDX.values()].sort((a,b)=>b.at-a.at)};
 function list(el,items){el.innerHTML=items.slice(0,40).map((i,n)=>`<button class="axp-row" data-n="${n}"><b>${i.unread?'':''}${x(i.t)}</b><small>${x(i.src)} · <span class="axp-s">${x(i.s)}</span></small></button>`).join('')||'<small>Nothing here yet.</small>';
   el.onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const i=items[b.dataset.n],v={pay:'pay',contacts:'mail'}[i.src]||i.src;close();go(RV[v]?v:'activity')}}
@@ -80,7 +80,6 @@ const ACT=[['Inbox','M4 13h5l1 3h4l1-3h5M4 13l3-8h10l3 8v6H4z',inbox],['New note
 function bar(){const d=document.createElement('div');d.className='axp-bar';ACT.forEach(([n,i,f])=>{const b=document.createElement('button');b.type='button';b.innerHTML=svg(i)+'<span>'+n+'</span>';b.onclick=e=>{e.stopPropagation();f()};d.append(b)});return d}
 function mount(){const ft=$q('#axd .axd-ft');if(ft&&!ft.parentNode.querySelector('.axp-bar')){ft.before(bar());window.dispatchEvent(new Event('resize'))}if(document.body.classList.contains('axp-blur'))tag()}
 new MutationObserver(mount).observe(document.body,{subtree:true,childList:true});
-const fab=document.createElement('button');fab.id='axp-fab';fab.innerHTML=svg('M5 12h.01M12 12h.01M19 12h.01');fab.setAttribute('aria-label','Quick menu');fab.style.flex='none';fab.onclick=()=>{if(sheet)return close();open('');sheet.append(bar())};document.body.append(fab);
 addEventListener('keydown',e=>{if(e.key==='Escape')close();if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();search()}});
 addEventListener('hashchange',()=>{close();mine()});
 
