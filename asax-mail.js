@@ -164,6 +164,17 @@ main:has(.mx-app){width:calc(100% - 32px)!important;max-width:none!important}
 .mx-app.lc{grid-template-columns:230px minmax(0,1fr)}.mx-app.rail.lc{grid-template-columns:62px minmax(0,1fr)}
 @media(min-width:1700px){.mx-app{grid-template-columns:250px minmax(400px,520px) minmax(0,1fr)}}
 @media(max-width:1000px){main:has(.mx-app){width:calc(100% - 20px)!important}.mx-app,.mx-app.rail,.mx-app.lc,.mx-app.rail.lc{grid-template-columns:1fr}}
+/* live + extras */
+.mx-lvw{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.mx-lv{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 11px;border-radius:999px;border:1px solid var(--rim);background:transparent;color:var(--text-2);font:500 11.5px var(--sans);cursor:pointer}
+.mx-lv i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);animation:mxlv 2s ease-in-out infinite}.mx-lv.off i{background:#ffd98a;box-shadow:none;animation:none}
+@keyframes mxlv{50%{opacity:.35}}
+.mx-l{position:relative}
+.mx-newp{position:absolute;z-index:5;top:112px;left:50%;transform:translateX(-50%);padding:7px 16px;border-radius:999px;border:0;background:var(--text);color:var(--void);font:600 12.5px var(--sans);cursor:pointer;box-shadow:0 10px 26px -8px rgba(0,0,0,.6);animation:rise .3s var(--ease) both}
+.mx-i.nw{animation:mxnw 2.4s var(--ease)}
+@keyframes mxnw{0%{background:color-mix(in srgb,var(--ok) 28%,transparent);transform:translateY(-10px);opacity:0}15%{transform:none;opacity:1}100%{background:transparent}}
+.mx-sz{display:flex;flex-direction:column;gap:8px;margin:16px 0}.mx-sz button{display:flex;justify-content:space-between;padding:13px 16px;border-radius:13px;border:1px solid var(--rim);background:var(--surface-2);color:var(--text);cursor:pointer;font:500 14px var(--sans)}.mx-sz button span{color:var(--text-3);font-size:12.5px}
+.mx-sc{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:14px 0;font-size:14px}.mx-sc kbd{font:500 12px var(--mono);padding:2px 8px;border-radius:7px;border:1px solid var(--rim-hi);text-align:center}
 `;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
@@ -196,7 +207,7 @@ const qFn=q=>{const T=String(q||'').toLowerCase().split(/\s+/).filter(Boolean);i
   if(m[1]==='subject')return (i.subject||'').toLowerCase().includes(v);
   if(m[1]==='has')return /^(file|attach|att)/.test(v)?!!i.na:true;
   return v==='unread'?(!i.read&&i.box==='in'):v==='read'?!!i.read:/^star/.test(v)?!!i.star:true})};
-const vis=()=>{const qf=qFn(MS.q);return MS.items.filter(i=>(!qf||qf(i))&&(MS.f==='all'||(MS.f==='unread'&&!i.read&&i.box==='in')||(MS.f==='star'&&i.star)||(MS.f==='att'&&i.na)))};
+const snzMap=()=>LSget('asaxMailSnz',{});const vis=()=>{const qf=qFn(MS.q),sn=snzMap(),now=Date.now();return MS.items.filter(i=>(MS.f==='snz'?sn[i.id]>now:!(MS.box==='in'&&sn[i.id]>now))&&(!qf||qf(i))&&(MS.f==='all'||MS.f==='snz'||(MS.f==='unread'&&!i.read&&i.box==='in')||(MS.f==='star'&&i.star)||(MS.f==='att'&&i.na)))};
 const cnt=b=>b==='in'?MS.unread:(MS.counts[b]||0);
 const fmt=n=>!n?'':n<1024?n+' B':n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1)+' MB';
 const ext=n=>((/\.([a-z0-9]{1,5})$/i.exec(n||'')||[])[1]||'FILE').toUpperCase();
@@ -284,7 +295,7 @@ function setUnread(n,by){if(MS.ready&&n>MS.unread&&!document.hidden)island('info
 function applyState(s){MS.handle=s.handle;MS.address=s.address;MS.domain=s.domain;MS.admin=!!s.admin;MS.max=s.max||1;MS.boxes=s.boxes||[];MS.counts=Object.assign({},MS.counts,s.counts);setUnread(s.unread,s.by);if(MS.addr&&!MS.boxes.some(b=>b.h===MS.addr))MS.addr=''}
 
 async function loadState(){try{applyState(await api('mailState'));MS.locked=false;MS.err=''}catch(e){if(e.code==='GATE')MS.locked=true;else if(e.code!=='STALE')MS.err=e.message}MS.ready=true;paint()}
-async function loadBox(quiet){if(!MS.handle)return;const b=MS.box,ad=MS.addr;try{const r=await api('mailList',{box:b,addr:ad});if(b!==MS.box||ad!==MS.addr)return;MS.counts=Object.assign({},MS.counts,r.counts);setUnread(r.unread,r.by);const h=hsh(r.items);if(h!==MS.hl){MS.items=r.items;MS.hl=h}MS.bl=false;paint()}catch(e){MS.bl=false;if(e.code==='GATE'){MS.locked=true}else if(!quiet&&e.code!=='STALE')bad(e.message);paint()}}
+async function loadBox(quiet){if(!MS.handle)return;const b=MS.box,ad=MS.addr;try{const r=await api('mailList',{box:b,addr:ad});if(b!==MS.box||ad!==MS.addr)return;MS.counts=Object.assign({},MS.counts,r.counts);setUnread(r.unread,r.by);const h=hsh([r.items,r.unread,r.counts]),chg=h!==MS.hl;if(chg){mxIngest(r.items);MS.hl=h}MS.lastOk=Date.now();const wb=MS.bl;MS.bl=false;if(chg||wb||!quiet)paint()}catch(e){MS.bl=false;if(e.code==='GATE'){MS.locked=true}else if(!quiet&&e.code!=='STALE')bad(e.message);paint()}}
 function enter(){if(!allowed()){paint();return}try{if(window.Notification&&Notification.permission==='default'&&!LSget('asaxMailNp',0)){LSset('asaxMailNp',1);document.addEventListener('click',()=>{try{Notification.requestPermission()}catch(e){}},{once:true})}}catch(e){}MS.bl=!MS.items.length;(MS.ready?Promise.resolve():loadState()).then(()=>loadBox(true));paint()}
 
 /* ── views ── */
@@ -299,13 +310,13 @@ function side(){
 function ltool(L){const n=Object.keys(MS.chk).length,tr=MS.box==='trash',
  sa=`<span class="mx-ck${n&&n===L.length?' on':''}" onclick="mxAll()" title="Select all">${I.check}</span>`;let r;
  if(n)r=`${sa}<b class="mx-sel2">${n} selected</b><div class="mx-ba">`+(tr?`<button class="btn mini" onclick="mxBulk('restore')">${I.undo} Restore</button><button class="btn mini danger" onclick="mxBulk('delete')">${I.trash} Delete</button>`:`<button class="btn mini" onclick="mxBulk('read')">Read</button><button class="btn mini" onclick="mxBulk('unread')">Unread</button><button class="btn mini" onclick="mxBulk('star')">${I.star}</button><button class="btn mini danger" onclick="mxBulk('trash')">${I.trash}</button>`)+`</div>`;
- else r=`${sa}<div class="mx-fb">${[['all','All'],['unread','Unread'],['star','Starred'],['att','Files']].map(f=>`<button class="${MS.f===f[0]?'on':''}" data-k="fl${f[0]}" onclick="mxFilter('${f[0]}')">${f[1]}</button>`).join('')}</div>${MS.box==='in'&&MS.unread?`<button class="mx-rf" onclick="mxReadAll()" title="Mark all as read">${I.check}</button>`:''}<button class="mx-rf${MS.spin?' mx-spin':''}" onclick="mxRefresh()" title="Refresh">${I.refresh}</button>`;
+ else r=`${sa}<div class="mx-fb">${[['all','All'],['unread','Unread'],['star','Starred'],['att','Files']].concat(Object.keys(snzMap()).some(k=>snzMap()[k]>Date.now())?[['snz','Snoozed']]:[]).map(f=>`<button class="${MS.f===f[0]?'on':''}" data-k="fl${f[0]}" onclick="mxFilter('${f[0]}')">${f[1]}</button>`).join('')}</div>${MS.box==='in'&&MS.unread?`<button class="mx-rf" onclick="mxReadAll()" title="Mark all as read">${I.check}</button>`:''}<button class="mx-rf${MS.spin?' mx-spin':''}" onclick="mxRefresh()" title="Refresh">${I.refresh}</button>`;
  return `<div class="mx-q2">${I.search}<input id="mxq" placeholder="Search · try from: has:file is:unread" value="${esc(MS.q)}" oninput="mxSearch(this.value)" autocomplete="off"></div><div class="mx-tr">${r}</div>`}
 function list(v){if(MS.bl&&!v.length)return '<div class="skel" style="margin:14px"></div><div class="skel" style="margin:14px;width:70%"></div><div class="skel" style="margin:14px;width:85%"></div>';
  if(!v.length)return `<div class="empty mxe">${I.mail}${MS.q?'No messages match your search':MS.f!=='all'?'Nothing matches this filter':MS.box==='in'?'Your inbox is empty':'Nothing here'}</div>`;
  const multi=MS.boxes.length>1&&!MS.addr;let last='';
  return v.map(i=>{const g=grp(i.at),h=g!==last?`<div class="mx-gh" data-k="g${g}">${g}</div>`:'';last=g;const k=esc(i.id),pe=i.box==='in'?(peer(i.peer).name||peer(i.peer).addr):i.peer;
-  return h+`<div class="mx-i${i.id===MS.sel?' on':''}${!i.read&&i.box==='in'?' un':''}" data-k="${k}" onclick="mxOpen('${k}')"><span class="mx-ck${MS.chk[i.id]?' on':''}" onclick="event.stopPropagation();mxChk('${k}')">${I.check}</span>${av(pe)}<div class="mx-m"><div class="mx-t"><b>${esc(who(i))}</b><span>${tm(i.at)}</span></div><div class="mx-s">${esc(i.subject||'(no subject)')}${i.na?`<i class="mx-pc">${I.clip}${i.na}</i>`:''}${multi&&i.addr?`<span class="mx-ad">${esc(i.addr)}@</span>`:''}</div><div class="mx-p">${esc(i.preview||'')}</div></div><button class="mx-sb${i.star?' on':''}" onclick="event.stopPropagation();mxStar('${k}')" title="Star">${I.star}</button></div>`}).join('')}
+  return h+`<div class="mx-i${i.id===MS.sel?' on':''}${!i.read&&i.box==='in'?' un':''}${MS.nw&&MS.nw[i.id]?' nw':''}" data-k="${k}" onclick="mxOpen('${k}')"><span class="mx-ck${MS.chk[i.id]?' on':''}" onclick="event.stopPropagation();mxChk('${k}')">${I.check}</span>${av(pe)}<div class="mx-m"><div class="mx-t"><b>${esc(who(i))}</b><span>${tm(i.at)}</span></div><div class="mx-s">${esc(i.subject||'(no subject)')}${i.na?`<i class="mx-pc">${I.clip}${i.na}</i>`:''}${multi&&i.addr?`<span class="mx-ad">${esc(i.addr)}@</span>`:''}</div><div class="mx-p">${esc(i.preview||'')}</div></div><button class="mx-sb${i.star?' on':''}" onclick="event.stopPropagation();mxStar('${k}')" title="Star">${I.star}</button></div>`}).join('')}
 
 /* delivery & security details: built only from what ASAX MAIL really knows about the message */
 function trail(c,out,rcp,intl,p){
@@ -341,7 +352,7 @@ function reader(){const c=MS.cur;if(!c)return `<div class="card mx-rd mx-empty">
  const p=peer(c.peer),out=c.box==='out'||c.box==='draft',rcp=out?String(c.peer||'').split(/[,;]\s*/).filter(Boolean):[],intl=!out&&isInt(p.addr),L=vis(),ix=L.findIndex(x=>x.id===c.id);
  const nm=out?'You':(p.name||p.addr),adr=out?(c.addr?c.addr+'@'+MS.domain:MS.address):p.addr;
  const tool=c.trash?`<button class="btn mx-back" onclick="mxBack()">${I.back}</button><button class="btn" onclick="mxDo('restore')">${I.undo} <span>Restore</span></button><button class="btn danger" onclick="mxDo('delete')">${I.trash} <span>Delete forever</span></button>`
-  :`<button class="btn ic mx-back" onclick="mxBack()">${I.back}</button><button class="btn ic" title="Newer" onclick="mxNav(-1)"${ix<=0?' disabled':''}>${I.up}</button><button class="btn ic" title="Older" onclick="mxNav(1)"${ix<0||ix>=L.length-1?' disabled':''}>${I.dn}</button><button class="btn primary" onclick="mxReply()">${I.reply} <span>Reply</span></button><button class="btn" onclick="mxFwd()">${I.fwd} <span>Forward</span></button><button class="btn ic" title="${c.star?'Unstar':'Star'}" onclick="mxDo('${c.star?'unstar':'star'}')" style="${c.star?'color:#ffd98a':''}">${I.star}</button>${c.box==='in'?`<button class="btn ic" title="Mark unread" onclick="mxDo('unread')">${I.mail}</button>`:''}<button class="btn ic danger" title="Trash" onclick="mxDo('trash')">${I.trash}</button><span class="sp"></span><button class="btn ic" title="${MS.lc?'Show message list':'Widen reader'}" onclick="mxLc()">${MS.lc?I.cmp:I.exp}</button><button class="btn ic" title="Print" onclick="mxPrint()">${I.print}</button><button class="btn ic" title="Download .eml" onclick="mxEml()">${I.down}</button><button class="btn ic" title="View source" onclick="mxSrc()">${I.code}</button>`;
+  :`<button class="btn ic mx-back" onclick="mxBack()">${I.back}</button><button class="btn ic" title="Newer" onclick="mxNav(-1)"${ix<=0?' disabled':''}>${I.up}</button><button class="btn ic" title="Older" onclick="mxNav(1)"${ix<0||ix>=L.length-1?' disabled':''}>${I.dn}</button><button class="btn primary" onclick="mxReply()">${I.reply} <span>Reply</span></button><button class="btn" onclick="mxFwd()">${I.fwd} <span>Forward</span></button><button class="btn ic" title="${c.star?'Unstar':'Star'}" onclick="mxDo('${c.star?'unstar':'star'}')" style="${c.star?'color:#ffd98a':''}">${I.star}</button>${c.box==='in'?`<button class="btn ic" title="Mark unread" onclick="mxDo('unread')">${I.mail}</button><button class="btn ic" title="Snooze (z)" onclick="mxSnooze()"><svg class="mxi" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M5 4L3 6M19 4l2 2"/></svg></button>`:''}<button class="btn ic danger" title="Trash" onclick="mxDo('trash')">${I.trash}</button><span class="sp"></span><button class="btn ic" title="${MS.lc?'Show message list':'Widen reader'}" onclick="mxLc()">${MS.lc?I.cmp:I.exp}</button><button class="btn ic" title="Print" onclick="mxPrint()">${I.print}</button><button class="btn ic" title="Download .eml" onclick="mxEml()">${I.down}</button><button class="btn ic" title="View source" onclick="mxSrc()">${I.code}</button>`;
  const atts=(c.att&&c.att.length)?`<div class="mx-att">${c.att.map((a,i)=>{const th=MS.th[c.id+'|'+a.id];return `<div class="mx-atc" data-k="a${esc(a.id)}">${th?`<img class="mx-th" src="${th}" alt="" onclick="mxView(${i})">`:`<div class="mx-fi" onclick="mxView(${i})" style="cursor:pointer">${esc(ext(a.name))}</div>`}<div class="mx-an"><b>${esc(a.name)}</b><span>${esc(fmt(a.size)||a.type||'')}</span></div><button class="btn mini" onclick="mxDl(${i})">Download</button></div>`}).join('')}</div>`:'';
  const body=c.body==null?'<div class="skel"></div>':(c.loaded===false?`<div class="mx-note">${esc(c.error||'This message hasn\'t loaded yet.')}<br><button class="btn mini" onclick="mxReload()">Load message</button></div>`:bodyHtml(c));
  const bl={in:'Inbox',out:'Sent',draft:'Draft'}[c.box]||'';
@@ -354,13 +365,13 @@ function reader(){const c=MS.cur;if(!c)return `<div class="card mx-rd mx-empty">
  ${ban}${extras(c,out,intl)}${body}${atts}<div class="mx-act"><button class="btn primary" onclick="${c.box==='draft'?`mxOpen('${esc(c.id)}')`:'mxReply()'}">${I.reply} ${c.box==='draft'?'Edit draft':'Reply'}</button><button class="btn" onclick="mxFwd()">${I.fwd} Forward</button></div>
  <div class="mx-dh" onclick="mxDet()"><span>Delivery &amp; security</span><button>${MS.det?'Hide':'Show'}</button></div><div class="mx-acc${MS.det?' open':''}"><div>${details(c,out,rcp,intl,p)}</div></div></div></div>`}
 function RMail(){
- const H=`<div class="sechead mx-hd"><div><span class="mono">ASAX MAIL</span><h1 style="margin-top:6px">Mail</h1><p class="sub">${MS.address?esc(MS.address):'Your ASAX address, sent securely from ASAX CLOUD.'}</p></div>${MS.handle&&!MS.locked&&allowed()?`<button class="btn primary mx-hc" onclick="mxCompose()">${I.pen} Compose</button>`:''}</div>`;
+ const H=`<div class="sechead mx-hd"><div><span class="mono">ASAX MAIL</span><h1 style="margin-top:6px">Mail</h1><p class="sub">${MS.address?esc(MS.address):'Your ASAX address, sent securely from ASAX CLOUD.'}</p>${MS.handle&&!MS.locked&&allowed()?liveBar():''}</div>${MS.handle&&!MS.locked&&allowed()?`<button class="btn primary mx-hc" onclick="mxCompose()">${I.pen} Compose</button>`:''}</div>`;
  if(!allowed()||MS.locked)return H+locked();
  if(!MS.ready)return H+'<div class="card"><div class="skel"></div></div>';
  if(MS.err&&!MS.handle)return H+`<div class="card center"><p class="sub">${esc(MS.err)}</p><button class="btn primary" style="margin-top:14px" onclick="mxRetry()">Try again</button></div>`;
  if(!MS.handle)return H+claim();
  const L=vis();
- return H+`<div class="mx-app${MS.sel?' open':''}${(MS.railU===undefined?!!MS.sel:MS.railU)?' rail':''}${MS.lc&&MS.sel?' lc':''}"><aside class="card mx-side">${side()}</aside><section class="card mx-l">${ltool(L)}<div class="mx-ls">${list(L)}${MS.box==='trash'&&MS.items.length?`<div style="text-align:center;padding:10px"><button class="link" onclick="mxEmpty()">Empty trash</button><div class="mono" style="margin-top:6px">Deleted after 30 days</div></div>`:''}</div></section><div class="mx-r">${reader()}</div></div>`}
+ return H+`<div class="mx-app${MS.sel?' open':''}${(MS.railU===undefined?!!MS.sel:MS.railU)?' rail':''}${MS.lc&&MS.sel?' lc':''}"><aside class="card mx-side">${side()}</aside><section class="card mx-l">${ltool(L)}${MS.pill?`<button class="mx-newp" onclick="mxTop()">↑ ${MS.pill} new</button>`:''}<div class="mx-ls">${list(L)}${MS.box==='trash'&&MS.items.length?`<div style="text-align:center;padding:10px"><button class="link" onclick="mxEmpty()">Empty trash</button><div class="mono" style="margin-top:6px">Deleted after 30 days</div></div>`:''}</div></section><div class="mx-r">${reader()}</div></div>`}
 RV.mail=RMail;NEED.mail=['me','prefs'];
 
 /* ── attachments ── */
@@ -530,5 +541,36 @@ try{ACT.mail_sent=['Mail sent'];ACT.mail_claimed=['ASAX address changed',1]}catc
 const _ns=navSync;navSync=function(){_ns();navBadge();try{fitNav()}catch(e){}};
 let _rz;window.addEventListener('resize',()=>{clearTimeout(_rz);_rz=setTimeout(()=>document.querySelectorAll('.mx-fr').forEach(mxFit),150)});
 const _vw=view;view=function(v){_vw(v);if(v==='mail')enter()};
+
+/* ── live updates, merge, snooze, sound, help ── */
+MS.nw={};MS.pill=0;MS.paused=false;MS.snd=LSget('asaxMailSnd',1)!==0;MS.lastOk=0;
+function mxIngest(nw){const old=MS.items,first=!old.length,oi={},ids={};old.forEach(i=>oi[i.id]=1);nw.forEach(i=>ids[i.id]=1);
+ const fresh=first?[]:nw.filter(i=>!oi[i.id]&&i.box==='in'&&!i.read);
+ let keep=[];if(nw.length>=30){const mn=Math.min.apply(null,nw.map(i=>i.at));keep=old.filter(i=>!ids[i.id]&&i.at<mn)}
+ MS.items=nw.concat(keep).sort((a,b)=>b.at-a.at);
+ if(fresh.length){fresh.forEach(i=>{MS.nw[i.id]=1});setTimeout(()=>{fresh.forEach(i=>{delete MS.nw[i.id]});paint()},6000);
+  const ls=document.querySelector('.mx-ls');if(ls&&ls.scrollTop>60)MS.pill+=fresh.length;if(MS.snd)chime()}}
+function chime(){try{const A=window.AudioContext||window.webkitAudioContext,c=new A(),t=c.currentTime;[[880,0],[1320,.12]].forEach(x=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=x[0];g.gain.setValueAtTime(0,t+x[1]);g.gain.linearRampToValueAtTime(.08,t+x[1]+.02);g.gain.exponentialRampToValueAtTime(.001,t+x[1]+.4);o.connect(g);g.connect(c.destination);o.start(t+x[1]);o.stop(t+x[1]+.45)});setTimeout(()=>c.close(),900)}catch(e){}}
+function liveTxt(){if(MS.paused)return 'Paused';if(!MS.lastOk)return 'Live';const s=Math.max(0,Math.round((Date.now()-MS.lastOk)/1000));return 'Live · '+(s<5?'just now':s<60?s+'s ago':Math.floor(s/60)+'m ago')}
+function liveBar(){return `<div class="mx-lvw"><button class="mx-lv${MS.paused?' off':''}" onclick="mxLive()" title="Auto-refresh every few seconds. Click to ${MS.paused?'resume':'pause'}"><i></i><span id="mxLvT">${liveTxt()}</span></button><button class="mx-lv" onclick="mxSnd()" title="Play a chime for new mail">${MS.snd?'Sound on':'Sound off'}</button><button class="mx-lv" onclick="mxHelp()" title="Keyboard shortcuts">?</button></div>`}
+function mxLive(){MS.paused=!MS.paused;if(!MS.paused)mxPoll(true);paint()}
+function mxSnd(){MS.snd=!MS.snd;LSset('asaxMailSnd',MS.snd?1:0);if(MS.snd)chime();paint()}
+function mxTop(){MS.pill=0;const ls=document.querySelector('.mx-ls');if(ls)ls.scrollTo({top:0,behavior:'smooth'});paint()}
+let polling=false;
+async function mxPoll(force){if(polling||(!force&&(document.hidden||MS.paused))||!TOKEN||!ME||!allowed()||curView()!=='mail'||!MS.handle||MS.bl)return;polling=true;try{await loadBox(true)}finally{polling=false}}
+setInterval(mxPoll,6000);
+setInterval(()=>{const e=document.getElementById('mxLvT');if(e){const t=liveTxt();if(e.textContent!==t)e.textContent=t}
+ const sn=snzMap(),now=Date.now();let back=0;Object.keys(sn).forEach(k=>{if(sn[k]<=now){delete sn[k];back++}});if(back){LSset('asaxMailSnz',sn);island('info','Snoozed mail is back',back+' message'+(back>1?'s':'')+' returned to your inbox');if(MS.f==='snz'&&!Object.keys(sn).length)MS.f='all';paint()}},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)mxPoll(true)});window.addEventListener('focus',()=>mxPoll(true));
+document.addEventListener('scroll',()=>{},{passive:true});
+document.addEventListener('scroll',e=>{if(MS.pill&&e.target&&e.target.classList&&e.target.classList.contains('mx-ls')&&e.target.scrollTop<40){MS.pill=0;paint()}},true);
+function mxSnooze(){const c=MS.cur;if(!c)return;const d=new Date(),at=(h,days)=>{const x=new Date();x.setDate(x.getDate()+days);x.setHours(h,0,0,0);return x.getTime()},mon=(8-d.getDay()+7)%7||7;
+ const O=[['In 1 hour',Date.now()+36e5],['This evening',at(18,0)>Date.now()?at(18,0):at(18,1)],['Tomorrow morning',at(8,1)],['Next week',at(8,mon)]];
+ const m=modal('<h2>Snooze</h2><p class="sub">Hide this message and bring it back to the top of your inbox.</p><div class="mx-sz">'+O.map((o,i)=>'<button data-i="'+i+'">'+o[0]+'<span>'+new Date(o[1]).toLocaleString(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit'})+'</span></button>').join('')+'</div><button class="btn ghost block" style="margin-top:0" onclick="closeModal()">Cancel</button>');
+ m.querySelectorAll('.mx-sz button').forEach(b=>b.onclick=()=>{const sn=snzMap();sn[c.id]=O[+b.dataset.i][1];LSset('asaxMailSnz',sn);closeModal();ok('Snoozed','Back '+new Date(sn[c.id]).toLocaleString(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit'}));mxBack()})}
+function mxHelp(){modal('<h2>Keyboard shortcuts</h2><div class="mx-sc">'+[['c','Compose'],['/','Search'],['j / k','Next / previous message'],['r','Reply'],['f','Forward'],['s','Star'],['u','Mark unread'],['z','Snooze'],['#','Trash'],['Esc','Close message'],['?','This help']].map(x=>'<kbd>'+x[0]+'</kbd><span>'+x[1]+'</span>').join('')+'</div><button class="btn primary block" style="margin-top:8px" onclick="closeModal()">Done</button>')}
+document.addEventListener('keydown',e=>{try{if(!allowed()||curView()!=='mail'||!MS.handle||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target,g=t&&t.tagName;if(g==='INPUT'||g==='TEXTAREA'||g==='SELECT'||(t&&t.isContentEditable)||document.querySelector('.modal'))return;
+ if(e.key==='?'){e.preventDefault();mxHelp()}else if(e.key==='z'&&MS.cur&&MS.cur.box==='in'){e.preventDefault();mxSnooze()}}catch(x){}});
+Object.assign(window,{mxLive,mxSnd,mxTop,mxSnooze,mxHelp});
 setInterval(()=>{if(document.hidden||!TOKEN||!ME||!allowed())return;if(curView()==='mail'&&MS.handle)loadBox(true);else loadState()},60000);
 })();
