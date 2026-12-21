@@ -109,6 +109,23 @@ body.axd .ec-l,body.axd .ec-r{min-height:0;max-height:none;height:100%}
   document.head.appendChild(css);
 
   /* ───────── capsule ───────── */
+  /* glow: soft aura in the app's colour; pulses and says what arrived when something new comes in */
+  css.textContent += `#axd{--g:#9be6b4;box-shadow:0 0 0 1px color-mix(in srgb,var(--g) 45%,transparent),0 0 24px -6px var(--g),0 18px 40px -14px rgba(0,0,0,.75)}
+#axd.ping{animation:axdping 1.1s ease-out 3}@keyframes axdping{40%{box-shadow:0 0 0 3px var(--g),0 0 44px 4px var(--g)}}
+@media(prefers-reduced-motion:reduce){#axd.ping{animation:none;box-shadow:0 0 0 3px var(--g)}}`;
+  let seen = null, news = '', newsT = 0;
+  const count = id => { const e = q('#nav [data-v="' + id + '"] em'); return e && !e.classList.contains('hide') ? parseInt(e.textContent, 10) || 0 : 0 };
+  function watch() {
+    const now = { Mail: count('mail'), Echo: count('echo'), Notifications: (ST.notifs && ST.notifs.unread) || 0 };
+    apps().forEach(a => { try { const n = appBadge(a); if (n) now[a.name] = n } catch (e) { } });
+    if (seen) Object.keys(now).forEach(k => {
+      if (now[k] <= (seen[k] || 0)) return;
+      news = 'New in ' + k; clearTimeout(newsT); newsT = setTimeout(() => { news = '' }, 5000);
+      box.classList.remove('ping'); void box.offsetWidth; box.classList.add('ping');
+    });
+    seen = now;
+  }
+
   const I = {
     search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>',
     down: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
@@ -147,6 +164,7 @@ body.axd .ec-l,body.axd .ec-r{min-height:0;max-height:none;height:100%}
   }
   function status(c) {
     if (ACT && ACT.text) return ACT.text;
+    if (news) return news;
     if (!navigator.onLine) return 'Offline';
     try {
       if (c.mini) { const x = MINIX.get(c.id); return (x && x.status) || (c.mini.done ? '' : 'Opening…') }
@@ -261,7 +279,9 @@ body.axd .ec-l,body.axd .ec-r{min-height:0;max-height:none;height:100%}
   function refresh() {
     const c = current();
     if (!c) return;
+    watch();
     const m = meta(c), ic = q('#axdIco'), key = c.id + m.name;
+    try { box.style.setProperty('--g', appClr(m.app) || '#9be6b4') } catch (e) { }
     if (ic.dataset.k !== key) { ic.dataset.k = key; ic.innerHTML = appIc(m.app, 28) }
     const set = (id, t) => { const el = q(id); if (el && el.textContent !== t) el.textContent = t };
     const st = status(c), n = badge(c);
