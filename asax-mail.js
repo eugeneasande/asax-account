@@ -157,6 +157,13 @@ button.mx-tg{background:none;cursor:pointer}button.mx-tg:hover{color:var(--text)
 .mx-tpc,.mx-tpa{display:flex;gap:6px;flex-wrap:wrap}.mx-tpa{margin-top:10px}
 @container (max-width:560px){.mx-rb{padding:16px}.mx-dt{display:none}.mx-kv{grid-template-columns:1fr}.mx-kv>div:nth-child(odd){border-bottom:0;padding-bottom:0}.mx-kv>div:nth-last-child(2){border-bottom:0}.mx-rt .btn span{display:none}.mx-rb h2{font-size:20px}}
 @media(max-width:1000px){.mx-app,.mx-app.rail,.mx-app.lc,.mx-app.rail.lc{grid-template-columns:1fr}.mx-app.lc .mx-l{display:block}.mx-sw{display:none}.mx-app.rail .mx-fo button span{display:inline}.mx-app.rail .mx-fo button{justify-content:flex-start;padding:9px 11px}.mx-app.rail .mx-fo em{position:static;font-size:10px;padding:1px 7px}.mx-side{position:static}.mx-fo{flex-direction:row;overflow-x:auto}.mx-fo button{width:auto;white-space:nowrap}.mx-side .btn.primary,.mx-sh,.mx-ad2{display:none}.mx-hc{display:inline-flex}.mx-app.open .mx-l,.mx-app.open .mx-side,.mx-app:not(.open) .mx-r{display:none}.mx-back{display:inline-flex}.mx-ls{max-height:none}.mx-rb{padding:20px}.mx-kv{grid-template-columns:110px 1fr}.mx-rt .btn span{display:none}.mx-dt{display:none}}
+/* full-width layout: use all the space left and right */
+main:has(.mx-app){width:calc(100% - 32px)!important;max-width:none!important}
+.mx-app{grid-template-columns:230px minmax(340px,460px) minmax(0,1fr)}
+.mx-app.rail{grid-template-columns:62px minmax(320px,440px) minmax(0,1fr)}
+.mx-app.lc{grid-template-columns:230px minmax(0,1fr)}.mx-app.rail.lc{grid-template-columns:62px minmax(0,1fr)}
+@media(min-width:1700px){.mx-app{grid-template-columns:250px minmax(400px,520px) minmax(0,1fr)}}
+@media(max-width:1000px){main:has(.mx-app){width:calc(100% - 20px)!important}.mx-app,.mx-app.rail,.mx-app.lc,.mx-app.rail.lc{grid-template-columns:1fr}}
 `;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
