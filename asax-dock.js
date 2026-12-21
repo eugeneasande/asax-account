@@ -1,4 +1,4 @@
-/* ASAX DOCK v1 · capsule mode
+/* ASAX DOCK v1.1 · capsule mode
    While an app is open (Mail, Notes, Echo, Finance, a mini app, or anything added later) the header and
    top strip fold into one capsule that knows what that app can do.
    Load LAST in index.html:  <script src="/asax-dock.js?v=1"></script>
@@ -30,7 +30,7 @@
   let on = get('asax_dock') !== 'off', zen = get('asax_dock_zen') === '1';
 
   const REG = {}, MINIX = new Map();
-  let ACT = null, mode = null, open = false, pinned = false, hoverT = 0, leaveT = 0, openedAt = 0, sig = '', acts = [];
+  let ACT = null, mode = null, open = false, sig = '', acts = [];
 
   /* ───────── styles ───────── */
   const css = document.createElement('style');
@@ -48,8 +48,10 @@ body.axd #axd-bd.on{display:block}body.axd-mini #axd-bd{z-index:439}
 #axd button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 #axd button:focus-visible{outline:2px solid #9be6b4;outline-offset:-2px}
 #axd svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.axd-pill{position:absolute;left:0;top:0;width:max-content;max-width:calc(100vw - 16px);height:40px;display:flex;align-items:center;gap:8px;padding:0 6px;transition:opacity .2s}
-#axd.open .axd-pill{opacity:0;pointer-events:none}
+.axd-pill{position:absolute;left:0;top:0;width:max-content;max-width:calc(100vw - 16px);height:40px;display:flex;align-items:center;gap:8px;padding:0 6px;box-sizing:border-box}
+#axd.open .axd-pill{width:100%}
+#axd.open .axd-main{flex:1;justify-content:center}
+#axd .axd-main>svg{transition:transform .3s}#axd.open .axd-main>svg{transform:rotate(180deg)}
 #axd .axd-main{display:flex;align-items:center;gap:9px;height:100%;padding:0 4px;min-width:0}
 .axd-ico{display:grid;place-items:center;width:28px;height:28px;flex:none}
 .axd-ico .apic{width:28px!important;height:28px!important;border-radius:9px!important}
@@ -60,9 +62,9 @@ body.axd #axd-bd.on{display:block}body.axd-mini #axd-bd{z-index:439}
 #axd .axd-r{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08)}
 #axd .axd-r:hover{background:rgba(255,255,255,.18)}
 .axd-pr{position:absolute;left:18px;right:18px;bottom:2px;height:2px;border-radius:2px;background:#9be6b4;transform-origin:left;transform:scaleX(0);box-shadow:0 0 8px #9be6b4}
-.axd-panel{position:absolute;left:0;top:0;width:min(520px,calc(100vw - 16px));max-height:calc(100dvh - 24px);overflow:auto;padding:14px;opacity:0;pointer-events:none;transition:opacity .25s}
+.axd-panel{position:absolute;left:0;top:40px;width:min(520px,calc(100vw - 16px));max-height:calc(100dvh - 64px);box-sizing:border-box;overflow:auto;padding:6px 14px 14px;opacity:0;pointer-events:none;transition:opacity .25s}
 #axd.open .axd-panel{opacity:1;pointer-events:auto;transition-delay:.08s}
-.axd-hd{display:flex;align-items:center;gap:10px;margin-bottom:12px}.axd-hd .axd-t{flex:1;min-width:0}.axd-hd b{display:block;font-size:15px}
+.axd-grid:empty{display:none}
 .axd-h{font:500 9.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:#6c7280;margin:12px 2px 7px}
 .axd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:7px}
 #axd .axd-a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:6px 10px;border-radius:13px;background:rgba(255,255,255,.07);line-height:1.25;transition:background .2s}
@@ -82,7 +84,10 @@ body.axd #axd-bd.on{display:block}body.axd-mini #axd-bd{z-index:439}
 
 /* ───────── room for the app ───────── */
 body.axd>header,body.axd>#topbar,body.axd>footer{display:none!important}
-body.axd>main{width:calc(100% - 20px)!important;max-width:none!important;margin:0 auto!important;padding-bottom:8px!important}
+body.axd>main{width:min(920px,calc(100% - 20px))!important;max-width:none!important;margin:0 auto!important;padding-bottom:8px!important}
+body.axd.axd-wide>main{width:calc(100% - 20px)!important}
+body.axd .bk{max-width:none}
+body.axd-mini #pal{z-index:445}
 body.axd #app>.view>.sechead:not(:has(input,select)),body.axd #app>.view>.nt-head{display:none}
 body.axd-mini #mini{padding-top:calc(52px + env(safe-area-inset-top,0px))}
 body.axd-mini #mini.ready .mn-cap{display:none}
@@ -151,7 +156,7 @@ body.axd .ec-l,body.axd .ec-r{min-height:0;max-height:none;height:100%}
   }
 
   /* ───────── actions: known apps get their own, every other app is read from the page ───────── */
-  const label = b => { const t = (b.textContent || '').replace(/\s+/g, ' ').trim(); return (t.length > 1 ? t : b.title || b.getAttribute('aria-label') || t).slice(0, 26) };
+  const label = b => { if (b.querySelector('#mxLvT')) return 'Pause / resume'; const t = (b.textContent || '').replace(/\s+/g, ' ').trim(); return (t.length > 1 ? t : b.title || b.getAttribute('aria-label') || t).slice(0, 26) };
   const focus = sel => () => { const i = q(sel); if (i) { i.scrollIntoView({ block: 'nearest' }); i.focus() } };
   /* the page may repaint between opening the panel and tapping, so buttons are looked up again at tap time */
   const proxy = (sel, n) => () => { const b = qa(sel)[n]; if (b) b.click() };
@@ -200,14 +205,25 @@ body.axd .ec-l,body.axd .ec-r{min-height:0;max-height:none;height:100%}
   };
   REG.notes = { name: 'Notes', actions: () => [{ label: 'New note', run: () => axNote.new(), primary: true }, { label: 'Search', run: focus('.nt-search input') }] };
   REG.echo = { name: 'Echo', actions: () => q('.ec-q input') ? [{ label: 'Search', run: focus('.ec-q input') }] : [] };
-  REG.finance = { name: 'ASAX Pay' };
+  REG.mail.wide = REG.echo.wide = true;
+  const MONEY = ['Send money', 'Pay a till', 'Send to M-Pesa', 'Top up', 'Receive money'];
+  const money = t => qa('#app button, #app [role=button]').find(b => !b.disabled && b.textContent.replace(/\s+/g, ' ').trim() === t);
+  REG.finance = { name: 'ASAX Pay', actions: () => MONEY.filter(money).map((t, i) => ({ label: t, primary: !i, run: () => { const b = money(t); if (b) b.click() } })) };
 
   /* ───────── panel ───────── */
   function theme() {
     toggleTheme();
     try { if (AP) { const w = parseFloat(AP.style.width) || 300; AP.style.left = Math.max(8, (innerWidth - w) / 2) + 'px'; AP.style.top = '56px'; AP.style.maxHeight = (innerHeight - 72) + 'px'; AP.style.transformOrigin = '50% 0' } } catch (e) { }
   }
-  function leave(v) { if (mini()) miniClose(); go(v) }
+  /* mnTeardown, not miniClose: miniClose steps history back, which would undo the page change that follows */
+  function closeMini() { if (mini()) mnTeardown() }
+  function leave(v) { closeMini(); go(v) }
+  function find() {
+    const c = current(), s = c && !c.mini && actions(c).find(a => a.label === 'Search');
+    setOpen(false);
+    if (s) return s.run();
+    const k = q('#tbK'); if (k) k.click(); else bad('Search is not available here');
+  }
   function paintPanel(c, force) {
     const m = meta(c);
     acts = actions(c);
@@ -218,8 +234,7 @@ body.axd .ec-l,body.axd .ec-r{min-height:0;max-height:none;height:100%}
     const next = JSON.stringify([c.id, acts.map(a => a.label), others.map(a => [a.id, bdg(a)])]);
     if (!force && next === sig) return;
     sig = next;
-    panel.innerHTML = '<div class="axd-hd"><span class="axd-ico">' + appIc(m.app, 28) + '</span><div class="axd-t"><b>' + e_(m.name) + '</b><span class="axd-st" id="axdSt2">' + e_(status(c)) + '</span></div>' +
-      '<button type="button" class="axd-r" data-d="close" aria-label="Collapse capsule">✕</button></div>' +
+    panel.innerHTML =
       (acts.length ? '<div class="axd-grid">' + acts.map((a, i) => '<button type="button" class="axd-a' + (a.primary ? ' pri' : '') + '" data-d="act" data-i="' + i + '">' + e_(a.label) + (a.badge ? ' <i class="axd-bg">' + e_(a.badge) + '</i>' : '') + '</button>').join('') + '</div>' : '') +
       (others.length ? '<div class="axd-h">Switch app</div><div class="axd-apps">' + others.map(a => '<button type="button" class="axd-app" data-d="app" data-id="' + e_(a.id) + '">' + appIc(a, 34) + '<i class="axd-bg">' + bdg(a) + '</i><span>' + e_(a.name) + '</span></button>').join('') + '</div>' : '') +
       '<div class="axd-ft">' + [['home', 'Home'], ['apps', 'All apps'], ['security', 'Security'], ['settings', 'Settings'], ['notifications', 'Notifications']].map(x => '<button type="button" data-d="go" data-v="' + x[0] + '">' + x[1] + '</button>').join('') +
@@ -229,18 +244,17 @@ body.axd .ec-l,body.axd .ec-r{min-height:0;max-height:none;height:100%}
   /* ───────── size, open, close ───────── */
   function size() {
     if (!mode) return;
-    const el = open ? panel : pill;
-    box.style.width = el.offsetWidth + 'px';
-    box.style.height = Math.min(el.offsetHeight, innerHeight - 24) + 'px';
+    box.style.width = (open ? panel : pill).offsetWidth + 'px';
+    box.style.height = (open ? Math.min(40 + panel.offsetHeight, innerHeight - 24) : 40) + 'px';
   }
-  function setOpen(v, pin) {
+  function setOpen(v) {
     const c = current(); if (!c) v = false;
-    if (v && !open) { openedAt = Date.now(); paintPanel(c, true) }
-    open = v; pinned = v && !!pin;
-    box.classList.toggle('open', open); bd.classList.toggle('on', pinned);
+    if (v && !open) paintPanel(c, true);
+    open = v;
+    box.classList.toggle('open', open); bd.classList.toggle('on', open);
     q('#axdMain').setAttribute('aria-expanded', open);
     if (!open && panel.contains(document.activeElement)) document.activeElement.blur();
-    panel.inert = !open; pill.inert = open;
+    panel.inert = !open;
     size();
   }
 
@@ -251,7 +265,7 @@ body.axd .ec-l,body.axd .ec-r{min-height:0;max-height:none;height:100%}
     if (ic.dataset.k !== key) { ic.dataset.k = key; ic.innerHTML = appIc(m.app, 28) }
     const set = (id, t) => { const el = q(id); if (el && el.textContent !== t) el.textContent = t };
     const st = status(c), n = badge(c);
-    set('#axdName', m.name); set('#axdSt', st); set('#axdSt2', st); set('#axdBg', n ? (n > 9 ? '9+' : String(n)) : '');
+    set('#axdName', m.name); set('#axdSt', st); set('#axdBg', n ? (n > 9 ? '9+' : String(n)) : '');
     q('#axdPr').style.transform = 'scaleX(' + (ACT && ACT.progress != null ? Math.max(0, Math.min(1, ACT.progress)) : 0) + ')';
     if (open) paintPanel(c);
     size();
@@ -267,6 +281,7 @@ body.axd .ec-l,body.axd .ec-r{min-height:0;max-height:none;height:100%}
 
   function sync() {
     const c = on ? current() : null, next = c ? c.id : null, b = document.body;
+    b.classList.toggle('axd-wide', !!(c && REG[c.id] && REG[c.id].wide));
     b.classList.toggle('axd-mini', !!(c && c.mini));
     b.classList.toggle('axd-zen', !!c && zen);
     box.classList.toggle('zen', zen);
@@ -288,27 +303,17 @@ body.axd .ec-l,body.axd .ec-r{min-height:0;max-height:none;height:100%}
   }
 
   /* ───────── input ───────── */
-  box.addEventListener('pointerenter', ev => {
-    clearTimeout(leaveT); if (ev.pointerType !== 'mouse' || open) return;
-    hoverT = setTimeout(() => setOpen(true, false), 220);
-  });
-  box.addEventListener('pointerleave', ev => {
-    clearTimeout(hoverT); if (ev.pointerType !== 'mouse' || !open || pinned) return;
-    leaveT = setTimeout(() => setOpen(false), 350);
-  });
   bd.onclick = () => setOpen(false);
   box.addEventListener('click', ev => {
-    clearTimeout(hoverT);
-    if (box.classList.contains('zen') && !open) return setOpen(true, true);
+    if (box.classList.contains('zen') && !open) return setOpen(true);
     const t = ev.target.closest('button');
-    if (!t) { if (open) { pinned = true; bd.classList.add('on') } return }
+    if (!t) return;
     if (t.id === 'axdHome') return leave('home');
-    if (t.id === 'axdFind') { const c = current(), s = c && !c.mini && actions(c).find(a => a.label === 'Search'); if (s) return s.run(); const k = q('#tbK'); return k && k.click() }
-    if (t.id === 'axdMain') return open && Date.now() - openedAt < 400 ? setOpen(true, true) : setOpen(!open, true);
+    if (t.id === 'axdFind') return find();
+    if (t.id === 'axdMain') return setOpen(!open);
     const d = t.dataset.d;
-    if (d === 'close') return setOpen(false);
     if (d === 'act') { const a = acts[+t.dataset.i]; setOpen(false); try { a && a.run() } catch (e) { bad('That action is not available') } return }
-    if (d === 'app') { const id = t.dataset.id; setOpen(false); if (mini()) miniClose(); return setTimeout(() => axTap(id), 60) }
+    if (d === 'app') { const id = t.dataset.id; setOpen(false); closeMini(); return axTap(id) }
     if (d === 'go') { setOpen(false); return leave(t.dataset.v) }
     if (d === 'theme') { setOpen(false); return theme() }
     if (d === 'zen') { zen = !zen; put('asax_dock_zen', zen ? '1' : '0'); setOpen(false); return sync() }
@@ -317,8 +322,10 @@ body.axd .ec-l,body.axd .ec-r{min-height:0;max-height:none;height:100%}
   addEventListener('keydown', ev => {
     if (!mode) return;
     if (ev.key === 'Escape' && open) { ev.preventDefault(); ev.stopImmediatePropagation(); setOpen(false) }
-    else if (ev.key === '.' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); setOpen(!open, true); if (open) { const b = q('.axd-a', panel); if (b) b.focus() } }
+    else if (ev.key === '.' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); setOpen(!open); if (open) { const b = q('.axd-a', panel); if (b) b.focus() } }
   }, true);
+
+  addEventListener('hashchange', () => { setOpen(false); closeMini() });
 
   /* mini apps can put their own actions in the capsule */
   addEventListener('message', ev => {
@@ -347,7 +354,7 @@ body.axd .ec-l,body.axd .ec-r{min-height:0;max-height:none;height:100%}
     register: (id, def) => { REG[id] = def || {}; sig = ''; sync() },
     activity: a => { ACT = a || null; refresh() },
     enable: toggle,
-    open: () => setOpen(true, true),
+    open: () => setOpen(true),
     close: () => setOpen(false)
   };
 
