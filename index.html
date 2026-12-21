@@ -904,12 +904,24 @@ async function doRestore(){const r=await busy($('#rs'),'Restoring…',()=>api('r
 /* ── hand-off to another ASAX system (remembers the system, signs back in silently) ── */
 function renderConsent(){
   if(SVC&&(SVC.bad||SVC.allowed===false)){return show(`<div class="auth"><div class="card center"><h1 style="font-size:26px">Address not authorised</h1><p class="sub">${esc(host(RETURN||''))} can't receive sign-ins for ${esc(SVC.name)}.</p></div></div>`)}
-  const linked=!!(ME._d&&ME._d.systems||[]).find(s=>s.id===SERVICE),init=SVC.name.split(' ').pop()[0];
-  show(`<div class="auth consent"><div class="card center">${banner()}<div class="pair"><div class="tile">${ini(ME.name)}</div><div class="line"></div><div class="tile">${esc(init)}</div></div>
-    <h1 style="font-size:28px">${linked?'Signing you back in':'Continue to '+esc(SVC.name)}</h1><p class="sub">${linked?'to '+esc(SVC.name)+' as '+esc(ME.firstName)+'…':esc(SVC.name)+' will receive your name and email address. Nothing else is shared.'}</p>
-    <div class="who"><div class="avatar">${ini(ME.name)}</div><div><b>${esc(ME.name)}</b><span>${esc(ME.email)}</span></div></div>
-    <button class="btn primary block" id="cb" onclick="doContinue()">Continue as ${esc(ME.firstName)}</button><button class="btn ghost block" style="margin-top:10px" onclick="cancelAuto();switchAcc()">Use another account</button></div></div>`);
-  clearTimeout(autoT);autoT=setTimeout(()=>{if($('#cb')&&!$('#cb').disabled)doContinue()},linked?350:1400)}
+  if(PROMPT==='none')return location.replace(RETURN.split('#')[0]+'#asax_error=consent_required');
+  const n=esc(SVC.name),row=(i,t,d)=>`<div class="az-row"><i>${i}</i><div><b>${t}</b><span>${d}</span></div><em>✓</em></div>`;
+  show(`<style>.az{max-width:420px;margin:24px auto;text-align:center;animation:azin .6s cubic-bezier(.2,1.3,.4,1)}
+.az-pair{display:flex;align-items:center;justify-content:center;margin-bottom:18px}.az-pair .tile{margin:0;animation:azfl 3s ease-in-out infinite}.az-pair .tile+span+.tile{animation-delay:-1.5s}
+.az-pair span{width:90px;height:2px;background:repeating-linear-gradient(90deg,#22c55e 0 6px,transparent 6px 12px);animation:azrun .6s linear infinite}
+.az-box{border:1px solid #8884;border-radius:16px;text-align:left;margin:16px 0;overflow:hidden}
+.az-row{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid #8882;animation:azin .5s both}.az-row:nth-child(2){animation-delay:.12s}.az-row:nth-child(3){animation-delay:.24s}
+.az-row i{font-style:normal;font-size:20px}.az-row div{flex:1;min-width:0}.az-row span{display:block;font-size:12px;opacity:.65;overflow-wrap:anywhere}.az-row em{color:#22c55e;font-style:normal;font-weight:700}
+.az-btns{display:flex;gap:10px}.az-btns button{flex:1}
+@keyframes azin{from{opacity:0;transform:translateY(18px) scale(.96)}}@keyframes azfl{50%{transform:translateY(-6px)}}@keyframes azrun{to{background-position:12px 0}}
+@media(prefers-reduced-motion:reduce){.az,.az *{animation:none!important}}</style>
+<div class="auth consent"><div class="card az"><div class="az-pair"><div class="tile">${ini(ME.name)}</div><span></span><div class="tile">${esc(SVC.name.split(' ').pop()[0])}</div></div>
+<h1 style="font-size:26px">Authorize ${n}</h1><p class="sub">${n} wants to access your ASAX ACCOUNT</p>
+<div class="az-box">${row('👤','Your name',esc(ME.name))}${row('✉️','Your email address',esc(ME.email))}${row('🔒','Nothing else','Your password is never shared')}</div>
+<p class="sub" style="font-size:12.5px">Signed in as <b>${esc(ME.email)}</b> · <a href="#" onclick="switchAcc();return false">Switch account</a></p>
+<div class="az-btns"><button class="btn ghost" onclick="denyAuth()">Cancel</button><button class="btn primary" id="cb" onclick="doContinue()">Authorize</button></div>
+<p class="sub mono" style="font-size:11px;margin-top:12px">Redirects to ${esc(host(RETURN))}</p></div></div>`)}
+function denyAuth(){location.href=RETURN.split('#')[0]+'#asax_error=access_denied'}
 let autoT;const cancelAuto=()=>clearTimeout(autoT);
 async function doContinue(){cancelAuto();const r=await busy($('#cb'),'Securing your sign-in…',()=>api('issueTicket',{service:SERVICE,returnUrl:RETURN})).catch(()=>null);if(!r)return;ok('Signed in','Returning to '+host(r.returnUrl));setTimeout(()=>{location.href=r.returnUrl.split('#')[0]+'#asax_ticket='+r.ticket},550)}
 async function switchAcc(){try{await api('logout')}catch(e){}dropSession();pending={};route()}
@@ -1525,7 +1537,8 @@ net();tick();setInterval(tick,1000);
 <script src="/asax-widgets.js?v=1"></script> 
 <script src="/asax-install.js?v=1"></script>  
 <script src="/asax-secure.js"></script>
-<script src="/asax-dock.js?v=4"></script>  
+<script src="/asax-dock.js?v=4"></script>
+<script src="/asax-plus.js?v=1"></script>  
   
 </body>
 </html>
