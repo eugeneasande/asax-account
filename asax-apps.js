@@ -19,7 +19,22 @@ const css=document.createElement('style');css.textContent=`
 @keyframes apup{from{opacity:0;transform:translate(-50%,30px)}}
 #mini .mn-cap{position:static;order:-1;flex:none;justify-content:flex-end;margin:calc(env(safe-area-inset-top,0px) + 6px) 8px 6px;height:38px;padding:0 4px 0 16px;background:#000;color:#fff;border:0;box-shadow:none}
 #mini .mn-cap::before{content:attr(data-name);flex:1;font:600 13px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mini .mn-cap u{background:#fff3}
-body.axd-mini #axd,body.axd-mini #axp-fab{display:none!important}@media(prefers-reduced-motion:reduce){.ap-dock{animation:none}}`;document.head.append(css);
+body.axd-mini #axd,body.axd-mini #axp-fab{display:none!important}@media(prefers-reduced-motion:reduce){.ap-dock{animation:none}}`;css.textContent+=`body #mini{padding-top:0!important}body #mini .mn-cap,body #mini.ready .mn-cap{display:flex!important}
+.ap-md{order:9;flex:none;display:flex;gap:8px;align-items:center;justify-content:safe center;overflow-x:auto;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:#000;color:#fff;position:relative;z-index:7}
+.ap-md button{flex:none;min-width:44px;height:44px;border:0;border-radius:13px;background:#1c1e24;color:#fff;font:600 12px system-ui;padding:0 10px;cursor:pointer}.ap-md button.ic{padding:0;background:none}`;document.head.append(css);
+
+/* the mini app's own dock: home, the app's own actions, then other apps */
+let acts=[],actsFor=null;
+function miniDock(){const m=document.getElementById('mini'),f=document.getElementById('mnF');if(!m||!f)return;
+ if(actsFor!==f){actsFor=f;acts=[]}let d=m.querySelector('.ap-md');if(!d){d=document.createElement('nav');d.className='ap-md';d.setAttribute('aria-label','Mini app dock');m.append(d)}else if(d.dataset.n==String(acts.length))return;
+ d.dataset.n=acts.length;const others=ranked().top.filter(a=>a.name!==f.title).slice(0,5);
+ d.innerHTML='<button data-h>Home</button><button data-r>Reload</button>'+acts.map((a,i)=>`<button data-a="${i}">${x(a.label)}</button>`).join('')+others.map(a=>`<button class="ic" data-o="${x(a.id)}" aria-label="${x(a.name)}">${appIc(a,40)}</button>`).join('');
+ d.onclick=e=>{const b=e.target.closest('button');if(!b)return;const h=()=>{miniClose()};
+  if('h' in b.dataset){h();setTimeout(()=>go('home'),350)}else if('r' in b.dataset)mnLoad();
+  else if(b.dataset.a!==undefined)f.contentWindow.postMessage({type:'asax:dock-action',id:acts[b.dataset.a].id},new URL(f.src).origin);
+  else{const a=appsAll().find(y=>y.id===b.dataset.o);if(a&&a.url&&!a.run)A.open(a.id);else{h();setTimeout(()=>A.open(b.dataset.o),350)}}}}
+addEventListener('message',e=>{const f=document.getElementById('mnF');if(!f||e.source!==f.contentWindow||e.data?.type!=='asax:dock'||!Array.isArray(e.data.actions))return;
+ try{if(e.origin!==new URL(f.src).origin)return}catch(_){return}miniDock();acts=e.data.actions.slice(0,4);const d=document.querySelector('.ap-md');if(d)d.dataset.n='x';miniDock()});
 
 const badge=a=>{try{const n=appBadge(a);return n?`<em>${x(n)}</em>`:''}catch(e){return''}};
 const A=window.AXA={
@@ -31,7 +46,7 @@ const A=window.AXA={
 const call=(fn,id)=>`onclick="AXA.${fn}(${x(JSON.stringify(id))})"`;
 function ranked(){const s=state(),p=J('asax_apps_pins',[]);return{s,p,all:appsAll(),top:appsAll().sort((a,b)=>(p.includes(b.id)-p.includes(a.id))||((s.n[b.id]||0)-(s.n[a.id]||0)))}}
 const rows=l=>`<div class="ap-card">${l.map(a=>`<div class="ap-row">${appIc(a,48)}<div><b>${x(a.name)}</b><small>${x(a.desc||'Open '+a.name)}</small></div><button class="ap-pill" ${call(edit?'pin':'open',a.id)}>${edit?(J('asax_apps_pins',[]).includes(a.id)?'Unpin':'Pin'):'Open'}</button></div>`).join('')}</div>`;
-const grid=l=>`<div class="ap-grid">${l.map(a=>`<button ${call(edit?'pin':'open',a.id)}>${appIc(a,60)}${badge(a)}<span>${edit&&J('asax_apps_pins',[]).includes(a.id)?'📌 ':''}${x(a.name)}</span></button>`).join('')}</div>`;
+const grid=l=>`<div class="ap-grid">${l.map(a=>`<button ${call(edit?'pin':'open',a.id)}>${appIc(a,60)}${badge(a)}<span>${edit&&J('asax_apps_pins',[]).includes(a.id)?'Pinned: ':''}${x(a.name)}</span></button>`).join('')}</div>`;
 function body(){const{s,p,all,top}=ranked(),k=q.trim().toLowerCase();
  if(k){const f=all.filter(a=>(a.name+' '+(a.desc||'')).toLowerCase().includes(k));return f.length?rows(f):'<p>No app matches that.</p>'}
  const regular=s.total>=40&&s.days.length>=7,fresh=s.total<10&&!s.hide;
@@ -42,6 +57,6 @@ function body(){const{s,p,all,top}=ranked(),k=q.trim().toLowerCase();
  return h+(fresh?'':'<button class="ap-pill" style="align-self:flex-start" onclick="AXA.guide(false)">Show getting started</button>')}
 RV.apps=()=>{const{top}=ranked();return`<div class="ap"><div style="display:flex;justify-content:space-between;align-items:center"><h1>Apps</h1><button class="ap-pill" onclick="AXA.edit()">${edit?'Done':'Edit pins'}</button></div><input aria-label="Search apps" placeholder="What do you want to do?" value="${x(q)}" oninput="AXA.search(this.value)"><div id="apb" style="display:flex;flex-direction:column;gap:14px">${body()}</div></div><nav class="ap-dock" aria-label="Favourite apps">${top.slice(0,4).map(a=>`<button aria-label="${x(a.name)}" ${call('open',a.id)}>${appIc(a,50)}${badge(a)}</button>`).join('')}</nav>`};
 
-new MutationObserver(()=>{const c=document.querySelector('#mini .mn-cap:not([data-name])'),f=document.getElementById('mnF');if(c&&f)c.dataset.name=f.title}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{const c=document.querySelector('#mini .mn-cap:not([data-name])'),f=document.getElementById('mnF');if(c&&f)c.dataset.name=f.title;miniDock()}).observe(document.body,{childList:true,subtree:true});
 addEventListener('load',()=>{if(location.hash==='#apps')route()});
 })();

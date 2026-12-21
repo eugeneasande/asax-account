@@ -11,7 +11,7 @@ const css=document.createElement('style');css.textContent=`
 .axp-row{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #ffffff14;color:inherit;padding:10px 4px;cursor:pointer}.axp-row small{display:block;color:#8d93a1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 body.axp-blur .axp-s,body.axp-blur .axp-row small,body.axp-blur [class*=bal],body.axp-blur [class*=snip],body.axp-blur [class*=prev],body.axp-blur [class*=amt]{filter:blur(6px)!important;user-select:none}
 @keyframes axp{from{opacity:0;transform:translateX(-50%) translateY(-14px) scale(.85)}}@keyframes axf{to{background-position:-200% 0}}
-@media(prefers-reduced-motion:reduce){#axp-live,#axp-sheet,#axp-live i{animation:none}}`;document.head.append(css);
+@media(prefers-reduced-motion:reduce){#axp-live,#axp-sheet,#axp-live i{animation:none}}`;css.textContent+=`.axp-bar{display:grid!important;grid-template-columns:repeat(4,1fr)}.axp-bar button{display:flex;flex-direction:column;align-items:center;gap:6px}.axp-x{display:flex;margin:0 0 8px auto;border:0;border-radius:99px;padding:6px;background:#23262d;color:#fff;cursor:pointer}#axp-fab{display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border-radius:99px}body.axd #axp-fab{display:none}`;document.head.append(css);
 
 /* index of whatever the apps have loaded; wiped when the account changes */
 const IDX=new Map();let owner=null;
@@ -37,20 +37,22 @@ if(typeof api==='function'){const real=api;api=async function(action,data={},...
   const label=pay?'Sending payment…':up?'Uploading…':action==='mailSend'?'Sending mail…':null;
   if(label&&!ringing){dock({text:label,progress:.6});show('<b>'+label+'</b><i></i>')}
   try{const res=await real.call(this,action,data,...r);mine();walk(res,srcOf(action));
-    if(label&&!ringing){show('<b>✓ '+(pay?'Payment sent':up?'Uploaded':'Sent')+'</b>');setTimeout(hide,1600);dock(null)}return res}
+    if(label&&!ringing){show('<b>'+(pay?'Payment sent':up?'Uploaded':'Sent')+'</b>');setTimeout(hide,1600);dock(null)}return res}
   catch(e){if(label&&!ringing){hide();dock(null)}throw e}}}
 new MutationObserver(()=>{const c=$q('#ecall'),inc=!!c&&c.classList.contains('incoming');if(inc===ringing)return;ringing=inc;
   if(inc){const who=(c.querySelector('h2,h3,b')?.textContent||'Someone').trim();dock({text:'Incoming call'});
-    show('<b>📞 '+x(who)+'</b><button class="no">Decline</button><button class="yes">Answer</button>');
+    show('<b>'+x(who)+'</b><button class="no">Decline</button><button class="yes">Answer</button>');
     live.querySelector('.no').onclick=()=>Echo.decline();live.querySelector('.yes').onclick=()=>Echo.accept()}
   else{hide();dock(null)}}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
 
 /* sheets */
 let sheet;
-function close(){sheet?.remove();sheet=null}
-function open(html){close();window.ASAX_DOCK?.close();sheet=document.createElement('div');sheet.id='axp-sheet';sheet.innerHTML=html;document.body.append(sheet)}
+function close(){document.getElementById('axp-sheet')?.remove();sheet=null}
+function open(html){close();window.ASAX_DOCK?.close();const w=document.createElement('div');w.id='axp-sheet';w.innerHTML='<button class="axp-x" aria-label="Close">'+svg('M6 6l12 12M18 6L6 18')+'</button><div></div>';sheet=w.lastChild;sheet.innerHTML=html;w.firstChild.onclick=close;document.body.append(w)}
+const svg=d=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
+addEventListener('pointerdown',e=>{if(sheet&&!e.target.closest('#axp-sheet,#axp-fab,.axp-bar'))close()});
 const all=()=>{mine();if(typeof ST!=='undefined')walk(ST,'activity');return[...IDX.values()].sort((a,b)=>b.at-a.at)};
-function list(el,items){el.innerHTML=items.slice(0,40).map((i,n)=>`<button class="axp-row" data-n="${n}"><b>${i.unread?'● ':''}${x(i.t)}</b><small>${x(i.src)} · <span class="axp-s">${x(i.s)}</span></small></button>`).join('')||'<small>Nothing here yet.</small>';
+function list(el,items){el.innerHTML=items.slice(0,40).map((i,n)=>`<button class="axp-row" data-n="${n}"><b>${i.unread?'':''}${x(i.t)}</b><small>${x(i.src)} · <span class="axp-s">${x(i.s)}</span></small></button>`).join('')||'<small>Nothing here yet.</small>';
   el.onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const i=items[b.dataset.n],v={pay:'pay',contacts:'mail'}[i.src]||i.src;close();go(RV[v]?v:'activity')}}
 const pull=()=>Promise.allSettled(['noteList','echoInbox'].map(a=>api(a)));
 function inbox(){open('<h3>Inbox</h3><div></div>');const d=sheet.lastChild,draw=()=>list(d,all().filter(i=>i.unread||['mail','echo','pay'].includes(i.src)));draw();pull().then(()=>sheet&&d.isConnected&&draw())}
@@ -68,11 +70,17 @@ function tag(){document.querySelectorAll('#app *,#axd *').forEach(e=>{if(!e.chil
 try{if(localStorage.getItem('asax_blur'))document.body.classList.add('axp-blur')}catch(e){}
 
 /* buttons: inside the capsule, plus a floating one on pages without it */
-const ACT=[['📥 Inbox',inbox],['✏️ Quick',quick],['🔍 Search',search],['👁 Blur',()=>blur(!document.body.classList.contains('axp-blur'))]];
-function bar(){const d=document.createElement('div');d.className='axp-bar';ACT.forEach(([n,f])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=e=>{e.stopPropagation();f()};d.append(b)});return d}
+const view=v=>()=>{close();go(RV[v]?v:'home')};
+const ACT=[['Inbox','M4 13h5l1 3h4l1-3h5M4 13l3-8h10l3 8v6H4z',inbox],['New note','M5 19h4L19 9l-4-4L5 15zM13 7l4 4',quick],['Search','M11 5a6 6 0 100 12 6 6 0 000-12zM20 20l-4.5-4.5',search],
+['Blur','M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6zM4 4l16 16',()=>{close();blur(!document.body.classList.contains('axp-blur'))}],
+['Home','M4 11l8-7 8 7v9H4z',view('home')],['Apps','M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',view('apps')],['Alerts','M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4',view('notifications')],['Security','M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z',view('security')],
+['Activity','M3 12h4l3-7 4 14 3-7h4',view('activity')],['Settings','M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6',view('settings')],
+['Copy link','M9 15l6-6M8 12l-3 3a3 3 0 004 4l3-3M16 12l3-3a3 3 0 00-4-4l-3 3',()=>{close();navigator.clipboard?.writeText(location.href).then(()=>ok('Link copied'),()=>bad('Could not copy'))}],
+['Reload','M20 11a8 8 0 10-2 6M20 4v7h-7',()=>location.reload()]];
+function bar(){const d=document.createElement('div');d.className='axp-bar';ACT.forEach(([n,i,f])=>{const b=document.createElement('button');b.type='button';b.innerHTML=svg(i)+'<span>'+n+'</span>';b.onclick=e=>{e.stopPropagation();f()};d.append(b)});return d}
 function mount(){const ft=$q('#axd .axd-ft');if(ft&&!ft.parentNode.querySelector('.axp-bar')){ft.before(bar());window.dispatchEvent(new Event('resize'))}if(document.body.classList.contains('axp-blur'))tag()}
 new MutationObserver(mount).observe(document.body,{subtree:true,childList:true});
-const fab=document.createElement('button');fab.id='axp-fab';fab.textContent='✦';fab.style.flex='none';fab.onclick=()=>{open('<div></div>');sheet.firstChild.append(bar())};document.body.append(fab);
+const fab=document.createElement('button');fab.id='axp-fab';fab.innerHTML=svg('M5 12h.01M12 12h.01M19 12h.01');fab.setAttribute('aria-label','Quick menu');fab.style.flex='none';fab.onclick=()=>{if(sheet)return close();open('');sheet.append(bar())};document.body.append(fab);
 addEventListener('keydown',e=>{if(e.key==='Escape')close();if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();search()}});
 addEventListener('hashchange',()=>{close();mine()});
 
