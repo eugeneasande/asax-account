@@ -135,4 +135,4 @@ function pal(){if($('#pl'))return;const m=document.createElement('div');m.classN
  q.oninput=draw;q.onkeydown=e=>{if(e.key==='Enter')run(0);if(e.key==='Escape')m.remove()};draw();q.focus()}
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();pal()}});
 loadCache();if(!g('asax_account_token'))gate('Sign in first','Sign in to ASAX ACCOUNT on this device, then reopen this page.');else{paint();sync(ALL).catch(()=>{});setInterval(tick,3000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(TABS[v]&&v!==V)go(v)})}
-</script></body></html>
+</script><script src="/asax-admin-ctl.js"></script><script src="/asax-admin-manage.js"></script></body></html>
