@@ -1541,5 +1541,110 @@ net();tick();setInterval(tick,1000);
 <script src="/asax-plus.js?v=3"></script>
 <script src="/asax-apps.js?v=2"></script>  
   
+<!-- ISLAND AURA: smart icons, anime.js motion, aura entrance -->
+<style>
+#island{transition:box-shadow .5s}
+#island.show{box-shadow:0 0 0 1px rgba(var(--cr),.28),0 1px 0 rgba(255,255,255,.1) inset,0 24px 55px -12px rgba(0,0,0,.9),0 0 44px -8px rgba(var(--cr),.55)}
+#island.x .ico svg{display:none}#island.x .ico svg.s-x{display:block;width:17px;height:17px;stroke-width:2.1}
+#island .ico{width:34px;height:34px;border-radius:50%}
+#island .ring{position:absolute;inset:-3px;width:40px!important;height:40px!important;display:block!important;transform:rotate(-90deg);stroke:var(--c);stroke-width:1.6!important;fill:none;pointer-events:none;filter:drop-shadow(0 0 3px var(--c))}
+#island.load .ring,#island:not(.load) .pg{display:none!important}
+#island .w{display:inline-block;white-space:pre-wrap}
+#island .n{flex:none;font:600 11px var(--mono);color:#000;background:var(--c);border-radius:99px;padding:2px 7px}
+#island .act{flex:none;border:0;border-radius:99px;padding:7px 12px;font-size:12px;font-weight:650;cursor:pointer;color:var(--c);background:rgba(var(--cr),.16);margin-right:-10px}
+#island .act:active{transform:scale(.92)}#island .act:focus-visible{outline:2px solid var(--c)}
+#island [hidden]{display:none}
+#isAura{position:fixed;top:calc(34px + env(safe-area-inset-top,0px));left:50%;width:0;height:0;z-index:449;pointer-events:none}
+#isAura i{position:absolute;left:0;top:0;opacity:0}
+</style>
+<div id="isAura" aria-hidden="true"></div>
+<script>
+(function(){
+const el=document.getElementById('island');if(!el||typeof island!=='function')return;
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),aura=document.getElementById('isAura');
+const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js';document.head.appendChild(s);
+const A=()=>!calm.matches&&window.anime;
+const P=d=>'<path d="'+d+'"/>';
+/* [name, pattern, icon, rgb, motion] : first match wins */
+const CATS=[
+['offline',/offline|no internet|connection|network error/i,P('M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19v.1M3 3l18 18'),'255,159,67','shake'],
+['mail',/mail|message|inbox|sent|draft/i,P('M3 6h18v12H3zM3 7l9 7 9-7'),'105,176,255','fly'],
+['call',/call|ringing|answer|dial/i,P('M5 3h4l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2'),'125,232,150','ring'],
+['mic',/record|voice|audio/i,P('M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3'),'255,105,120','beat'],
+['key',/passkey|password|fingerprint|code|mfa|2fa|verif/i,P('M14 10a5 5 0 1 0-4 4.900L12 17h3v3h4v-4l-5.500-5.500zM8 9v.1'),'182,150,255','turn'],
+['pay',/pay|money|wallet|finance|kes|balance|card/i,P('M3 6h18v13H3zM3 10h18M7 15h4'),'255,208,102','flip'],
+['place',/location|place|map|geo/i,P('M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 8a2 2 0 1 0 .1 0'),'94,224,214','drop'],
+['copy',/copied|copy|clipboard/i,P('M9 9h11v11H9zM5 15H4V4h11v1'),'155,230,180','beat'],
+['file',/download|fetching|opening|upload|attach|file|photo|sav/i,P('M12 3v12M7 10l5 5 5-5M5 21h14'),'105,176,255','drop'],
+['trash',/delet|remov|trash/i,P('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'),'255,138,138','shake'],
+['user',/sign(ing|ed)? ?(in|out)|log(ging)? ?(in|out)|profile|welcome|account/i,P('M12 4a4 4 0 1 0 .1 0M4 21c1-9 15-9 16 0'),'150,190,255','drop'],
+['shield',/secur|device|lock|block|protect|privacy/i,P('M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5'),'155,230,180','beat'],
+['sync',/sync|update|refresh|install/i,P('M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5'),'120,200,255','turn'],
+['bell',/./,P('M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4'),null,'ring']];
+const MOVES={shake:{translateX:[0,-4,4,-3,3,0]},ring:{rotate:[0,22,-18,12,-7,0]},fly:{translateX:[-14,0],translateY:[8,0],rotate:[-20,0]},beat:{scale:[1,1.35,.9,1.15,1]},turn:{rotate:[-200,0]},flip:{rotateY:[180,0]},drop:{translateY:[-16,3,-2,0]}};
+const ico=document.getElementById('isIco'),row=el.querySelector('.row');
+ico.insertAdjacentHTML('beforeend','<svg class="s-x" viewBox="0 0 24 24"></svg><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" pathLength="100" stroke-dasharray="100"/></svg>');
+const sx=ico.querySelector('.s-x'),ring=ico.querySelector('.ring circle');
+const make=(tag,cls)=>{const n=document.createElement(tag);n.className=cls;n.hidden=true;row.appendChild(n);return n};
+const count=make('span','n'),btn=make('button','act');btn.type='button';
+['pointerdown','pointerup'].forEach(t=>btn.addEventListener(t,e=>e.stopPropagation()));
+let run,last='',n=1,errAt=0,later;
+
+function split(id){const t=document.getElementById(id),w=t.textContent.split(/(\s+)/);t.textContent='';w.forEach(x=>{const i=document.createElement('span');i.className='w';i.textContent=x;t.appendChild(i)})}
+function burst(rgb,big){
+  const a=A();if(!a)return;a.remove(aura.querySelectorAll('i'));aura.innerHTML='';
+  const add=css=>{const i=document.createElement('i');i.style.cssText=css;aura.appendChild(i);return i};
+  const glow=add('width:420px;height:190px;margin:-95px 0 0 -210px;background:radial-gradient(closest-side,rgba('+rgb+',.6),transparent);filter:blur(14px)');
+  a({targets:glow,opacity:[0,1,0],scale:[.2,1.25],duration:1300,easing:'easeOutExpo'});
+  const rings=[0,1,2].map(()=>add('width:220px;height:48px;margin:-24px 0 0 -110px;border-radius:99px;border:1.5px solid rgb('+rgb+');box-shadow:0 0 18px rgba('+rgb+',.7)'));
+  a({targets:rings,opacity:[.85,0],scaleX:[.35,1.8],scaleY:[.6,2.6],delay:a.stagger(130,{start:180}),duration:900,easing:'easeOutQuart'});
+  const bits=Array.from({length:big?26:14},()=>add('width:4px;height:4px;margin:-2px;border-radius:9px;background:rgb('+rgb+');box-shadow:0 0 9px 2px rgba('+rgb+',.8)'));
+  a({targets:bits,opacity:[1,0],scale:[1.4,0],translateX:()=>a.random(-230,230),translateY:()=>a.random(-30,110),delay:a.stagger(9,{start:200}),duration:()=>a.random(700,1300),easing:'easeOutExpo'});
+}
+function play(motion){
+  const a=A();if(!a)return;
+  const paths=sx.parentNode.querySelectorAll('svg:not(.ring) path');a.remove([sx,...paths,...row.querySelectorAll('.w')]);
+  a({targets:sx.querySelectorAll('path'),strokeDashoffset:[a.setDashoffset,0],duration:750,delay:150,easing:'easeInOutCubic'});
+  a(Object.assign({targets:sx,duration:850,delay:420,easing:'easeInOutSine'},MOVES[motion]));
+  a({targets:row.querySelectorAll('.w'),opacity:[0,1],translateY:[10,0],delay:a.stagger(28,{start:300}),duration:550,easing:'easeOutExpo'});
+}
+const base=island,baseHide=hideIsland;
+island=function(kind,title,sub,ms,action){
+  const open=el.classList.contains('show')&&IS.mode==='open';
+  clearTimeout(later);
+  /* let an error be read before a routine notice replaces it */
+  if(open&&kind==='info'&&el.classList.contains('err')&&Date.now()-errAt<2000){later=setTimeout(()=>island(kind,title,sub,ms,action),2000);return}
+  const key=[kind,title,sub].join('|');n=open&&key===last&&kind!=='load'?n+1:1;last=key;
+  base(kind,title,sub,ms);
+  if(kind==='err')errAt=Date.now();
+  const text=(title||'')+' '+(sub||'');
+  const cat=CATS.find(c=>c[1].test(String(title||'')))||CATS.find(c=>c[1].test(text));
+  /* errors and plain success keep their own icon unless the topic is specific */
+  const own=kind==='err'?cat[0]!=='offline':kind!=='info'&&cat[0]==='bell';
+  el.classList.toggle('x',!own);sx.innerHTML=cat[2];
+  const rgb=kind==='err'?'':(cat[3]||''),tint=kind==='ok'?'':rgb;
+  el.style.removeProperty('--c');el.style.removeProperty('--cr');
+  if(tint){el.style.setProperty('--c','rgb('+tint+')');el.style.setProperty('--cr',tint)}
+  count.hidden=n<2;count.textContent='×'+n;
+  if(!action&&kind==='err')action=cat[0]==='offline'?{label:'Retry',fn:()=>location.reload()}:navigator.clipboard&&{label:'Copy',fn:()=>navigator.clipboard.writeText(text.trim()).catch(()=>{})};
+  btn.hidden=!action;btn.textContent=action?action.label:'';
+  btn.onclick=action?e=>{e.stopPropagation();hideIsland();action.fn()}:null;
+  split('isT');split('isS');
+  play(kind==='err'?'shake':cat[4]);
+  if(!open||kind==='err'||kind==='ok')burst(getComputedStyle(el).getPropertyValue('--cr').trim(),kind==='ok');
+  if(run)run.cancel();
+  if(kind!=='load'){
+    const dur=parseFloat(el.style.getPropertyValue('--dur'))||4000;
+    run=ring.animate([{strokeDashoffset:0},{strokeDashoffset:100}],{duration:dur,fill:'forwards'});
+  }
+  if(navigator.vibrate&&kind==='ok')try{navigator.vibrate(12)}catch(e){}
+};
+hideIsland=function(){clearTimeout(later);last='';baseHide()};
+el.addEventListener('pointerenter',()=>run&&run.pause());
+['pointerleave','pointercancel'].forEach(t=>el.addEventListener(t,()=>run&&run.playState==='paused'&&run.play()));
+addEventListener('offline',()=>island('err','You’re offline','Changes may not save until you reconnect'));
+addEventListener('online',()=>island('ok','Back online','Your connection is restored'));
+})();
+</script>
 </body>
 </html>
