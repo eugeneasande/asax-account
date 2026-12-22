@@ -8,6 +8,39 @@
 /* ASAX MAIL page: runs the account app (same sign-in, same data) locked to Mail */
 (async function(){
   const extra=`<style>
+html.mailpage footer,html.mailpage #devLink,html.mailpage #hdrChip,html.mailpage #so{display:none!important}
+#mbar,#mstat{display:none}
+html.mready header{position:sticky;top:0;z-index:60;max-width:none!important;width:100%;box-sizing:border-box;margin:0!important;padding:8px 16px!important;min-height:64px;gap:14px;background:var(--surface);border-bottom:1px solid var(--rim)}
+html.mready header .wm small{font-size:0}html.mready header .wm small::after{content:"MAIL";font-size:11px;letter-spacing:.2em}
+html.mready #mbar{display:flex;flex:1;gap:8px;align-items:center;min-width:0}
+#mbar input{flex:1;min-width:0;max-width:640px;margin:0 auto 0 12px;height:42px;border-radius:14px;border:1px solid var(--rim);background:var(--void);color:var(--text);padding:0 18px}
+#mbar button{height:38px;padding:0 13px;border-radius:12px;border:1px solid var(--rim);background:transparent;color:var(--text);cursor:pointer;white-space:nowrap;font-size:12.5px}
+#mbar button:hover,#mbar button.on{background:rgba(127,127,140,.18)}#mbar .go{background:var(--lumen);color:var(--void);font-weight:650;border:0}
+@media(max-width:999px){#mbar .wide{display:none}}
+@media(min-width:1000px){
+html.mready,html.mready body{height:100dvh;overflow:hidden}
+html.mready #app{height:calc(100dvh - 94px);max-width:none!important;margin:0!important;padding:10px!important}
+html.mready #app .view{height:100%;display:flex;flex-direction:column;margin:0;padding:0}
+html.mready .mx-app{flex:1;min-height:0;width:100%!important;align-items:stretch;gap:10px;margin:0!important}
+html.mready .mx-side{position:static;overflow:auto;min-height:0}
+html.mready .mx-l{display:flex;flex-direction:column;min-height:0}
+html.mready .mx-ls{flex:1;max-height:none!important;min-height:0!important}
+html.mready .mx-r{overflow:auto;min-height:0}html.mready .mx-rd{min-height:100%}
+html.mready .mx-q2{display:none}
+html.mready.mwide .mx-app:not(.lc){grid-template-columns:230px minmax(460px,42%) minmax(0,1fr)}
+html.mready.mfocus .mx-app{grid-template-columns:minmax(0,1fr)!important}html.mready.mfocus .mx-side,html.mready.mfocus .mx-l{display:none}
+html.mready.mfocus .mx-r{width:min(900px,100%);justify-self:center}
+html.mready #mstat{display:flex;gap:18px;align-items:center;height:30px;padding:0 16px;border-top:1px solid var(--rim);font-size:11.5px;color:var(--text-3);position:fixed;left:0;right:0;bottom:0;background:var(--surface)}
+#mstat kbd{border:1px solid var(--rim);border-radius:5px;padding:0 5px;margin-right:4px}}
+html.mcompact .mx-row{padding-top:5px!important;padding-bottom:5px!important;font-size:12.5px}
+#mbar .me{display:flex;align-items:center;gap:8px;border-radius:99px;padding:0 14px 0 4px}#mbar .me i,#mdw .av{display:grid;place-items:center;border-radius:50%;background:linear-gradient(140deg,#f4f6fb,#9aa3b8);color:#0c0d10;font-style:normal;font-weight:700}#mbar .me i{width:30px;height:30px;font-size:11px}
+html.mready header #hdrAv{display:none!important}
+#mdw{display:none;position:fixed;inset:0;z-index:200}#mdw.open{display:block}#mdw .bd{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+#mdw aside{position:absolute;top:10px;right:10px;bottom:10px;width:min(340px,calc(100% - 20px));box-sizing:border-box;overflow:auto;padding:28px 22px;border-radius:26px;background:var(--surface);color:var(--text);border:1px solid var(--rim);text-align:center;animation:mdw .35s cubic-bezier(.2,.9,.3,1)}@keyframes mdw{from{transform:translateX(40px);opacity:0}}
+#mdw .av{width:82px;height:82px;font-size:28px;margin:0 auto}#mdw h2{margin:14px 0 2px}#mdw p{margin:0;color:var(--text-2)}#mdw .ok{display:inline-block;margin:14px 0;padding:6px 12px;border-radius:99px;color:var(--ok);border:1px solid var(--rim);font-size:12px}
+#mdw h3{text-align:left;font-size:12px;color:var(--text-3);margin:20px 0 4px}#mdw .kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--rim);font-size:13px;text-align:left}#mdw .kv b{overflow-wrap:anywhere;text-align:right}#mdw .g{color:var(--ok)}
+#mdw a,#mdw .out{display:block;width:100%;box-sizing:border-box;text-align:left;padding:11px 14px;margin-top:6px;border-radius:12px;border:1px solid var(--rim);background:transparent;color:var(--text);text-decoration:none;cursor:pointer;font:inherit}#mdw .out{color:var(--danger)}
+#mdw .x{position:absolute;top:12px;right:14px;background:none;border:0;color:var(--text-2);cursor:pointer;font-size:16px}
 html.mailpage #nav{display:none!important}
 html.mailpage #app{max-width:1480px!important;width:100%;margin:0 auto;box-sizing:border-box}
 html.mailpage #app .view{max-width:none!important}
@@ -16,6 +49,39 @@ html.mailpage #app .view{max-width:none!important}
 <script>
 (function(){
   document.documentElement.classList.add('mailpage');
+  const bar=document.createElement('div');bar.id='mbar';
+  bar.innerHTML='<input id="msearch" type="search" placeholder="Search mail  ( / )" aria-label="Search mail"><button class="go" data-a="compose">Compose</button><button data-a="refresh">Refresh</button><button class="wide" data-a="cmd">Commands</button><button class="wide" data-a="focus">Focus</button><button class="wide" data-a="wide">Wide list</button><button class="wide" data-a="compact">Compact</button><button class="wide" data-a="alias">Aliases</button><button class="wide" data-a="sched">Scheduled</button><button class="wide" data-a="keys">Shortcuts</button><button class="me" data-a="account" aria-haspopup="dialog">Account</button>';
+  const head=document.querySelector('header');head.insertBefore(bar,head.querySelector('.right'));
+  const stat=document.createElement('div');stat.id='mstat';document.body.appendChild(stat);
+  const root=document.documentElement,acts={compose:()=>mxCompose(),refresh:()=>mxRefresh(),cmd:()=>mxPal(),alias:()=>mxAliases(),sched:()=>mxSched(),keys:()=>mxHelp(),account:()=>drawer()};
+  const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
+  ['focus','wide','compact'].forEach(k=>{if(k!=='focus'&&store('asax_m'+k)==='1'){root.classList.add('m'+k);bar.querySelector('[data-a='+k+']').classList.add('on')}
+    acts[k]=()=>{const on=root.classList.toggle('m'+k);store('asax_m'+k,on?'1':'0');bar.querySelector('[data-a='+k+']').classList.toggle('on',on)}});
+  const dw=document.createElement('div');dw.id='mdw';document.body.appendChild(dw);
+  const safe=s=>String(s||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  function drawer(){
+    if(dw.classList.toggle('open')===false)return;
+    const ad=document.querySelector('.mx-ad2 button span'),addr=ad&&ad.textContent.indexOf('@')>0?ad.textContent:'';
+    const row=(k,v)=>v?'<div class="kv"><span>'+k+'</span><b>'+safe(v)+'</b></div>':'';
+    const since=ME.createdAt?new Date(ME.createdAt):null;
+    dw.innerHTML='<div class="bd" data-x></div><aside role="dialog" aria-label="Your ASAX Account"><button class="x" data-x aria-label="Close">✕</button><div class="av">'+safe(ini(ME.name))+'</div><h2>'+safe(ME.name)+'</h2><p>'+safe(ME.email)+'</p><div class="ok">✓ Connected using ASAX Account</div>'
+      +row('Mail address',addr)+row('Phone',ME.phone||ME.ph)+row('Member since',since&&!isNaN(since)?since.toLocaleDateString(undefined,{month:'long',year:'numeric'}):'')
+      +'<h3>Connected services</h3><div class="kv"><span>ASAX MAIL</span><b class="g">Active</b></div><div class="kv"><span>ASAX PAY</span><b class="g">Linked</b></div>'
+      +'<h3>Manage your account</h3><a href="/#personal">Profile</a><a href="/#security">Security and sign-in</a><a href="/#apps">Your apps</a><a href="/#settings">Settings</a><button class="out">Sign out</button></aside>';
+    dw.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>dw.classList.remove('open'));
+    dw.querySelector('.out').onclick=()=>{dw.classList.remove('open');signOut()};
+    dw.querySelector('.x').focus();
+  }
+  addEventListener('keydown',e=>{if(e.key==='Escape')dw.classList.remove('open')});
+  setInterval(()=>{const b=bar.querySelector('.me');if(typeof ME==='undefined'||!ME){dw.classList.remove('open');dw.innerHTML='';return}
+    const t='<i>'+safe(ini(ME.name))+'</i>'+safe(ME.firstName||String(ME.name||'').split(' ')[0]);if(b.innerHTML!==t)b.innerHTML=t},600);
+  bar.onclick=e=>{const b=e.target.closest('button');if(b)acts[b.dataset.a]()};
+  const q=bar.querySelector('#msearch');q.oninput=()=>mxSearch(q.value);
+  addEventListener('keydown',e=>{if(e.key==='/'&&root.classList.contains('mready')&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&!e.target.isContentEditable){e.preventDefault();e.stopImmediatePropagation();q.focus()}},true);
+  setInterval(()=>{const app=document.querySelector('.mx-app');root.classList.toggle('mready',!!app&&typeof ME!=='undefined'&&!!ME);if(!app)return;
+    const n=document.querySelector('#navMail em'),u=n&&!n.classList.contains('hide')?n.textContent:'0';
+    const t='<span>✓ Connected using ASAX Account</span><span>'+(navigator.onLine?'● Connected':'○ Offline')+'</span><span>'+u+' unread</span><span style="flex:1"></span><span><kbd>C</kbd>Compose</span><span><kbd>J</kbd><kbd>K</kbd>Move</span><span><kbd>R</kbd>Reply</span><span><kbd>?</kbd>All shortcuts</span>';
+    if(stat.innerHTML!==t)stat.innerHTML=t},400);
   let opened=false;
   const t=setInterval(function(){
     if(typeof ME==='undefined'||!RV.mail)return;
