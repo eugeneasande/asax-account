@@ -1,4 +1,4 @@
-/* ASAX MAIL v3.4 · any-format attachments (up to 10) · professional mail client: folders, bulk actions, delivery & security details, forward, print, .eml, chip recipients, autosave drafts. Visible only when ASAX FINANCE is linked and ASAX PAY is on. */
+/* ASAX MAIL v3.5 · any-format attachments (up to 10) · professional mail client: folders, bulk actions, delivery & security details, forward, print, .eml, chip recipients, autosave drafts. Visible only when ASAX FINANCE is linked and ASAX PAY is on. */
 (function(){
 if(window.__asaxMail)return;window.__asaxMail=1;
 const css=`
@@ -954,4 +954,77 @@ const _rdC=reader;reader=function(){return _rdC().replace('>Message tools</butto
 const _lbC=liveBar;liveBar=function(){return _lbC().replace(/<\/div>$/,'<button class="mx-lv" onclick="mxViews()">Views</button></div>')};
 const st4=document.createElement('style');st4.textContent='.mx-grid{display:flex;flex-wrap:wrap;gap:6px}';document.head.appendChild(st4);
 Object.assign(window,{mxRead,mxViews});
+
+/* ── v3.5: one-tap codes, summaries, 70 features ── */
+function otpOf(s){s=String(s||'').slice(0,4000);const m=/\b(?:code|otp|pin|passcode|verification)\b[^\d\n]{0,40}?(?:\n\s*)?(?<!\d)(\d{3}[ -]\d{3}|\d{4,8})(?!\d)/i.exec(s)||/(?<![\d.])(\d{4,8})(?![\d.])[^\n]{0,30}\bis (?:your|the)\b/i.exec(s);const c=m?m[1].replace(/\D/g,''):'';return /^(19|20)\d\d$/.test(c)?'':c}
+const codeOf=i=>i.box!=='in'?'':/^\d{4,8}$/.test(i.code||'')?i.code:otpOf(i.subject+'\n'+(i.preview||''));
+findCode=c=>c.box==='in'?otpOf(c.subject+'\n'+c.body):'';
+const hidden=()=>G('Disp').hide,codeBtn=(c,cls)=>`<button class="${cls}" onclick="event.stopPropagation();mxCopy('${c}')" title="Copy code">${hidden()?'••••••':c} ⧉</button>`;
+const _marks=mxMarks;mxMarks=function(i){const c=codeOf(i);return (c?codeBtn(c,'mx-code')+' ':'')+_marks(i)};
+const _list=list;list=function(v){const i=MS.box==='in'&&v.find(x=>Date.now()-x.at<9e5&&codeOf(x));return (i?`<div class="mx-otp"><span>Latest code · ${esc(who(i))} · ${tm(i.at)}</span>${codeBtn(codeOf(i),'mx-big')}</div>`:'')+_list(v)};
+/* on-device summary: picks the most important sentences */
+function summ(t,n){t=String(t||'').replace(/\[asax:[^\]]*\]/g,'').replace(/^>.*$/gm,'').replace(/https?:\/\/\S+/g,'').split(/\n-- ?\n/)[0];const S=t.split(/(?<=[.!?])\s+|\n+/).map(x=>x.trim()).filter(x=>x.length>25&&!/unsubscribe|all rights reserved/i.test(x)),f={},W=x=>x.toLowerCase().match(/[a-z]{4,}/g)||[];S.forEach(x=>W(x).forEach(w=>f[w]=(f[w]||0)+1));
+ return S.map((x,i)=>[i,x,W(x).reduce((a,w)=>a+f[w],0)/(W(x).length+3)+(/please|deadline|due|urgent|confirm|need|must|meeting|payment|\d/i.test(x)?2:0)+(i?0:1.5)]).sort((a,b)=>b[2]-a[2]).slice(0,n||3).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}
+const bodyOf=c=>{const m=mxMeta(c);if(m.exp&&m.exp<Date.now())return null;return m.lock?MS.dec[c.id]:c.body},copied={};
+const _rdD=reader;reader=function(){let h=_rdD();const c=MS.cur;if(!c)return h;const t=bodyOf(c),code=t!=null&&c.box==='in'?otpOf(c.subject+'\n'+t):'';let x='';
+ if(code){x+=`<div class="mx-otp"><span>Verification code</span>${codeBtn(code,'mx-big')}</div>`;if(G('Disp').auto&&!copied[c.id]&&navigator.clipboard){copied[c.id]=1;navigator.clipboard.writeText(code).then(()=>ok('Code copied',code)).catch(()=>{})}}
+ if(t&&String(t).length>500){const k=summ(t,3);if(k.length)x+='<div class="mx-sum"><b>Summary</b><ul>'+k.map(y=>'<li>'+esc(y.slice(0,220))+'</li>').join('')+'</ul></div>'}
+ return h.replace('<div class="mx-meta">',()=>x+'<div class="mx-kit"><button class="btn mini" onclick="mxBoxTools()">Toolbox</button></div><div class="mx-meta">')};
+/* message toolbox */
+function mxBoxTools(){const c=MS.cur;if(!c)return;const sel=String(window.getSelection()||'').trim(),a=peer(c.peer).addr,T=()=>plain(c),run=f=>()=>{const t=T();if(t!=null)f(t)};
+ const find=(n,re)=>['Find '+n,run(t=>show(n,uniq(t.match(re))))],lines=(n,re)=>[n,run(t=>show(n,uniq(t.split(/(?<=[.!?])\s+|\n+/).filter(x=>re.test(x)))))];
+ const pickSel=(n,url)=>[n,()=>{if(!sel)return bad('Highlight some text first');if(confirm('Open an outside site with the highlighted text?'))window.open(url(encodeURIComponent(sel)),'_blank','noopener,noreferrer')}];
+ pop('Toolbox',[
+ find('reference and invoice numbers',/\b(ref|reference|invoice|inv|order|ticket|account|acc)\b[\s.#:no-]*[A-Z0-9-]*\d[A-Z0-9-]*/gi),find('M-Pesa codes',/\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{10}\b/g),find('meeting links',/https:\/\/[\w.-]*(zoom\.us|meet\.google|teams\.microsoft|teams\.live|webex)[^\s<>")]*/gi),find('times',/\b([01]?\d|2[0-3]):[0-5]\d(\s?[ap]m)?\b|\b(1[0-2]|[1-9])\s?[ap]m\b/gi),find('percentages',/\d+(\.\d+)?\s?%/g),find('IP addresses',/\b(\d{1,3}\.){3}\d{1,3}\b/g),find('hashtags',/#[A-Za-z]\w+/g),
+ lines('Questions asked',/\?$/),lines('Action items',/\b(please|kindly|can you|could you|need you|make sure|remember to)\b/i),lines('Deadlines',/\b(deadline|due|by (mon|tue|wed|thu|fri|sat|sun|tomorrow|today|\d)|before|expires?)\b/i),
+ ['Total the amounts',run(t=>{const by={};(t.match(/(KES|KSh|USD|EUR|GBP|\$|€|£)\s?\d[\d,]*(\.\d+)?/gi)||[]).forEach(m=>{const u=m.match(/^\D+/)[0].trim().toUpperCase();by[u]=(by[u]||0)+Number(m.replace(/[^\d.]/g,''))});show('Totals',Object.entries(by).map(([u,v])=>u+' '+v.toLocaleString()).join('\n'))})],
+ ['Tone check',run(t=>show('Tone',[/urgent|immediately|asap|final notice/i.test(t)&&'Urgent',/thank|appreciate|great|glad/i.test(t)&&'Friendly',/sorry|apolog/i.test(t)&&'Apologetic',/disappointed|complain|unacceptable|angry/i.test(t)&&'Unhappy'].filter(Boolean).join(', ')||'Neutral'))],
+ ['Scam check',run(t=>{const w=linkWarn(c);[[/password|pin|otp/i,/send|share|reply with/i,'Asks you to share a secret'],[/won|prize|lottery|inheritance/i,/claim|fee/i,'Prize or fee bait'],[/suspend|locked|final/i,/click|verify/i,'Pressure to click']].forEach(r=>{if(r[0].test(t)&&r[1].test(t))w.push(r[2])});show('Scam check',w.join('\n')||'No common warning signs found. This does not prove it is safe.')})],
+ ['Sender history',()=>{const L=MS.items.filter(i=>sender(i)===a.toLowerCase());show(a,L.length+' messages in this folder\n'+L.filter(i=>!i.read).length+' unread\n'+L.filter(i=>i.na).length+' with files')}],
+ ['Top words',run(t=>{const f={};(t.toLowerCase().match(/[a-z]{5,}/g)||[]).forEach(w=>f[w]=(f[w]||0)+1);show('Top words',Object.entries(f).sort((x,y)=>y[1]-x[1]).slice(0,10).map(x=>x.join(' × ')).join('\n'))})],
+ ['Reading level',run(t=>{const n=(t.match(/\S+/g)||[]).length/Math.max(1,(t.match(/[.!?]+/g)||[]).length);show('Reading level',(n<15?'Easy':n<25?'Moderate':'Dense')+' · about '+Math.round(n)+' words per sentence')})],
+ ['Does it need a reply?',run(t=>show('Reply check',/\?|please (reply|confirm|respond)|let me know|rsvp/i.test(t)?'Yes, it asks for a response.':'No clear request for a reply.'))],
+ ['Short summary',run(t=>show('Short summary',summ(t,1).join('')))],['Summary as bullets',run(t=>show('Summary',summ(t,6).map(x=>'• '+x).join('\n')))],
+ ['Copy subject',()=>mxCopy(c.subject||'')],['Copy sender address',()=>mxCopy(a)],['Copy with headers',run(t=>mxCopy('From: '+c.peer+'\nSubject: '+c.subject+'\nDate: '+new Date(c.at).toLocaleString()+'\n\n'+t))],['Copy as quote',run(t=>mxCopy(t.replace(/^/gm,'> ')))],
+ pickSel('Search the web for selection',q=>'https://www.google.com/search?q='+q),pickSel('Show selection on a map',q=>'https://www.google.com/maps/search/'+q),pickSel('Define selection',q=>'https://www.google.com/search?q=define+'+q),
+ ['Call selected number',()=>{const n=sel.replace(/[^\d+]/g,'');n.length>6?location.href='tel:'+n:bad('Highlight a phone number first')}],
+ ['WhatsApp selected number',()=>{const n=sel.replace(/\D/g,'').replace(/^0/,'254');n.length>8?window.open('https://wa.me/'+n,'_blank','noopener,noreferrer'):bad('Highlight a phone number first')}],
+ ['Show code very large',run(t=>{const k=otpOf(c.subject+'\n'+t);k?show('Code',k.split('').join('  ')):bad('No code found')})]])}
+/* more writing transforms (shown under Writing tools) */
+const sub=(n,re,v)=>TX.push([n,t=>t.replace(re,v)]),map=(n,o)=>TX.push([n,t=>t.replace(new RegExp('\\b('+Object.keys(o).join('|')+')\\b','gi'),m=>{const r=o[m.toLowerCase()];return m[0]===m[0].toUpperCase()?r.charAt(0).toUpperCase()+r.slice(1):r})]);
+sub('Indent',/^/gm,'    ');sub('Outdent',/^( {1,4}|\t)/gm,'');sub('Remove emojis',/\p{Extended_Pictographic}\uFE0F?/gu,'');TX.push(['Straight quotes',t=>t.replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"')]);
+map('Expand contractions',{"can't":'cannot',"won't":'will not',"don't":'do not',"i'm":'I am',"it's":'it is',"we're":'we are',"you're":'you are',"didn't":'did not',"isn't":'is not'});
+sub('Remove filler words',/\b(just|really|actually|basically|literally|very)\b ?/gi,'');map('Fix common typos',{teh:'the',recieve:'receive',seperate:'separate',definately:'definitely',occured:'occurred',untill:'until',adress:'address'});
+map('Softer wording',{'you must':'could you please','i want':'I would like','asap':'as soon as you can','you failed':'it did not work'});
+TX.push(['Summarise my text',t=>summ(t,3).join(' ')||t],['Greet recipient by name',t=>{const r=document.querySelector('.mx-comp .mx-rcp'),n=r?r.textContent.split('@')[0].split(/[._\d-]/)[0]:'';return 'Hi '+(n?n.charAt(0).toUpperCase()+n.slice(1):'there')+',\n\n'+t}],['Add a P.S.',t=>t+'\n\nP.S. '],['Add an agenda',t=>t+'\n\nAgenda:\n1. \n2. \n3. ']);
+sub('Add 16% VAT to amounts',/\d[\d,]*(\.\d+)?/g,m=>(+m.replace(/,/g,'')*1.16).toFixed(2));sub('Thousands separators',/\b\d{4,}\b/g,m=>(+m).toLocaleString('en-US'));
+TX.push(['Commas to list',t=>t.split(/\s*,\s*/).map(x=>'• '+x).join('\n')],['One sentence per line',t=>t.replace(/([.!?])\s+/g,'$1\n')]);
+/* more views, sorts and mailbox tools */
+const has=re=>i=>re.test(i.subject+' '+(i.preview||''));
+Object.assign(VIEWS,{'Codes':codeOf,'Money and receipts':has(/invoice|receipt|payment|paid|KES|KSh|m-?pesa|\$\d/i),'Meetings':has(/meeting|invite|calendar|zoom|schedule/i),'Newsletters':has(/newsletter|unsubscribe|digest|weekly|offer/i),'Needs a reply':i=>i.box==='in'&&has(/\?|let me know|please (reply|confirm)/i)(i),'Sent 3+ days ago':i=>i.box==='out'&&Date.now()-i.at>2592e5});
+SORTS['Unread first']=(a,b)=>(a.read?1:0)-(b.read?1:0)||b.at-a.at;
+const chosen=()=>{const L=MS.items.filter(i=>MS.chk[i.id]);if(!L.length)bad('Tick some messages first');return L};
+const each2=f=>()=>{const L=chosen();if(L.length){f(L);paint()}};
+function theme(){const d=G('Disp');let e=document.getElementById('mxTheme');if(!e){e=document.createElement('style');e.id='mxTheme';document.head.appendChild(e)}
+ e.textContent=(d.contrast?'.mx-app{--text-2:var(--text);--text-3:var(--text)}':'')+(d.wide?'.mx-app{grid-template-columns:1fr!important}.mx-app .mx-side,.mx-app .mx-l{display:none}':'')+(d.serif?'.mx-body{font-family:Georgia,serif}':'')+(d.airy?'.mx-body{line-height:2.1!important}':'')}
+theme();
+const flipD=k=>()=>{const d=G('Disp');d[k]=!d[k];P('Disp',d);theme();paint();ok(d[k]?'Turned on':'Turned off')};
+let idle=Date.now();['pointermove','keydown','touchstart'].forEach(n=>document.addEventListener(n,()=>{idle=Date.now();document.documentElement.classList.remove('mx-idle')},{passive:true}));
+setInterval(()=>{if(G('Disp').idle&&Date.now()-idle>6e4)document.documentElement.classList.add('mx-idle')},5000);
+function mxHub(){pop('Toolbox',[
+ ['Today’s digest',()=>{const L=MS.items.filter(i=>Date.now()-i.at<864e5);show('Last 24 hours',L.length+' messages, '+L.filter(i=>!i.read).length+' unread\n\n'+L.slice(0,12).map(i=>'• '+who(i)+': '+i.subject).join('\n'))}],
+ ['Summarise ticked messages',each2(L=>show('Summary',L.map(i=>'• '+who(i)+' — '+i.subject+'\n  '+(i.preview||'')).join('\n\n')))],
+ ['Recent codes',()=>{const L=MS.items.filter(codeOf).slice(0,10);pop('Recent codes',L.map(i=>[(hidden()?'••••':codeOf(i))+' · '+who(i),()=>mxCopy(codeOf(i))]),L.length?null:'')}],
+ ['Auto-copy codes on/off',flipD('auto')],['Hide codes on screen on/off',flipD('hide')],
+ ['Unread by sender',()=>{const n={};MS.items.forEach(i=>{if(!i.read&&i.box==='in')n[who(i)]=(n[who(i)]||0)+1});show('Unread by sender',Object.entries(n).map(x=>x.join(': ')).join('\n'))}],
+ ['Select read messages',pick(i=>i.read)],['Select repeated subjects',()=>{const seen={};pick(i=>{const k=sender(i)+i.subject,r=seen[k];seen[k]=1;return r})()}],
+ ['Copy ticked as a list',each2(L=>mxCopy(L.map(i=>tm(i.at)+' · '+who(i)+' · '+i.subject).join('\n')))],
+ ['Label ticked',each2(L=>{const v=(prompt('Label for ticked messages')||'').trim().slice(0,20);if(v){const o=G('Lbl');L.forEach(i=>o[i.id]=v);P('Lbl',o)}})],
+ ['Pin ticked',each2(L=>{const o=G('Pins');L.forEach(i=>o[i.id]=1);P('Pins',o)})],['Add ticked to to-do',each2(L=>L.forEach(i=>addTask(i.subject||'(no subject)',0,i.id)))],
+ ['High contrast on/off',flipD('contrast')],['Reader only on/off',flipD('wide')],['Serif reading font on/off',flipD('serif')],['Roomy line spacing on/off',flipD('airy')],['Blur when idle on/off',flipD('idle')],
+ ['What this browser stores',()=>show('Stored here',Object.keys(localStorage).filter(k=>k.startsWith('asaxMail')).map(k=>k.slice(8)+': '+(localStorage[k].length/1024).toFixed(1)+' KB').join('\n'))],
+ ['Erase mail data from this browser',()=>{if(confirm('Erase notes, labels, templates, scheduled messages and other saved mail data here?')){Object.keys(localStorage).filter(k=>k.startsWith('asaxMail')).forEach(k=>localStorage.removeItem(k));display();theme();paint();ok('Erased')}}]])}
+const _lbD=liveBar;liveBar=function(){return _lbD().replace(/<\/div>$/,'<button class="mx-lv" onclick="mxHub()">Toolbox</button></div>')};
+const st5=document.createElement('style');st5.textContent='.mx-code,.mx-big{font:700 11px var(--mono);border:1px solid #7ee2a8;color:#7ee2a8;background:rgba(126,226,168,.1);border-radius:99px;padding:1px 8px;cursor:pointer}.mx-big{font-size:22px;letter-spacing:.12em;padding:6px 16px}.mx-otp{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;padding:10px 12px;border:1px solid var(--rim);border-radius:14px;font-size:12px;color:var(--text-2)}.mx-sum{margin:12px 0;padding:10px 14px;border:1px solid var(--rim);border-radius:14px;font-size:13.5px;line-height:1.6}.mx-sum ul{margin:6px 0 0;padding-left:18px}.mx-idle .mx-l,.mx-idle .mx-r{filter:blur(8px)}';document.head.appendChild(st5);
+Object.assign(window,{mxBoxTools,mxHub});
 })();
