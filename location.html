@@ -591,23 +591,43 @@ rc.onclick=()=>{if(!nav)return;nav.follow=true;nav.autoZoom=true;rc.classList.re
 let nb=document.createElement('div');nb.id='nvb';document.body.appendChild(nb);let wl=null,lastPos=null;
 function say(t){if(!voice||!window.speechSynthesis)return;try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t))}catch(e){}}
 function startNav(){const r=N.routes[N.sel];if(!r)return;if(!navigator.geolocation){N.err='Location is not available on this device.';navPanel();return}
-  nav={i:Math.min(1,r.steps.length-1),off:0,said:-1,wid:null,rr:false,follow:true,autoZoom:true,north:false,tz:17,h:null,hadSide:!document.body.classList.contains('phide')};document.body.classList.add('phide');lastPos=null;inv.classList.remove('open');$$('xinv')&&$$('xinv').classList.remove('on');nb.classList.add('open');banner(r,null);
+  N.pts.forEach(x=>x.done=false);
+  nav={i:Math.min(1,r.steps.length-1),seg:0,off:0,said:'',wid:null,rr:false,follow:true,autoZoom:true,north:false,tz:17,h:null,hadSide:!document.body.classList.contains('phide')};document.body.classList.add('phide');lastPos=null;inv.classList.remove('open');$$('xinv')&&$$('xinv').classList.remove('on');nb.classList.add('open');banner(r,null);
   try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(x=>wl=x).catch(()=>{})}catch(e){}
   nav.wid=navigator.geolocation.watchPosition(onFix,e=>{const t=nb.querySelector('.tx');if(t)t.textContent=(e&&e.code===1)?geoErr(e):'Waiting for GPS signal…'},{enableHighAccuracy:true,maximumAge:1000,timeout:30000});say('Navigation started')}
+document.addEventListener('visibilitychange',()=>{if(nav&&!document.hidden&&navigator.wakeLock)navigator.wakeLock.request('screen').then(x=>wl=x).catch(()=>{})});
 function stopNav(){if(nav&&nav.wid!=null)navigator.geolocation.clearWatch(nav.wid);if(nav&&nav.hadSide)document.body.classList.remove('phide');rc.classList.remove('open');nav=null;nb.classList.remove('open');if(uLayer){map.removeLayer(uLayer);uLayer=null}try{window.mapRotate(0);if(wl)wl.release();speechSynthesis.cancel()}catch(e){}wl=null}
 function banner(r,d){const s=r.steps[nav.i],m=s.maneuver;nb.innerHTML='<div class="m"><span class="ar">'+arrow(m,m.type)+'</span><div><div class="tx">'+esc(stepText(s))+'</div><div style="color:var(--mut);font-size:12.5px;margin-top:2px">'+(d==null?'':(d<1?Math.round(d*1000)+' m':d.toFixed(1)+' km'))+'</div></div></div><div class="sb" id="nrem"></div>'}
+function snap(r,pos,from,to){const kx=111320*Math.cos(pos[0]*Math.PI/180),ky=110540,L2=r.line;let best={off:1e9,k:0,along:0,pt:pos};
+  for(let k=Math.max(0,from);k<Math.min(L2.length-1,to);k++){const ax=(L2[k][1]-pos[1])*kx,ay=(L2[k][0]-pos[0])*ky,dx=(L2[k+1][1]-L2[k][1])*kx,dy=(L2[k+1][0]-L2[k][0])*ky,t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1))),off=Math.hypot(ax+t*dx,ay+t*dy);
+    if(off<best.off)best={off,k,along:r.cum[k]+(r.cum[k+1]-r.cum[k])*t,pt:[L2[k][0]+(L2[k+1][0]-L2[k][0])*t,L2[k][1]+(L2[k+1][1]-L2[k][1])*t]}}
+  return best}
 async function onFix(p){if(!nav)return;let r=N.routes[N.sel];const c=p.coords,pos=[c.latitude,c.longitude];
   if(!uLayer)uLayer=L.layerGroup().addTo(map);uLayer.clearLayers();L.circle(pos,{radius:Math.min(c.accuracy||20,200),color:'#7dd3fc',weight:1,fillOpacity:.12,interactive:false}).addTo(uLayer);
   let h=(c.heading!=null&&isFinite(c.heading)&&(c.speed||0)>1)?c.heading:null;if(h==null&&lastPos&&km(lastPos[0],lastPos[1],pos[0],pos[1])>.006)h=brg(lastPos[0],lastPos[1],pos[0],pos[1]);lastPos=pos;if(h!=null)nav.h=h;cam(pos,h,c.speed||0);
   {const sh=nav.h==null?null:(nav.h+(window.mapAngle?window.mapAngle():0));L.marker(pos,{interactive:false,zIndexOffset:1000,icon:L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,17],html:'<div style="width:34px;height:34px;display:grid;place-items:center;'+(sh==null?'':'transform:rotate('+sh+'deg)')+'">'+(sh==null?'<div style="width:16px;height:16px;border-radius:50%;background:#3b82f6;border:3px solid #fff;box-shadow:0 0 0 6px rgba(59,130,246,.25)"></div>':'<svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="16" fill="rgba(59,130,246,.2)"/><path d="M17 4l9 24-9-6-9 6z" fill="#3b82f6" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>')+'</div>'})}).addTo(uLayer)}
-  let bi=0,bd=1e9;r.line.forEach((q,i)=>{const d=km(pos[0],pos[1],q[0],q[1]);if(d<bd){bd=d;bi=i}});
-  if(bd*1000>60+(c.accuracy||0)/2){nav.off++;if(nav.off>=3&&!nav.rr){nav.rr=true;nav.off=0;say('Rerouting');try{const dst=N.pts[N.pts.length-1],nr=await fetchRoute([{lat:pos[0],lon:pos[1]},dst],N.mode,false);N.routes=[nr[0]];N.sel=0;N.pts[0]={lat:pos[0],lon:pos[1],name:'My location'};nav.i=Math.min(1,nr[0].steps.length-1);nav.said=-1;drawR()}catch(e){}nav.rr=false;return}}else nav.off=0;
-  r=N.routes[N.sel];while(nav.i<r.steps.length-1&&km(pos[0],pos[1],r.steps[nav.i].maneuver.location[1],r.steps[nav.i].maneuver.location[0])*1000<25){nav.i++;nav.said=-1}
-  const m=r.steps[nav.i].maneuver.location,d=km(pos[0],pos[1],m[1],m[0]);
-  if(nav.i===r.steps.length-1&&d*1000<30){say('You have arrived');stopNav();return}
-  if(nav.said!==nav.i&&d*1000<=200){nav.said=nav.i;say('In '+(Math.round(d*10)*100)+' meters, '+stepText(r.steps[nav.i]))}
+  const acc=c.accuracy||20;let M=snap(r,pos,nav.seg-5,nav.seg+200);if(M.off>60)M=snap(r,pos,0,r.line.length);
+  if(acc<=80&&M.off>Math.max(45,acc)){
+    if(++nav.off>=3&&!nav.rr&&Date.now()-(nav.rt||0)>8000){const run=nav;run.rr=true;run.rt=Date.now();say('Rerouting');
+      try{const left=[{lat:pos[0],lon:pos[1],name:'My location'}].concat(N.pts.slice(1).filter(x=>!x.done)),nr=await fetchRoute(left,N.mode,false);
+        if(nav!==run)return;N.pts=left;N.routes=[nr[0]];N.sel=0;Object.assign(run,{i:Math.min(1,nr[0].steps.length-1),said:'',seg:0,off:0});drawR()}
+      catch(x){toast('Could not reroute, will try again')}
+      run.rr=false}
+    if(nav&&nav.off>=3)banner(r,null)
+  }else{nav.off=0;nav.seg=M.k}
+  if(!nav)return;r=N.routes[N.sel];
+  N.pts.forEach((x,i)=>{if(i&&i<N.pts.length-1&&!x.done&&km(pos[0],pos[1],x.lat,x.lon)<.06){x.done=true;say('Stop reached')}});
+  if(nav.off)M=snap(r,pos,0,r.line.length);
+  const sc=r.cum[r.cum.length-1]/(r.distance/1000||1);let sum=0;const at=r.steps.map(x=>{const v=sum*sc;sum+=x.distance/1000;return v});
+  if(!nav.off)while(nav.i<r.steps.length-1&&M.along>at[nav.i]-.012)nav.i++;
+  const bi=M.k,d=Math.max(0,at[nav.i]-M.along),dm=d*1000;
+  if(nav.i===r.steps.length-1&&r.cum[r.cum.length-1]-M.along<.03&&M.off<50){say('You have arrived');toast('You have arrived');stopNav();return}
+  const near=N.mode==='car'?60:25,far=Math.max(N.mode==='car'?250:80,(c.speed||0)*20),stage=dm<=near?'n':dm<=far?'f':'';
+  if(stage&&nav.said!==nav.i+stage&&nav.said!==nav.i+'n'){nav.said=nav.i+stage;say((stage==='f'?'In '+(Math.round(dm/10)*10)+' meters, ':'')+stepText(r.steps[nav.i]));if(stage==='n'&&navigator.vibrate)navigator.vibrate([120,60,120])}
+  nav.kmh=c.speed>0.5?Math.round(c.speed*3.6):0;
   banner(r,d);const rem=Math.max(0,r.cum[r.cum.length-1]-r.cum[bi]),sec=rem/(r.distance/1000||1)*r.duration;
-  $$('nrem').innerHTML='<span><b>'+fk(rem)+'</b> left</span><span><b>'+ft(sec)+'</b></span><span>Arrive <b>'+new Date(Date.now()+sec*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'</b></span><span style="flex:1"></span><button id="nvn">'+(nav.north?'Heading up':'North up')+'</button><button id="nvv">'+(voice?'Mute':'Voice')+'</button><button id="nve">End</button>';
+  const nx=r.steps[nav.i+1],tx=nb.querySelector('.tx');if(nx)tx.insertAdjacentHTML('afterend','<div style="font-size:12px;color:var(--mut)">Then '+esc(stepText(nx))+'</div>');
+  $$('nrem').innerHTML=(nav.kmh?'<span><b>'+nav.kmh+'</b> km/h</span>':'')+'<span><b>'+fk(rem)+'</b> left</span><span><b>'+ft(sec)+'</b></span><span>Arrive <b>'+new Date(Date.now()+sec*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'</b></span><span style="flex:1"></span><button id="nvn">'+(nav.north?'Heading up':'North up')+'</button><button id="nvv">'+(voice?'Mute':'Voice')+'</button><button id="nve">End</button>';
   $$('nvv').onclick=()=>{voice=!voice;if(!voice)try{speechSynthesis.cancel()}catch(e){}$$('nvv').textContent=voice?'Mute':'Voice'};$$('nve').onclick=stopNav;$$('nvn').onclick=()=>{nav.north=!nav.north;$$('nvn').textContent=nav.north?'Heading up':'North up';if(lastPos)cam(lastPos,nav.h,0)}}
 /* launcher in the tool column */
 const b=document.createElement('button');b.id='xinv';b.title='Investigate: IP and place lookup, evidence board';b.innerHTML=ic('<circle cx="10" cy="10" r="6"/><path d="M20 20l-5.5-5.5"/><path d="M10 7v6M7 10h6"/>');
