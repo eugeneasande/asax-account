@@ -266,19 +266,6 @@
   setTimeout(qrLinkFlow, 700);
 
   var SHOWCARD = '<div class="card" data-k="qlcard" style="margin-bottom:14px"><div class="item" style="border:0;padding:0"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-4M14 18v2"/></svg></div><div class="meta"><b>Sign in another device</b><span>Show a QR code for it to scan</span></div><button class="btn primary mini" onclick="qrShow()">Show QR</button></div></div>';
-  function wrapHome() {
-    if (typeof RV === 'undefined' || !RV.home || RV.home._ax) return false;
-    var o = RV.home;
-    var w = function () {
-      var h = o.apply(this, arguments), mark = '<div class="grid g3">';
-      return h.indexOf(mark) >= 0 ? h.replace(mark, SHOWCARD + mark) : h;
-    };
-    w._ax = 1; RV.home = w;
-    try { window.repaint(); } catch (e) {}
-    return true;
-  }
-  if (!wrapHome()) { var t3 = setInterval(function () { if (wrapHome()) clearInterval(t3); }, 300); setTimeout(function () { clearInterval(t3); }, 10000); }
-
   /* ── Security page: "Approve a QR sign-in" card + in-app camera scanner ── */
   var QRCARD = '<div class="card" data-k="qrcard" style="margin-bottom:14px"><div class="item" style="border:0;padding:0"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-4M14 18v2"/></svg></div><div class="meta"><b>Approve a QR sign-in</b><span>Scan the code shown on a new device to sign it in</span></div><button class="btn primary mini" onclick="qrScan()">Scan</button></div></div>';
   function wrapSec() {
