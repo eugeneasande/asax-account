@@ -1,4 +1,4 @@
-/* ASAX MAIL v3.3 · any-format attachments (up to 10) · professional mail client: folders, bulk actions, delivery & security details, forward, print, .eml, chip recipients, autosave drafts. Visible only when ASAX FINANCE is linked and ASAX PAY is on. */
+/* ASAX MAIL v3.4 · any-format attachments (up to 10) · professional mail client: folders, bulk actions, delivery & security details, forward, print, .eml, chip recipients, autosave drafts. Visible only when ASAX FINANCE is linked and ASAX PAY is on. */
 (function(){
 if(window.__asaxMail)return;window.__asaxMail=1;
 const css=`
@@ -339,7 +339,7 @@ function ltool(L){const n=Object.keys(MS.chk).length,tr=MS.box==='trash',
 function list(v){if(MS.bl&&!v.length)return '<div class="skel" style="margin:14px"></div><div class="skel" style="margin:14px;width:70%"></div><div class="skel" style="margin:14px;width:85%"></div>';
  if(!v.length)return `<div class="empty mxe">${I.mail}${MS.q?'No messages match your search':MS.f!=='all'?'Nothing matches this filter':MS.box==='in'?'Your inbox is empty':'Nothing here'}</div>`;
  const multi=MS.boxes.length>1&&!MS.addr;let last='';
- return v.map(i=>{const g=mxHas('Pins',i.id)?'Pinned':grp(i.at),h=g!==last?`<div class="mx-gh" data-k="g${g}">${g}</div>`:'';last=g;const k=esc(i.id),pe=i.box==='in'?(peer(i.peer).name||peer(i.peer).addr):i.peer;
+ return v.map(i=>{const g=MS.sort?'Sorted':mxHas('Pins',i.id)?'Pinned':grp(i.at),h=g!==last?`<div class="mx-gh" data-k="g${g}">${g}</div>`:'';last=g;const k=esc(i.id),pe=i.box==='in'?(peer(i.peer).name||peer(i.peer).addr):i.peer;
   return h+`<div class="mx-i${i.id===MS.sel?' on':''}${!i.read&&i.box==='in'?' un':''}${MS.nw&&MS.nw[i.id]?' nw':''}" data-k="${k}" onclick="mxOpen('${k}')"><span class="mx-ck${MS.chk[i.id]?' on':''}" onclick="event.stopPropagation();mxChk('${k}')">${I.check}</span>${av(pe)}<div class="mx-m"><div class="mx-t"><b>${esc(who(i))}</b><span>${tm(i.at)}</span></div><div class="mx-s">${mxMarks(i)}${esc(i.subject||'(no subject)')}${i.na?`<i class="mx-pc">${I.clip}${i.na}</i>`:''}${multi&&i.addr?`<span class="mx-ad">${esc(i.addr)}@</span>`:''}</div><div class="mx-p">${esc(i.preview||'')}</div></div><button class="mx-sb${i.star?' on':''}" onclick="event.stopPropagation();mxStar('${k}')" title="Star">${I.star}</button></div>`}).join('')}
 
 /* delivery & security details: built only from what ASAX MAIL really knows about the message */
@@ -509,7 +509,7 @@ function compose(o){
   $('#tpG').onclick=()=>{const b=bo.value.trim();if(!b)return bad('Type your signature in the message first');LSset('asaxMailSig',b.slice(0,500));ok('Signature saved','Added to every new message');drawTp()};
   const x=$('#tpX');if(x)x.onclick=()=>{LSset('asaxMailSig','');ok('Signature cleared');drawTp()}};
  $('#mxTp').onclick=()=>{tp.hidden=!tp.hidden;if(!tp.hidden)drawTp()};
- $('#mxAt').onclick=()=>$('#mxFi').click();mxKit({card,files,addFiles,draw,bo,touch:()=>{dirty=true}});mxPlus({card,bo,rc,touch:()=>{dirty=true}});
+ $('#mxAt').onclick=()=>$('#mxFi').click();mxKit({card,files,addFiles,draw,bo,touch:()=>{dirty=true}});mxPlus({card,bo,rc,touch:()=>{dirty=true}});mxWrite({card,bo,touch:()=>{dirty=true}});
  $('#mxFi').onchange=async e=>{await addFiles(Array.from(e.target.files));e.target.value=''};
  card.addEventListener('dragover',e=>{e.preventDefault();card.classList.add('mx-drop')});card.addEventListener('dragleave',()=>card.classList.remove('mx-drop'));
  card.addEventListener('drop',e=>{e.preventDefault();card.classList.remove('mx-drop');if(e.dataTransfer&&e.dataTransfer.files)addFiles(Array.from(e.dataTransfer.files))});
@@ -879,4 +879,79 @@ function mxPlus(k){const card=k.card,row=card.querySelector('.mx-kit');if(!row)r
   card.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();s.click()}}},0)}
 const st3=document.createElement('style');st3.textContent='.mx-menu{display:flex;flex-direction:column;gap:6px}.mx-menu .btn{justify-content:flex-start;text-align:left;word-break:break-all}';document.head.appendChild(st3);
 Object.assign(window,{mxTools,mxMailbox:mailbox});
+
+/* ── power pack v3.4 (60 features) ── */
+function pop(title,rows,text){const o=document.createElement('div');o.className='mx-ov';
+ o.innerHTML=`<div class="mx-ovc"><b>${esc(title)}</b>${text!=null?'<pre></pre>':''}<div class="mx-grid">${rows.map((r,i)=>`<button class="btn mini" data-i="${i}">${esc(r[0])}</button>`).join('')}<button class="btn mini primary" data-x>Close</button></div></div>`;
+ if(text!=null)o.querySelector('pre').textContent=text||'Nothing found.';
+ o.onclick=e=>{const b=e.target.closest('button');if(e.target===o||(b&&b.dataset.x!=null))return o.remove();if(b){o.remove();rows[+b.dataset.i][1]()}};document.body.appendChild(o)}
+const show=(t,x)=>pop(t,x?[['Copy',()=>mxCopy(x)]]:[],x);
+const txt=(t,name,type)=>save(new Blob([t],{type:type||'text/plain'}),name);
+const uniq=a=>[...new Set(a||[])].join('\n');
+const fname=c=>(c.subject||'message').replace(/[^\w\- ]+/g,'').trim().slice(0,50)||'message';
+/* 1–16: text transforms */
+const each=f=>t=>t.split('\n').map(f).join('\n'),lines=f=>t=>f(t.split('\n')).join('\n');
+const TX=[['UPPERCASE',t=>t.toUpperCase()],['lowercase',t=>t.toLowerCase()],['Title Case',t=>t.toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase())],
+['Sentence case',t=>t.toLowerCase().replace(/(^\s*|[.!?]\s+|\n)([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\bi\b/g,'I')],
+['Bullet list',each(l=>l.trim()?'• '+l:l)],['Numbered list',t=>{let n=0;return each(l=>l.trim()?(++n)+'. '+l:l)(t)}],['Checklist',each(l=>l.trim()?'☐ '+l:l)],
+['Quote lines',each(l=>'> '+l)],['Remove quote marks',each(l=>l.replace(/^(>\s?)+/,''))],['Sort lines',lines(a=>a.sort((x,y)=>x.localeCompare(y)))],
+['Remove duplicate lines',lines(a=>a.filter((l,i)=>!l.trim()||a.indexOf(l)===i))],['Remove blank lines',lines(a=>a.filter(l=>l.trim()))],
+['Join into one paragraph',t=>t.replace(/\s*\n\s*/g,' ').trim()],['Wrap long lines',each(l=>l.replace(/(.{1,72})(\s+|$)/g,'$1\n').replace(/\n$/,''))],
+['Line up comma columns',t=>{const r=t.split('\n').map(l=>l.split(',').map(x=>x.trim())),w=[];r.forEach(c=>c.forEach((x,i)=>{w[i]=Math.max(w[i]||0,x.length)}));return r.map(c=>c.map((x,i)=>x.padEnd(w[i])).join('  ').trimEnd()).join('\n')}],
+['Remove link trackers',t=>t.replace(/([?&])(utm_\w+|fbclid|gclid|mc_eid|igshid)=[^&\s#]*/g,'$1').replace(/([?&])&+/g,'$1').replace(/[?&](?=\s|#|$)/g,'')]];
+let undoText=null;
+/* 17–28: inserts and draft actions */
+function mxWrite(k){const row=k.card.querySelector('.mx-kit'),bo=k.bo;if(!row)return;
+ const set=v=>{undoText=bo.value;bo.value=v;bo.dispatchEvent(new Event('input'));k.touch()};
+ const change=f=>{let a=bo.selectionStart,b=bo.selectionEnd;if(a===b){a=0;b=bo.value.length}set(bo.value.slice(0,a)+f(bo.value.slice(a,b))+bo.value.slice(b))};
+ const put=t=>{const a=bo.selectionStart;set(bo.value.slice(0,a)+t+bo.value.slice(bo.selectionEnd))};
+ const hour=new Date().getHours(),day=d=>d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+ const rows=[...TX.map(x=>[x[0],()=>change(x[1])]),
+ ['Insert date and time',()=>put(new Date().toLocaleString())],['Insert greeting',()=>put('Good '+(hour<12?'morning':hour<17?'afternoon':'evening')+',\n\n')],
+ ['Insert sign-off',()=>put('\n\nKind regards,\n'+((ME&&ME.firstName)||''))],
+ ['Propose meeting times',()=>{const d=new Date(),out=[];while(out.length<3){d.setDate(d.getDate()+1);if(d.getDay()%6)out.push('• '+day(d)+', 10:00 or 14:00')}put('Would any of these work?\n'+out.join('\n')+'\n')}],
+ ['Total the numbers',()=>{const a=bo.value.slice(bo.selectionStart,bo.selectionEnd),n=(a.replace(/,(?=\d{3})/g,'').match(/-?\d+(\.\d+)?/g)||[]).map(Number);if(!n.length)return bad('Select some numbers first');bo.selectionStart=bo.selectionEnd;put('\nTotal: '+(+n.reduce((x,y)=>x+y,0).toFixed(2)))}],
+ ['Save this version',()=>{const v=J('asaxMailVer',[]);v.push({at:Date.now(),t:bo.value});P('Ver',v.slice(-8));ok('Version saved')}],
+ ['Restore a version',()=>{const v=J('asaxMailVer',[]).reverse();pop('Saved versions',v.map(x=>[new Date(x.at).toLocaleString()+' · '+x.t.slice(0,30),()=>set(x.t)]),v.length?null:'')}],
+ ['Undo last tool',()=>{if(undoText!=null)set(undoText)}],
+ ['Check my writing',()=>{const t=bo.value,w=[];const d=t.match(/\b(\w+)\s+\1\b/gi);if(d)w.push('Repeated words: '+d.join(', '));t.split(/[.!?\n]+/).forEach(x=>{if(x.trim().split(/\s+/).length>30)w.push('Long sentence: '+x.trim().slice(0,60)+'…')});if((t.match(/!/g)||[]).length>3)w.push('Many exclamation marks.');if(/\b[A-Z]{5,}(\s+[A-Z]{3,})+\b/.test(t))w.push('ALL CAPS can read as shouting.');show('Writing check',w.join('\n')||'No issues spotted.')}],
+ ['Copy draft',()=>mxCopy(bo.value)],['Download draft',()=>txt(bo.value,'draft.txt')],
+ ['Import a text file',()=>{const f=document.createElement('input');f.type='file';f.accept='.txt,.md,.csv,.log';f.onchange=async()=>{if(f.files[0])put((await f.files[0].text()).slice(0,20000))};f.click()}]];
+ const b=document.createElement('button');b.type='button';b.className='btn mini';b.textContent='Writing tools';b.onclick=()=>pop('Writing tools (selection, or whole message)',rows);row.prepend(b)}
+/* 29–42: message actions */
+function mxRead(){const c=MS.cur;if(!c)return;const sel=String(window.getSelection()||'').trim(),p=peer(c.peer),a=p.addr||'',T=()=>plain(c);
+ const find=(title,re)=>()=>{const t=T();if(t!=null)show(title,uniq(t.match(re)))};
+ pop('Read and save',[['Find email addresses',find('Email addresses',/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)],['Find phone numbers',find('Phone numbers',/\+?\d[\d ()-]{7,}\d/g)],
+ ['Find money amounts',find('Amounts',/(KES|KSh|Ksh|USD|EUR|GBP|\$|€|£)\s?\d[\d,]*(\.\d+)?/g)],['Find dates',find('Dates',/\b(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{4}-\d\d-\d\d|\d{1,2}(st|nd|rd|th)? (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*( \d{4})?)\b/gi)],
+ ['Message stats',()=>{const t=T();if(t==null)return;const w=(t.match(/\S+/g)||[]).length;show('Stats',w+' words\n'+t.length+' characters\n'+Math.ceil(w/200)+' min read\n'+msgUrls(c).length+' links\n'+(c.att||[]).length+' files')}],
+ ['Same conversation',()=>{const n=x=>String(x||'').replace(/^((re|fwd?):\s*)+/i,'').toLowerCase(),L=MS.items.filter(i=>n(i.subject)===n(c.subject));pop('Same subject in this folder',L.map(i=>[tm(i.at)+' · '+who(i),()=>mxOpen(i.id)]))}],
+ ['Reply quoting selection',()=>{if(!sel)return bad('Highlight some text first');mxReply();const bo=$('#mxBo');if(bo){bo.value=sel.replace(/^/gm,'> ')+'\n\n'+bo.value;bo.dispatchEvent(new Event('input'))}}],
+ ['Save sender to contacts',()=>{ctSave([a]);ok('Contact saved',a)}],['Download contact card',()=>txt('BEGIN:VCARD\r\nVERSION:3.0\r\nFN:'+hv(p.name||a)+'\r\nEMAIL:'+hv(a)+'\r\nEND:VCARD','contact.vcf','text/vcard')],
+ ['Save as text file',()=>{const t=T();if(t!=null)txt(c.subject+'\n'+c.peer+'\n'+new Date(c.at).toLocaleString()+'\n\n'+t,fname(c)+'.txt')}],
+ ['Share',()=>{const t=T();if(t==null)return;if(navigator.share)navigator.share({title:c.subject,text:t.slice(0,4000)}).catch(()=>{});else mxCopy(t)}],
+ ['Key points',()=>{const t=T();if(t==null)return;const k=t.split(/(?<=[.!?])\s+|\n+/).filter(x=>x.length>20&&/\?|\d|please|deadline|due|urgent|confirm|need|must|asap/i.test(x));show('Likely key lines',k.slice(0,8).join('\n\n'))}],
+ ['Large reading view',()=>{const t=T();if(t!=null){pop(c.subject||'Message',[],t);const e=document.querySelector('.mx-ov:last-child pre');e.style.cssText='font:19px/1.8 var(--sans);max-height:70vh'}}],
+ ['Keep a copy in this browser',()=>{const m=mxMeta(c);if(m.lock||m.exp)return bad('Locked or expiring messages cannot be copied');const L=J('asaxMailOffline',[]).filter(x=>x.id!==c.id);L.unshift({id:c.id,s:c.subject||'(no subject)',t:String(c.body||'').slice(0,8000)});P('Offline',L.slice(0,30));ok('Copy kept')}]])}
+/* 43–60: sorting, views, selection, contacts, display */
+const VIEWS={'Today':i=>Date.now()-i.at<864e5,'Last 7 days':i=>Date.now()-i.at<6048e5,'VIP only':i=>mxHas('Vip',sender(i)),'Pinned only':i=>mxHas('Pins',i.id),'With my notes':i=>mxHas('Notes',i.id),'External senders':i=>!isInt(peer(i.peer).addr)};
+const SORTS={'Oldest first':(a,b)=>a.at-b.at,'By sender':(a,b)=>String(who(a)).localeCompare(String(who(b))),'Most files first':(a,b)=>(b.na||0)-(a.na||0)};
+const _vis2=vis;vis=()=>{let v=_vis2();if(VIEWS[MS.view])v=v.filter(VIEWS[MS.view]);return SORTS[MS.sort]?v.slice().sort(SORTS[MS.sort]):v};
+const pick=f=>()=>{MS.chk={};vis().forEach(i=>{if(f(i))MS.chk[i.id]=1});paint()};
+function display(){const d=G('Disp');let e=document.getElementById('mxDisp');if(!e){e=document.createElement('style');e.id='mxDisp';document.head.appendChild(e)}
+ e.textContent=(d.compact?'.mx-i{padding-top:4px;padding-bottom:4px}.mx-i .mx-av{display:none}':'')+(d.noprev?'.mx-p{display:none}':'')+(d.blur?'.mx-s,.mx-p,.mx-t b,.mx-body,.mx-rb h2,.mx-fr{filter:blur(5px)}.mx-i:hover *,.mx-body:hover,.mx-rb h2:hover,.mx-fr:hover{filter:none}':'')}
+display();
+const toggle=k=>()=>{const d=G('Disp');d[k]=!d[k];P('Disp',d);display()};
+function mxViews(){pop('Views and tools'+(MS.view||MS.sort?' · '+[MS.view,MS.sort].filter(Boolean).join(', '):''),[
+ ...Object.keys(VIEWS).map(n=>[n,()=>{MS.view=n;paint()}]),...Object.keys(SORTS).map(n=>[n,()=>{MS.sort=n;paint()}]),['Clear view and sort',()=>{MS.view=MS.sort='';paint()}],
+ ['Select unread',pick(i=>!i.read&&i.box==='in')],['Select older than 30 days',pick(i=>Date.now()-i.at>2592e6)],['Invert selection',pick(((o)=>i=>!o[i.id])(Object.assign({},MS.chk)))],
+ ['Export contacts CSV',()=>txt('Email,Name\r\n'+ctList().map(x=>x.map(v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n'),'contacts.csv','text/csv')],
+ ['Export contacts vCard',()=>txt(ctList().map(x=>'BEGIN:VCARD\r\nVERSION:3.0\r\nFN:'+hv(x[1]||x[0])+'\r\nEMAIL:'+hv(x[0])+'\r\nEND:VCARD').join('\r\n'),'contacts.vcf','text/vcard')],
+ ['Import contacts',()=>{const f=document.createElement('input');f.type='file';f.accept='.csv,.vcf,.txt';f.onchange=async()=>{if(!f.files[0])return;const e=(await f.files[0].text()).match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)||[];ctSave(e);ok('Contacts imported',e.length+' addresses found')};f.click()}],
+ ['Compact list on/off',toggle('compact')],['Message previews on/off',toggle('noprev')],['Privacy blur on/off',toggle('blur')],
+ ['Saved copies',()=>pop('Copies in this browser',J('asaxMailOffline',[]).map(x=>[x.s.slice(0,50),()=>show(x.s,x.t)]))]])}
+KEYS.push('Disp','Ver','Offline');
+const _rdC=reader;reader=function(){return _rdC().replace('>Message tools</button>','>Message tools</button><button class="btn mini" onclick="mxRead()">Read and save</button>')};
+const _lbC=liveBar;liveBar=function(){return _lbC().replace(/<\/div>$/,'<button class="mx-lv" onclick="mxViews()">Views</button></div>')};
+const st4=document.createElement('style');st4.textContent='.mx-grid{display:flex;flex-wrap:wrap;gap:6px}';document.head.appendChild(st4);
+Object.assign(window,{mxRead,mxViews});
 })();
