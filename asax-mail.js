@@ -1,4 +1,4 @@
-/* ASAX MAIL v3.1 · professional mail client: folders, bulk actions, delivery & security details, forward, print, .eml, chip recipients, autosave drafts. Visible only when ASAX FINANCE is linked and ASAX PAY is on. */
+/* ASAX MAIL v3.2 · any-format attachments (up to 10) · professional mail client: folders, bulk actions, delivery & security details, forward, print, .eml, chip recipients, autosave drafts. Visible only when ASAX FINANCE is linked and ASAX PAY is on. */
 (function(){
 if(window.__asaxMail)return;window.__asaxMail=1;
 const css=`
@@ -484,11 +484,16 @@ function compose(o){
  const drawRc=()=>{const box=$('#mxRc'),inp=$('#mxTi');if(!box)return;box.querySelectorAll('.mx-rcp').forEach(n=>n.remove());rc.forEach((a,i)=>{const s=document.createElement('span'),g=okAddr(a);s.className='mx-rcp'+(g?'':' bad')+(g&&isInt(a)?' int':'');s.title=g?(isInt(a)?'ASAX MAIL address · delivered instantly':'External address'):'Not a valid email address';s.innerHTML=esc(a)+'<button title="Remove">'+I.x+'</button>';s.querySelector('button').onclick=()=>{rc.splice(i,1);drawRc();dirty=true};box.insertBefore(s,inp)})};
  const commit=()=>{const inp=$('#mxTi');if(!inp||!inp.value.trim())return;const keep=[];inp.value.split(/[\s,;]+/).forEach(x=>{x=x.replace(/^<|>$/g,'').toLowerCase();if(!x)return;if(x.indexOf('@')>0){if(rc.indexOf(x)<0&&rc.length<10)rc.push(x)}else keep.push(x)});inp.value=keep.join(' ');drawRc();dirty=true};
  const get=()=>{commit();return{id:o.id,from:from(),to:rc.join(', '),subject:$('#mxSu').value,body:$('#mxBo').value}};
- const draw=()=>{const tot=files.reduce((s,x)=>s+x.size,0);$('#mxFl').innerHTML=files.map((f,i)=>`<span class="mx-fc">${I.clip} ${esc(f.name)} <small class="mono">${esc(fmt(f.size))}</small><button data-i="${i}" title="Remove">${I.x}</button></span>`).join('')+(files.length?`<span class="mx-fc" style="border-style:dashed">${files.length}/3 · ${esc(fmt(tot))} of 7 MB</span>`:'');$('#mxFl').querySelectorAll('button').forEach(b=>b.onclick=()=>{files.splice(+b.dataset.i,1);draw()})};
- const addFiles=async list=>{for(const f of list){if(files.length>=3){bad('Up to 3 attachments');break}
-  if(/\.(exe|bat|cmd|scr|js|vbs|msi|jar|com|ps1|dll)$/i.test(f.name)){bad('Blocked file type',f.name);continue}
-  if(f.size>5242880||files.reduce((s,x)=>s+x.size,0)+f.size>7340032){bad('File too large','5 MB per file, 7 MB total');continue}
-  try{files.push({name:f.name,type:f.type,size:f.size,data:await rd(f)})}catch(x){bad(x.message)}}draw();dirty=true};
+ const draw=()=>{const box=$('#mxFl');if(!box)return;const tot=files.reduce((s,x)=>s+x.size,0),pc=Math.min(100,Math.round(tot/FT*100));
+  box.innerHTML=files.map((f,i)=>`<span class="mx-fc"><b class="mx-k">${kind(f.name)}</b><a data-p="${i}" title="Preview">${esc(f.name)}</a> <small class="mono">${esc(fmt(f.size)||'0 B')}</small><button data-r="${i}" title="Rename">${I.pen}</button><button data-i="${i}" title="Remove">${I.x}</button></span>`).join('')+(files.length?`<div class="mx-meter"><i style="width:${pc}%"></i></div><small class="mono">${files.length}/${FN} files · ${esc(fmt(tot)||'0 B')} of ${esc(fmt(FT))}</small>`:'');
+  box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{files.splice(+b.dataset.i,1);dirty=true;draw()});
+  box.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const f=files[+b.dataset.p];mxShow(f.name,f.data)});
+  box.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const f=files[+b.dataset.r],n=(prompt('Rename file',f.name)||'').replace(/[\\/:*?"<>|]+/g,'_').trim();if(n){f.name=n.slice(0,150);draw()}})};
+ const addFiles=async list=>{for(let f of Array.from(list)){if(files.length>=FN){bad('Up to '+FN+' attachments','Use Zip to combine files');break}
+  try{if(f.size>FS&&/^image\/(jpeg|png|webp|bmp)$/i.test(f.type))f=await shrink(f);
+   const used=files.reduce((s,x)=>s+x.size,0);if(f.size>FS||used+f.size>FT){bad('File too large',f.name+' · '+fmt(FS)+' per file, '+fmt(FT)+' total');continue}
+   const data=await rd(f);if(files.some(x=>x.data===data&&x.name===f.name)){bad('Already attached',f.name);continue}
+   if(files.length>=FN)break;files.push({name:f.name||'file',type:f.type||mime(f.name),size:f.size,data});dirty=true}catch(x){bad(x.message||'Could not read file')}}draw()};
  (o.to?String(o.to).split(/[,;]\s*/):[]).forEach(x=>{x=x.trim().toLowerCase();if(x&&rc.indexOf(x)<0)rc.push(x)});drawRc();
  $('#mxSu').value=o.subject||'';$('#mxBo').value=o.body||'';if(!o.id&&!o.body){const sg=LSget('asaxMailSig','');if(sg){$('#mxBo').value='\n\n'+sg;try{$('#mxBo').setSelectionRange(0,0)}catch(e){}}}
  const ti=$('#mxTi'),bo=$('#mxBo');(rc.length&&!o.focusTo?bo:ti).focus();if(rc.length&&!o.focusTo){try{bo.setSelectionRange(0,0);bo.scrollTop=0}catch(e){}}
@@ -504,7 +509,7 @@ function compose(o){
   $('#tpG').onclick=()=>{const b=bo.value.trim();if(!b)return bad('Type your signature in the message first');LSset('asaxMailSig',b.slice(0,500));ok('Signature saved','Added to every new message');drawTp()};
   const x=$('#tpX');if(x)x.onclick=()=>{LSset('asaxMailSig','');ok('Signature cleared');drawTp()}};
  $('#mxTp').onclick=()=>{tp.hidden=!tp.hidden;if(!tp.hidden)drawTp()};
- $('#mxAt').onclick=()=>$('#mxFi').click();
+ $('#mxAt').onclick=()=>$('#mxFi').click();mxKit({card,files,addFiles,draw,bo,touch:()=>{dirty=true}});
  $('#mxFi').onchange=async e=>{await addFiles(Array.from(e.target.files));e.target.value=''};
  card.addEventListener('dragover',e=>{e.preventDefault();card.classList.add('mx-drop')});card.addEventListener('dragleave',()=>card.classList.remove('mx-drop'));
  card.addEventListener('drop',e=>{e.preventDefault();card.classList.remove('mx-drop');if(e.dataTransfer&&e.dataTransfer.files)addFiles(Array.from(e.dataTransfer.files))});
@@ -757,4 +762,66 @@ document.addEventListener('keydown',e=>{try{if(!allowed()||curView()!=='mail'||!
 const _lb=liveBar;liveBar=function(){return _lb().replace(/<\/div>$/,'<button class="mx-lv" onclick="mxPal()" title="Command palette (:)">Commands</button></div>')};
 Object.assign(window,{mxCat,mxUnlock,mxExpireNow,mxQuick,mxContact,mxSched,mxAliases,mxPal,mxLink});
 setInterval(()=>{if(document.hidden||!TOKEN||!ME||!allowed())return;if(curView()==='mail'&&MS.handle)loadBox(true);else loadState()},60000);
+
+/* ── attachment kit v3.2 ── */
+const FN=10,FS=5242880,FT=7340032;
+const MIME={};('text/plain:txt,log,ini,cfg,md,srt,vtt|text/csv:csv|text/tab-separated-values:tsv|text/html:html,htm|text/css:css|text/javascript:js,mjs|application/json:json|application/xml:xml|application/yaml:yml,yaml|text/x-source:ts,jsx,tsx,py,java,c,h,cpp,cs,go,rs,rb,php,swift,kt,sql,sh,bat,ps1,gs|text/calendar:ics|text/vcard:vcf|message/rfc822:eml|application/pdf:pdf|application/msword:doc|application/vnd.openxmlformats-officedocument.wordprocessingml.document:docx|application/vnd.ms-excel:xls|application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:xlsx|application/vnd.ms-powerpoint:ppt|application/vnd.openxmlformats-officedocument.presentationml.presentation:pptx|application/vnd.oasis.opendocument.text:odt|application/vnd.oasis.opendocument.spreadsheet:ods|application/vnd.oasis.opendocument.presentation:odp|application/rtf:rtf|application/epub+zip:epub|image/jpeg:jpg,jpeg|image/png:png|image/gif:gif|image/webp:webp|image/avif:avif|image/bmp:bmp|image/svg+xml:svg|image/tiff:tif,tiff|image/heic:heic,heif|image/x-icon:ico|image/vnd.adobe.photoshop:psd|audio/mpeg:mp3|audio/wav:wav|audio/ogg:ogg,oga,opus|audio/mp4:m4a|audio/aac:aac|audio/flac:flac|audio/midi:mid,midi|video/mp4:mp4,m4v|video/webm:webm|video/quicktime:mov|video/x-msvideo:avi|video/x-matroska:mkv|video/3gpp:3gp|application/zip:zip|application/vnd.rar:rar|application/x-7z-compressed:7z|application/gzip:gz,tgz|application/x-tar:tar|application/vnd.android.package-archive:apk|font/ttf:ttf|font/otf:otf|font/woff:woff|font/woff2:woff2').split('|').forEach(g=>{const[t,e]=g.split(':');e.split(',').forEach(x=>{MIME[x]=t})});
+const mime=n=>MIME[ext(n).toLowerCase()]||'application/octet-stream';
+const kind=n=>{const m=mime(n);return /^image/.test(m)?'IMG':/^audio/.test(m)?'AUD':/^video/.test(m)?'VID':/zip|rar|7z|tar/.test(m)?'ZIP':ext(n).slice(0,4)};
+const RISKY=/\.(exe|msi|bat|cmd|com|scr|ps1|vbs|js|jar|apk|dll|sh|app|dmg|iso|lnk|reg|hta|html?|svg|docm|xlsm|pptm)$/i;
+const bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+const save=(blob,name)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000)};
+const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
+const crc=d=>{let c=-1;for(let i=0;i<d.length;i++)c=CRC[(c^d[i])&255]^(c>>>8);return (c^-1)>>>0};
+/* uncompressed ZIP: list = [{name, bytes}] */
+function zip(list){const out=[],dir=[],seen={},enc=new TextEncoder();let off=0,len=0;
+ const rec=a=>{const b=[];a.forEach(([v,n])=>{for(let i=0;i<n;i++)b.push((v>>>(8*i))&255)});return new Uint8Array(b)};
+ list.forEach(f=>{let nm=String(f.name||'file').replace(/[\\/]+/g,'_');while(seen[nm])nm='copy-'+nm;seen[nm]=1;
+  const n=enc.encode(nm),d=f.bytes,c=[[20,2],[0x800,2],[0,2],[0,2],[33,2],[crc(d),4],[d.length,4],[d.length,4],[n.length,2],[0,2]];
+  const head=rec([[0x04034b50,4],...c]);out.push(head,n,d);
+  const e=rec([[0x02014b50,4],[20,2],...c,[0,2],[0,2],[0,2],[0,4],[off,4]]);dir.push(e,n);off+=head.length+n.length+d.length;len+=e.length+n.length});
+ return new Blob([...out,...dir,rec([[0x06054b50,4],[0,4],[list.length,2],[list.length,2],[len,4],[off,4],[0,2]])],{type:'application/zip'})}
+async function shrink(f){try{const im=await createImageBitmap(f),k=Math.min(1,2200/Math.max(im.width,im.height)),c=document.createElement('canvas');
+ c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+ const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));return b&&b.size<f.size?new File([b],f.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):f}catch(e){return f}}
+async function sha(data){try{const h=await crypto.subtle.digest('SHA-256',bytes(data)),x=Array.from(new Uint8Array(h),v=>v.toString(16).padStart(2,'0')).join('');mxCopy(x);ok('SHA-256 copied',x.slice(0,24)+'…')}catch(e){bad('Could not fingerprint this file')}}
+/* own overlay, so the composer underneath stays open */
+function mxShow(name,data,onDl){const m=mime(name),b=bytes(data),o=document.createElement('div');o.className='mx-ov';
+ const media=/^(image\/(png|jpeg|gif|webp|avif|bmp)|audio\/|video\/|application\/pdf)/.test(m),text=/^(text\/|message\/|application\/(json|xml|yaml))/.test(m),url=media?URL.createObjectURL(new Blob([b],{type:m})):'';
+ const view=/^image/.test(m)&&media?`<img src="${url}" alt="">`:/^audio/.test(m)?`<audio controls src="${url}"></audio>`:/^video/.test(m)?`<video controls src="${url}"></video>`:/pdf/.test(m)?`<iframe src="${url}"></iframe><a href="${url}" target="_blank" rel="noopener">Open in new tab</a>`:text?'<pre></pre>':'<p>No preview for this format. Download it to open.</p>';
+ o.innerHTML=`<div class="mx-ovc"><b>${esc(name)}</b><span class="mono">${esc(fmt(b.length)||'0 B')} · ${esc(m)}</span>${view}<div class="mx-cf"><button class="btn" data-a="h">Copy SHA-256</button><button class="btn" data-a="d">Download</button><button class="btn primary" data-a="x">Close</button></div></div>`;
+ if(text)o.querySelector('pre').textContent=new TextDecoder().decode(b.subarray(0,200000));
+ const close=()=>{o.remove();if(url)URL.revokeObjectURL(url);document.removeEventListener('keydown',esck,true)},esck=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};
+ document.addEventListener('keydown',esck,true);
+ o.onclick=e=>{if(e.target===o)return close();const a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a==='x')close();else if(a.dataset.a==='h')sha(data);else onDl?onDl():save(new Blob([b],{type:'application/octet-stream'}),name)};
+ document.body.appendChild(o)}
+function mxKit(k){const card=k.card,row=card.querySelector('#mxFl');if(!row)return;
+ row.insertAdjacentHTML('afterend','<div class="mx-kit"><button type="button" class="btn mini" data-k="folder">Add folder</button><button type="button" class="btn mini" data-k="voice">Voice note</button><button type="button" class="btn mini" data-k="dict">Dictate</button><button type="button" class="btn mini" data-k="shrink">Shrink photos</button><button type="button" class="btn mini" data-k="zip">Zip files</button><span class="mono" data-k="wc"></span></div><input type="file" data-k="dir" webkitdirectory multiple hidden>');
+ const q=n=>card.querySelector('[data-k="'+n+'"]'),dir=q('dir'),wc=q('wc');
+ const count=()=>{const n=(k.bo.value.match(/\S+/g)||[]).length;wc.textContent=n?n+' words · '+Math.ceil(n/200)+' min read':''};
+ k.bo.addEventListener('input',count);setTimeout(count,0);
+ q('folder').onclick=()=>dir.click();dir.onchange=async()=>{await k.addFiles(dir.files);dir.value=''};
+ card.addEventListener('paste',e=>{const f=e.clipboardData&&e.clipboardData.files;if(f&&f.length){e.preventDefault();k.addFiles(f)}});
+ q('shrink').onclick=async()=>{let saved=0;for(const f of k.files){if(!/^image\/(jpeg|png|webp|bmp)$/.test(f.type))continue;const n=await shrink(new File([bytes(f.data)],f.name,{type:f.type}));if(n.size<f.size){saved+=f.size-n.size;Object.assign(f,{name:n.name,type:n.type,size:n.size,data:await rd(n)})}}k.draw();saved?ok('Photos shrunk','Saved '+fmt(saved)):ok('Nothing to shrink')};
+ q('zip').onclick=async()=>{if(!k.files.length)return bad('Attach files first');const z=zip(k.files.map(f=>({name:f.name,bytes:bytes(f.data)})));if(z.size>FS)return bad('Zip would be too large','Limit is '+fmt(FS)+' per file');
+  const data=await rd(z);k.files.splice(0,k.files.length,{name:'attachments.zip',type:'application/zip',size:z.size,data});k.touch();k.draw()};
+ let rec=null,sr=null,watch=0;
+ const stop=()=>{clearInterval(watch);if(rec&&rec.state!=='inactive')rec.stop();if(sr)sr.stop()};
+ const guard=()=>{clearInterval(watch);watch=setInterval(()=>{if(!document.body.contains(k.bo))stop()},1000)};
+ q('voice').onclick=async()=>{const b=q('voice');if(rec&&rec.state==='recording')return rec.stop();
+  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>parts.push(e.data);
+   rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());b.textContent='Voice note';if(!document.body.contains(k.bo))return;const t=(rec.mimeType||'audio/webm').split(';')[0];k.addFiles([new File(parts,'voice-note-'+Date.now()+(/mp4/.test(t)?'.m4a':/ogg/.test(t)?'.ogg':'.webm'),{type:t})])};
+   rec.start();b.textContent='■ Stop recording';guard()}catch(e){bad('Microphone unavailable')}};
+ q('dict').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition,b=q('dict');if(!R)return bad('Dictation is not supported in this browser');if(sr)return sr.stop();
+  sr=new R();sr.continuous=true;sr.lang=navigator.language||'en-US';
+  sr.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal){const t=e.results[i][0].transcript.trim();k.bo.setRangeText((k.bo.selectionStart?' ':'')+t,k.bo.selectionStart,k.bo.selectionEnd,'end');k.bo.dispatchEvent(new Event('input'));k.touch();if(k.bo.oninput)k.bo.oninput()}};
+  sr.onerror=()=>bad('Dictation stopped');sr.onend=()=>{sr=null;b.textContent='Dictate'};sr.start();b.textContent='■ Stop dictating';guard()}}
+/* received files: preview every format, warn on risky ones, download all */
+const _dl=mxDl;mxDl=async function(i){const a=MS.cur&&MS.cur.att[i];if(a&&RISKY.test(a.name)&&!confirm(a.name+' can run code on your device. Only open it if you trust the sender. Download?'))return;return _dl(i)};
+mxView=async function(i){const c=MS.cur,a=c&&c.att[i];if(!a)return;try{island('load','Opening '+a.name+'…');const r=await attGet(c,a);hideIsland();mxShow(a.name,r.data,()=>mxDl(i))}catch(e){bad(e.message)}};
+async function mxDlAll(){const c=MS.cur;if(!c||!c.att)return;if(c.att.some(a=>RISKY.test(a.name))&&!confirm('Some of these files can run code. Only continue if you trust the sender.'))return;
+ try{island('load','Zipping '+c.att.length+' files…');const L=[];for(const a of c.att){const r=await attGet(c,a);L.push({name:a.name,bytes:bytes(r.data)})}save(zip(L),'attachments.zip');ok('Downloaded',L.length+' files')}catch(e){bad(e.message)}}
+const _rdA=reader;reader=function(){const h=_rdA(),c=MS.cur;return c&&c.att&&c.att.length>1?h.replace('<div class="mx-att">','<button class="btn mini" style="margin-top:18px" onclick="mxDlAll()">Download all as ZIP</button><div class="mx-att">'):h};
+const kst=document.createElement('style');kst.textContent='.mx-k{font:600 9.5px var(--mono);color:var(--text-3)}.mx-fc a{cursor:pointer;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mx-fc button svg{width:12px;height:12px}.mx-meter{width:100%;height:4px;border-radius:9px;background:var(--rim);overflow:hidden}.mx-meter i{display:block;height:100%;background:var(--lumen)}.mx-kit{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}.mx-kit .mono{margin-left:auto;font-size:11px;color:var(--text-3)}.mx-ov{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.75);display:grid;place-items:center;padding:16px}.mx-ovc{background:var(--void);color:var(--text);border:1px solid var(--rim-hi);border-radius:18px;padding:18px;width:min(720px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:10px;word-break:break-word}.mx-ovc img,.mx-ovc video{max-width:100%;max-height:60vh;margin:auto}.mx-ovc audio{width:100%}.mx-ovc iframe{width:100%;height:60vh;border:0;background:#fff}.mx-ovc pre{white-space:pre-wrap;max-height:55vh;overflow:auto;font:12px var(--mono)}';document.head.appendChild(kst);
+Object.assign(window,{mxDl,mxView,mxDlAll});
 })();
