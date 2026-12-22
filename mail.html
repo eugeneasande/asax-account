@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ASAX MAIL</title>
+<style>body{margin:0;background:#0c0d10;color:#a3a8b5;font:14px system-ui,sans-serif;display:grid;place-items:center;height:100vh}a{color:#fff}</style>
+<p id="m">Opening ASAX MAIL…</p>
+<script>
+/* ASAX MAIL page: runs the account app (same sign-in, same data) locked to Mail */
+(async function(){
+  const extra=`<style>
+html.mailpage #nav{display:none!important}
+html.mailpage #app{max-width:1480px!important;width:100%;margin:0 auto;box-sizing:border-box}
+html.mailpage #app .view{max-width:none!important}
+@media(min-width:900px){html.mailpage .mx-ls{max-height:calc(100dvh - 260px);overflow-y:auto}}
+</style>
+<script>
+(function(){
+  document.documentElement.classList.add('mailpage');
+  let opened=false;
+  const t=setInterval(function(){
+    if(typeof ME==='undefined'||!RV.mail)return;
+    if(!ME){opened=false;return}            /* signed out: the app shows its sign-in screen */
+    if(!opened){opened=true;if(curView()==='mail')route();else go('mail');document.title='ASAX MAIL'}
+  },250);
+  addEventListener('hashchange',function(){const v=location.hash.slice(1).split('?')[0];
+    if(opened&&ME&&v==='home'){go('mail');return}
+    if(opened&&ME&&v&&v!=='mail'){clearInterval(t);location.href='/'+location.hash}});
+})();
+<\/script>`;
+  try{
+    const r=await fetch('/index.html',{cache:'no-cache'});if(!r.ok)throw 0;
+    const h=await r.text(),i=h.lastIndexOf('</body>');
+    if(!location.hash)history.replaceState(null,'',location.pathname+location.search+'#mail');
+    document.open();document.write(i<0?h+extra:h.slice(0,i)+extra+h.slice(i));document.close();
+  }catch(e){document.getElementById('m').innerHTML='ASAX MAIL could not load. <a href="/mail.html">Try again</a>'}
+})();
+</script>
