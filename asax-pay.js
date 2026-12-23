@@ -783,7 +783,7 @@ html .paym{z-index:1000}
 
 /* ═════════════════════════════ WITHDRAW TO M-PESA (Paystack) ═════════════════════════════
 */
-const WD_LIVE=false;   
+const WD_LIVE=true;   
 const WD_SOON='ASAX PAY withdrawals are currently in development and will be available soon. An email will be sent to you when ready.';
 const WD_NOTE=`<div class="wd-note" role="note">${WD_SOON}</div>`;
 PK_TITLE.withdraw='Withdraw';METH.paystack='M-Pesa withdrawal';ACT_ORDER.push('withdraw');
