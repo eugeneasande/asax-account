@@ -178,7 +178,7 @@
     if (!(TOKEN && ME)) return;           // not signed in yet: retried below
     qrBusy = true;
     var id = m[1], tk = m[2], c;
-    try { c = await window.api('qrInfo', { id: id, token: tk }); }
+    try { c = await window.api('qrInfo', { id: id, qr: tk }); }
     catch (e) { qrBusy = false; history.replaceState(null, '', '/'); return window.show('<div class="auth"><div class="card center"><h1 style="font-size:26px">Code not valid</h1><p class="sub">' + esc(e.message || 'This QR code expired.') + '</p><button class="btn primary block" onclick="location.hash=\'home\'">Back to account</button></div></div>'); }
     window.show('<div class="auth"><div class="card center"><div class="tile" style="margin:0 auto 18px">' + ICONS.shield + '</div><h1 style="font-size:28px">Sign in on another device?</h1>' +
       '<p class="sub">Only approve if you just scanned this code yourself.</p>' +
@@ -187,7 +187,7 @@
     var done = async function (yes) {
       var b = document.getElementById(yes ? 'qa' : 'qd');
       try {
-        await window.busy(b, 'Saving…', function () { return window.api('qrApprove', { id: id, token: tk, yes: yes }); });
+        await window.busy(b, 'Saving…', function () { return window.api('qrApprove', { id: id, qr: tk, yes: yes }); });
         yes ? ok('Approved', 'The other device is signing in') : bad('Declined');
         qrBusy = false; history.replaceState(null, '', '/#home'); window.go('home');
       } catch (e) {}
