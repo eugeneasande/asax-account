@@ -53,14 +53,13 @@ route=async function(){
   if(!TOKEN&&!pending.view&&L().length&&!/^approve=/.test(h)&&v!=='developers'&&!(LOGOUT&&SERVICE&&RETURN)&&!(SERVICE&&PROMPT==='none'&&RETURN)){
     if(SERVICE&&!SVC){try{SVC=await api('serviceInfo',{service:SERVICE,returnUrl:RETURN||''},false)}catch(e){SVC={id:SERVICE,name:'ASAX system',description:'',bad:true}}}
     if(!(SVC&&(SVC.bad||(RETURN&&SVC.allowed===false)))){
-      ['#nav','#bell','#so'].forEach(x=>$(x).classList.add('hide'));$('#hdrAv').classList.add('hide');$('#hdrChip').classList.remove('hide');$('#devLink').classList.remove('hide');
+      ['#nav','#tbK','#bell','#so'].forEach(x=>$(x).classList.add('hide'));$('#hdrAv').classList.add('hide');$('#hdrChip').classList.remove('hide');$('#devLink').classList.remove('hide');
       return chooser()}}
   return _route()};
 removeEventListener('hashchange',_route);addEventListener('hashchange',route);
 
-/* ── sign-in screen: link back to the list; consent screen: "Switch account" ── */
+/* ── sign-in screen: link back to the list ── */
 const _ra=renderAuth;renderAuth=function(v){_ra(v);if(v==='signin'&&L().length){const f=document.querySelector('.auth .foot');if(f)f.insertAdjacentHTML('afterend','<div class="center mt"><button type="button" class="link" onclick="pending={};route()">Back to account list</button></div>')}};
-const _rc=renderConsent;renderConsent=function(){_rc();const b=document.querySelector('.consent .btn.ghost');if(b){b.textContent='Switch account';b.onclick=()=>{cancelAuto();chooser()}}};
 
 /* ── avatar menu (top right) ── */
 const st=document.createElement('style');st.textContent=`#am{position:fixed;z-index:700;padding:10px;border-radius:24px;border:1px solid var(--rim-hi);background:var(--surface);background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(28px) saturate(1.6);backdrop-filter:blur(28px) saturate(1.6);box-shadow:0 30px 70px -20px rgba(0,0,0,.6);max-height:80vh;overflow:auto;animation:rise .25s var(--ease) both}
