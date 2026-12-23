@@ -482,8 +482,8 @@ function compose(o){
  const card=m.querySelector('.card');card.classList.add('mx-comp');
  const from=()=>($('#mxFr')?$('#mxFr').value:def);
  const drawRc=()=>{const box=$('#mxRc'),inp=$('#mxTi');if(!box)return;box.querySelectorAll('.mx-rcp').forEach(n=>n.remove());rc.forEach((a,i)=>{const s=document.createElement('span'),g=okAddr(a);s.className='mx-rcp'+(g?'':' bad')+(g&&isInt(a)?' int':'');s.title=g?(isInt(a)?'ASAX MAIL address · delivered instantly':'External address'):'Not a valid email address';s.innerHTML=esc(a)+'<button title="Remove">'+I.x+'</button>';s.querySelector('button').onclick=()=>{rc.splice(i,1);drawRc();dirty=true};box.insertBefore(s,inp)})};
- const commit=()=>{const inp=$('#mxTi');if(!inp||!inp.value.trim())return;const keep=[];inp.value.split(/[\s,;]+/).forEach(x=>{x=x.replace(/^<|>$/g,'').toLowerCase();if(!x)return;if(x.indexOf('@')>0){if(rc.indexOf(x)<0&&rc.length<10)rc.push(x)}else keep.push(x)});inp.value=keep.join(' ');drawRc();dirty=true};
- const get=()=>{commit();return{id:o.id,from:from(),to:rc.join(', '),subject:$('#mxSu').value,body:$('#mxBo').value}};
+ const commit=()=>{const inp=$('#mxTi');if(!inp||!inp.value.trim())return;const keep=[];inp.value.split(/[\s,;]+/).forEach(x=>{x=x.replace(/^<|>$/g,'').toLowerCase();if(!x)return;if(okAddr(x)&&(rc.indexOf(x)>=0||rc.length<10)){if(rc.indexOf(x)<0)rc.push(x)}else keep.push(x)});inp.value=keep.join(' ');drawRc();dirty=true};
+ const get=()=>{commit();return{id:o.id,from:from(),to:rc.concat((($('#mxTi')||{}).value||'').trim()||[]).join(', '),subject:$('#mxSu').value,body:$('#mxBo').value}};
  const draw=()=>{const box=$('#mxFl');if(!box)return;const tot=files.reduce((s,x)=>s+x.size,0),pc=Math.min(100,Math.round(tot/FT*100));
   box.innerHTML=files.map((f,i)=>`<span class="mx-fc"><b class="mx-k">${kind(f.name)}</b><a data-p="${i}" title="Preview">${esc(f.name)}</a> <small class="mono">${esc(fmt(f.size)||'0 B')}</small><button data-r="${i}" title="Rename">${I.pen}</button><button data-i="${i}" title="Remove">${I.x}</button></span>`).join('')+(files.length?`<div class="mx-meter"><i style="width:${pc}%"></i></div><small class="mono">${files.length}/${FN} files · ${esc(fmt(tot)||'0 B')} of ${esc(fmt(FT))}</small>`:'');
   box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{files.splice(+b.dataset.i,1);dirty=true;draw()});
@@ -494,11 +494,11 @@ function compose(o){
    const used=files.reduce((s,x)=>s+x.size,0);if(f.size>FS||used+f.size>FT){bad('File too large',f.name+' · '+fmt(FS)+' per file, '+fmt(FT)+' total');continue}
    const data=await rd(f);if(files.some(x=>x.data===data&&x.name===f.name)){bad('Already attached',f.name);continue}
    if(files.length>=FN)break;files.push({name:f.name||'file',type:f.type||mime(f.name),size:f.size,data});dirty=true}catch(x){bad(x.message||'Could not read file')}}draw()};
- (o.to?String(o.to).split(/[,;]\s*/):[]).forEach(x=>{x=x.trim().toLowerCase();if(x&&rc.indexOf(x)<0)rc.push(x)});drawRc();
+ (o.to?String(o.to).split(/[,;]\s*/):[]).forEach(x=>{x=x.trim().toLowerCase();if(!x)return;if(!okAddr(x))$('#mxTi').value+=($('#mxTi').value?' ':'')+x;else if(rc.indexOf(x)<0)rc.push(x)});drawRc();
  $('#mxSu').value=o.subject||'';$('#mxBo').value=o.body||'';if(!o.id&&!o.body){const sg=LSget('asaxMailSig','');if(sg){$('#mxBo').value='\n\n'+sg;try{$('#mxBo').setSelectionRange(0,0)}catch(e){}}}
  const ti=$('#mxTi'),bo=$('#mxBo');(rc.length&&!o.focusTo?bo:ti).focus();if(rc.length&&!o.focusTo){try{bo.setSelectionRange(0,0);bo.scrollTop=0}catch(e){}}
- ti.onkeydown=e=>{if(e.key===','||e.key===';'||e.key===' '||e.key==='Enter'){if(ti.value.indexOf('@')>0){e.preventDefault();commit()}else if(e.key==='Enter')e.preventDefault()}else if(e.key==='Backspace'&&!ti.value&&rc.length){rc.pop();drawRc();dirty=true}};
- ti.onpaste=()=>setTimeout(commit,0);ti.onblur=commit;ti.oninput=e=>{dirty=true;if(e&&(!e.inputType||e.inputType==='insertReplacementText'))commit()};
+ ti.onkeydown=e=>{if(e.key===','||e.key===';'||e.key===' '||e.key==='Enter'){e.preventDefault();commit();if(e.key==='Enter'&&ti.value)bad('Not a valid email address',ti.value)}else if(e.key==='Backspace'&&!ti.value&&rc.length){rc.pop();drawRc();dirty=true}};
+ ti.onpaste=()=>setTimeout(commit,0);ti.onblur=commit;ti.oninput=e=>{dirty=true;if(e&&(!e.inputType||e.inputType==='insertReplacementText')&&Array.from($('#mxDl')?.options||[]).some(o=>o.value===ti.value))commit()};
  $('#mxSu').oninput=()=>{dirty=true};bo.oninput=()=>{dirty=true};
  const tp=$('#mxTpl');
  const drawTp=()=>{const L=LSget('asaxMailTpl',[]),hs=!!LSget('asaxMailSig','');tp.innerHTML=`<div class="mx-tph"><b>Quick replies</b><span>Click to insert</span></div><div class="mx-tpc">${L.length?L.map((t,i)=>`<span class="mx-fc"><a href="#" data-i="${i}" class="tpi" style="color:inherit;text-decoration:none">${esc(t.n)}</a><button data-d="${i}" title="Delete">${I.x}</button></span>`).join(''):'<span class="mono" style="font-size:12px">No templates yet</span>'}</div>${mxBuiltinTpl()}<div class="mx-tpa"><button class="btn mini" id="tpS">Save message as template</button><button class="btn mini" id="tpG">Save message as signature</button>${hs?'<button class="btn mini" id="tpX">Clear signature</button>':''}</div>`;
@@ -526,7 +526,7 @@ function compose(o){
  const doSend=async g=>{const b=$('#mxS'),fl=files.map(f=>({name:f.name,type:f.type,data:f.data})),run=()=>api('mailSend',Object.assign({},g,{files:fl})),addrs=g.to.split(/[,;]\s*/).filter(Boolean);let r=null;
   try{r=await(b?busy(b,'Sending…',run):run())}catch(e){if(!b)bad(e.message);return}
   if(!r)return;ctSave(addrs);if(document.body.contains(card))done(addrs);else ok('Message sent');loadBox(true);loadState()};
- const send=async()=>{if(pend){clearInterval(pend.t);pend=null;const b0=$('#mxS');if(b0)b0.innerHTML=I.send+' Send';stat('Send cancelled');return}const g=get();if(!g.to.trim())return bad('Add a recipient');if(rc.some(a=>!okAddr(a)))return bad('Fix recipients','Remove or correct the red addresses');
+ const send=async()=>{if(pend){clearInterval(pend.t);pend=null;const b0=$('#mxS');if(b0)b0.innerHTML=I.send+' Send';stat('Send cancelled');return}const g=get();if(!g.to.trim())return bad('Add a recipient');if(g.to.split(', ').some(a=>!okAddr(a)))return bad('Fix recipients','Remove or correct the red addresses');
   if(!g.subject.trim()&&!confirm('Send without a subject?'))return;
   if(!files.length&&mxNeedsAtt(g.body)&&!confirm('Your message mentions an attachment, but no file is attached. Send anyway?'))return;
    let n=mxUndo();const b1=$('#mxS');b1.innerHTML='Undo ('+n+')';stat('Sending in '+n+'s · tap Undo to cancel');
