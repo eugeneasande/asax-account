@@ -780,3 +780,55 @@ html .paym{z-index:1000}
 @keyframes vcSpark{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--r) * -1))}}
 @media(prefers-reduced-motion:reduce){#pdx,#pdx *,.pd *,.paym,.paym *,.sk i{animation:none!important;transition:none!important}}
 </style>`);
+
+/* ═════════════════════════════ WITHDRAW TO M-PESA (Paystack) ═════════════════════════════
+*/
+const WD_LIVE=false;   
+const WD_SOON='ASAX PAY withdrawals are currently in development and will be available soon. An email will be sent to you when ready.';
+const WD_NOTE=`<div class="wd-note" role="note">${WD_SOON}</div>`;
+PK_TITLE.withdraw='Withdraw';METH.paystack='M-Pesa withdrawal';ACT_ORDER.push('withdraw');
+PI.withdraw='<svg viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 012-2h12a2 2 0 012 2v3M12 9v11M7 15l5 5 5-5"/></svg>';
+const wdFee=a=>a<=1500?20:a<=20000?40:60;   /* mirrors the server */
+const wdRef=()=>'asax-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
+
+/* notice stays on the dashboard, above the action tiles */
+const wdActs=payActions;payActions=()=>WD_NOTE+wdActs();
+
+const wdForm0=payForm;
+payForm=function(){const x=PX;if(x.kind!=='withdraw')return wdForm0();x.step='form';
+  paySheet(`${WD_NOTE}<div class="mp-band">${MPI}</div><div class="pay-bal"><span class="mono">Available</span><b>${esc(FHIDE?'••••••':kes(FIN.data?FIN.data.bal:0))}</b></div>
+  <form onsubmit="wdReview(event)"><label for="pyTo">M-Pesa number</label><input id="pyTo" inputmode="tel" placeholder="0712 345 678" autocomplete="off" value="${esc(x.to)}" data-focus>
+  <label for="pyAmt">Amount (KES)</label><input id="pyAmt" inputmode="numeric" placeholder="0" autocomplete="off" value="${esc(x.amt)}">
+  <p class="sub pay-hint">KES 10 to 150,000, whole shillings. Fee: KES 20 up to 1,500, KES 40 up to 20,000, KES 60 above that.</p>${payErr()}
+  <button class="btn primary block" ${WD_LIVE?'':'disabled'}>${WD_LIVE?'Continue':'Coming soon'}</button></form>`)};
+
+function wdReview(ev){ev.preventDefault();const x=PX;if(!WD_LIVE||!x||x.step!=='form')return;payRead();x.err='';
+  const a=Number(x.amt),fail=m=>{x.err=m;payForm()};
+  if(!phoneOk(x.to))return fail('Enter a valid Safaricom number, e.g. 0712 345 678.');
+  if(!Number.isInteger(a)||a<10||a>150000)return fail('Enter a whole amount from KES 10 to KES 150,000.');
+  const fee=wdFee(a);if(FIN.data&&a+fee>FIN.data.bal)return fail('Not enough balance for the amount plus the '+kes(fee)+' fee.');
+  x.a=a;x.fee=fee;x.who={name:'M-Pesa '+x.to,sub:x.to};if(!x.ref)x.ref=wdRef();payConfirm()}
+
+const wdGo0=payGo;
+payGo=async function(ev){const x=PX;if(!x||x.kind!=='withdraw')return wdGo0(ev);ev.preventDefault();if(x.step!=='confirm')return;
+  const pin=document.getElementById('pyPin').value.trim();if(!/^\d{4,8}$/.test(pin)){x.err='Enter your ASAX PAY PIN.';return payConfirm()}
+  x.step='busy';x.err='';paySheet(payWait('Requesting your withdrawal…'));const g=PGEN;
+  try{const r=await payCall('paystackWithdraw',{pin,amount:x.a,phone:x.to.replace(/[\s-]/g,''),rid:x.ref});if(g!==PGEN)return;payApply(r.kian,true);
+    const t=((r.kian&&r.kian.tx)||[]).find(t=>t.ref===x.ref);
+    if(r.status==='FAILED'||(t&&txSt(t)==='failed'))throw{code:'FAILED',message:(t&&t.err)||'Paystack did not accept this withdrawal. The money is back in your account.'};
+    rcSave({k:'withdraw',v:x.to,name:x.to});ok('Withdrawal requested',kes(x.a)+' to '+x.to);if(PX!==x)return;x.step='done';
+    paySheet(`<div class="pay-ok pending">${PI.clock}</div><h3 style="text-align:center">On its way</h3><p class="sub" style="text-align:center">It shows as pending until Paystack confirms it.</p>
+    ${payRows([['To',x.to],['Amount',kes(x.a)],['Fee',kes(x.fee)],['Reference',x.ref]])}<button class="btn primary block" style="margin-top:18px" onclick="payClose()">Done</button>`)}
+  catch(e){if(g!==PGEN)return;payFail(x,e)}};
+
+/* the 20-second sync only needs to refresh the balance on this sheet */
+const wdSync0=sheetSync;
+sheetSync=async function(slow){const x=PX;if(!x||x.kind!=='withdraw')return wdSync0(slow);
+  const b=document.querySelector('#paym .pay-bal b');if(b&&FIN.data)b.textContent=FHIDE?'••••••':kes(FIN.data.bal)};
+
+document.head.insertAdjacentHTML('beforeend',`<style id="asax-wd-css">
+.wd-note{margin:18px 0 0;padding:12px 14px;border-radius:12px;border:1px solid #c99a2e;background:rgba(201,154,46,.12);color:var(--text);font-size:13.5px;line-height:1.5;text-align:left}
+.paym .wd-note{margin:0 0 14px}
+.pay-acts button.pay-card{grid-column:span 4}
+@media(max-width:600px){.pay-acts button.pay-card{grid-column:span 1}}
+</style>`);
