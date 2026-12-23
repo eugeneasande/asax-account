@@ -5,7 +5,7 @@
    - /asax-account.jpeg is now served from the new PNG icon (/icons/icon-512.png) everywhere in the app.
    - Cross-origin API calls (Apps Script, maps, IP lookups) are never touched.
    - Update CACHE_VERSION whenever you want to force every device to drop old caches. */
-const CACHE_VERSION = 'v13';
+const CACHE_VERSION = 'v14';
 const CACHE = 'asax-account-' + CACHE_VERSION;
 const FONTS = 'asax-fonts-' + CACHE_VERSION;
 const NET_TIMEOUT = 4500;   // slow connection: fall back to the cached page after this long
