@@ -225,17 +225,16 @@ nav{scroll-behavior:smooth;overscroll-behavior-x:contain}
 /* ── top command strip ── */
 #topbar{position:fixed;z-index:49;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(1080px,calc(100% - 24px));height:38px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 6px;pointer-events:none}
 #topbar>*{pointer-events:auto}
-.tb-l{display:flex;align-items:baseline;gap:12px;min-width:0;white-space:nowrap}
-.tb-hi{font-size:13px;font-weight:550;color:var(--text);overflow:hidden;text-overflow:ellipsis}
-.tb-clock{font-size:11px;letter-spacing:.06em;text-transform:none;font-variant-numeric:tabular-nums}
-.tb-r{display:flex;gap:6px;align-items:center;flex:none}
-.tb-pill{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px;border-radius:999px;border:1px solid var(--rim);background:rgba(20,22,27,.62);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:var(--text-2);font-size:12px;cursor:pointer;white-space:nowrap;transition:.2s var(--ease)}
-button.tb-pill:hover{color:#fff;border-color:var(--rim-hi)}
-#tbNet{cursor:default}#tbNet i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px rgba(155,230,180,.7)}#tbNet.off i{background:#ffd98a;box-shadow:0 0 8px rgba(255,217,138,.6)}
-.tb-pill svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.tb-pill kbd{font:500 10px var(--mono);padding:2px 6px;border-radius:6px;border:1px solid var(--rim);color:var(--text-3)}
+.tb-l{display:flex;align-items:center;gap:10px;min-width:0}
+.tb-av{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font:600 11px var(--sans);background:linear-gradient(145deg,#2b2e37,#15171c);border:1px solid var(--rim-hi);color:var(--text)}
+.tb-hi{font-size:13px;font-weight:550;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-r{display:flex;gap:4px;align-items:center;flex:none}
+.tb-pill{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;width:32px;height:32px;padding:0;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--text-2);cursor:pointer;transition:.2s var(--ease)}
+.tb-pill:hover{color:var(--text);border-color:var(--rim)}
+.tb-pill svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:1119px){#topbar{top:calc(10px + env(safe-area-inset-top,0px))}}
-@media(max-width:760px){.tb-hi,.tb-date,.tb-pill kbd,#tbNet span,#tbK span{display:none}.tb-pill{padding:0 9px}}
+@media(max-width:420px){.tb-hi{max-width:34vw}}
+
 /* command palette */
 #pal{position:fixed;inset:0;z-index:120;display:flex;justify-content:center;align-items:flex-start;padding-top:14vh}
 .pal-bg{position:absolute;inset:0;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -1454,20 +1453,16 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
 (function(){
 const SVG={sec:'<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.500-7-10V6z"/></svg>',q:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M20 20l-4-4"/></svg>'};
 const bar=document.createElement('div');bar.id='topbar';bar.className='hide';
-bar.innerHTML='<div class="tb-l"><span class="tb-hi" id="tbHi"></span><span class="tb-clock mono" id="tbClock"></span></div><div class="tb-r"><span class="tb-pill" id="tbNet" title="Connection"><i></i><span>Online</span></span><button type="button" class="tb-pill" id="tbSec" title="Devices signed in">'+SVG.sec+'<span id="tbSecT"></span></button><button type="button" class="tb-pill" id="tbK" title="Search and quick actions">'+SVG.q+'<span>Search</span><kbd>Ctrl K</kbd></button></div>';
+bar.innerHTML='<div class="tb-l"><span class="tb-av" id="tbAv"></span><span class="tb-hi" id="tbHi"></span></div><div class="tb-r"><button type="button" class="tb-pill" id="tbK" title="Search and quick actions">'+SVG.q+'</button><button type="button" class="tb-pill" id="tbSec" title="Devices signed in">'+SVG.sec+'<i class="badge hide" id="tbSecB"></i></button></div>';
 document.body.appendChild(bar);
-if(/Mac|iPhone|iPad/.test(navigator.platform||''))bar.querySelector('kbd').textContent='⌘ K';
-const tz=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone==='Africa/Nairobi'?' EAT':''}catch(e){return ''}})();
 function tick(){
   const on=!!(typeof ME!=='undefined'&&ME&&typeof TOKEN!=='undefined'&&TOKEN);
   bar.classList.toggle('hide',!on);if(!on){if(!pal.classList.contains('hide'))closePal();return}
   const d=new Date(),h=d.getHours(),nm=ME.firstName||String(ME.name||'').split(' ')[0]||'';
   $('#tbHi').textContent='Good '+(h<5?'evening':h<12?'morning':h<18?'afternoon':'evening')+(nm?', '+nm:'');
-  $('#tbClock').innerHTML='<span class="tb-date">'+d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+' · </span>'+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})+tz;
-  const n=ST.me&&ST.me.sessionCount;$('#tbSecT').textContent=n?n+' device'+(n>1?'s':''):'Secure';
+  $('#tbAv').textContent=(nm||'?').charAt(0).toUpperCase();
+  const n=ST.me&&ST.me.sessionCount;$('#tbSecB').textContent=n||'';$('#tbSecB').classList.toggle('hide',!n);
 }
-function net(){const o=navigator.onLine!==false,e=$('#tbNet');e.classList.toggle('off',!o);e.lastElementChild.textContent=o?'Online':'Offline'}
-window.addEventListener('online',net);window.addEventListener('offline',net);
 $('#tbSec').onclick=()=>go('security');$('#tbK').onclick=()=>openPal();
 
 /* palette */
@@ -1517,7 +1512,7 @@ document.addEventListener('keydown',e=>{
     return}
   if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName||''))&&!e.target.isContentEditable){e.preventDefault();openPal()}
 });
-net();tick();setInterval(tick,1000);
+tick();setInterval(tick,30000);
 })();
 </script>
 <script src="/sentinel-ui.js"></script>
