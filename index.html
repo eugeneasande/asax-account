@@ -300,60 +300,47 @@ nav{scroll-behavior:smooth;overscroll-behavior-x:contain}
 .pkx-b{display:flex;gap:10px;justify-content:center}
 @media(prefers-reduced-motion:reduce){#pkx *,#pkx,.pkit,.pkit *,.pk-btn::before,.pkmini::after,.pk-add::before{animation-duration:.01s!important;animation-iteration-count:1!important}}
 
-/* ── authorize studio: same language as the passkey stage, dark in every theme ── */
-.consent .azx{--void:#0c0d10;--surface:#14161b;--rim:rgba(255,255,255,.09);--rim-hi:rgba(255,255,255,.17);--text:#eceef2;--text-2:#a3a8b5;--text-3:#737988;--lumen:#f4f6fb;--ok:#9be6b4;--c:#f4f6fb;--cr:244,246,251;--p:.5;--a:0deg;
- position:relative;isolation:isolate;overflow:hidden;width:100%;max-width:440px;margin:0 auto;padding:22px 22px 18px;text-align:center;color:var(--text);border-radius:30px;
- background:radial-gradient(90% 48% at 50% 0,rgba(var(--cr),.13),transparent 70%),radial-gradient(70% 40% at 100% 100%,rgba(155,230,180,.09),transparent 70%),#0a0b0f;
- box-shadow:0 0 0 1px rgba(255,255,255,.1),0 40px 90px -30px rgba(0,0,0,.75),0 0 70px -30px rgba(var(--cr),.45);animation:azxin .7s cubic-bezier(.2,1,.3,1) both;transition:box-shadow .6s}
-.consent .azx::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--a),transparent 0 62%,rgba(var(--cr),.95) 84%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:pkrim 4s linear infinite;pointer-events:none}
-.consent .azx.ok{--c:var(--ok);--cr:155,230,180;--p:1}
+/* ── authorize studio: passkey language, follows the chosen theme ── */
+.consent .azx{--c:var(--lumen);--cr:244,246,251;--a:0deg;position:relative;isolation:isolate;overflow:hidden;width:100%;max-width:400px;margin:0 auto;padding:18px 20px 14px;text-align:center;color:var(--text);border-radius:26px;border:1px solid var(--rim);
+ background:radial-gradient(90% 45% at 50% 0,rgba(var(--cr),.1),transparent 70%),var(--grad);box-shadow:var(--shadow);animation:azxin .6s cubic-bezier(.2,1,.3,1) both}
+[data-theme=light] .consent .azx{--cr:20,24,38}
+[data-skin=warm] .consent .azx{--cr:104,70,24}
+[data-theme] .consent .azx.ok{--c:var(--ok);--cr:155,230,180}
+[data-theme=light] .consent .azx.ok{--cr:27,143,77}
+.consent .azx::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--a),transparent 0 62%,rgba(var(--cr),.85) 84%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:pkrim 4s linear infinite;pointer-events:none}
 .azx-dust{position:absolute;inset:0;z-index:-1;pointer-events:none}.azx-dust i{position:absolute;left:var(--x);top:var(--y);width:3px;height:3px;border-radius:50%;background:rgb(var(--cr));opacity:0;animation:azxdust 5s var(--d) ease-in-out infinite}
-.azx-tag{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;border:1px solid var(--rim-hi);background:rgba(255,255,255,.04);font:600 9.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--text-2)}
-.azx-tag svg{width:13px;height:13px;color:var(--ok)}
-.azx-hero{display:flex;align-items:center;margin:14px 0 12px}
-.azx-node{flex:none;width:64px}.azx-node small{display:block;margin-top:7px;font:500 9px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--text-3)}
-.azx-disc{position:relative;width:60px;height:60px;margin:0 auto;border-radius:50%;display:grid;place-items:center;font:750 18px var(--sans);letter-spacing:.02em;background:linear-gradient(150deg,#2a2e39,#101217);box-shadow:0 0 0 1px var(--rim-hi),0 14px 34px -10px #000,0 0 30px -8px rgba(var(--cr),.55)}
+.azx-hero{display:flex;align-items:center;margin-bottom:10px}
+.azx-disc{position:relative;flex:none;width:52px;height:52px;margin:0 4px;border-radius:50%;display:grid;place-items:center;font:750 15px var(--sans);background:var(--surface);box-shadow:0 0 0 1px var(--rim-hi),0 10px 26px -12px rgba(var(--cr),.6)}
 .azx-disc::before{content:"";position:absolute;inset:-4px;border-radius:50%;padding:1.5px;background:conic-gradient(from var(--a),transparent 0 50%,rgb(var(--cr)) 85%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:pkrim 2.6s linear infinite}
-.azx-beam{position:relative;flex:1;height:2px;margin-bottom:19px;background:linear-gradient(90deg,rgba(var(--cr),.08),rgba(var(--cr),.35),rgba(var(--cr),.08))}
-.azx-beam i{position:absolute;top:-2px;width:6px;height:6px;border-radius:50%;background:rgb(var(--cr));box-shadow:0 0 12px 2px rgba(var(--cr),.8);opacity:0;animation:azxrun 2.1s linear infinite}
+.azx-beam{position:relative;flex:1;height:2px;background:linear-gradient(90deg,rgba(var(--cr),.08),rgba(var(--cr),.35),rgba(var(--cr),.08))}
+.azx-beam i{position:absolute;top:-2px;width:6px;height:6px;border-radius:50%;background:rgb(var(--cr));box-shadow:0 0 10px 1px rgba(var(--cr),.7);opacity:0;animation:azxrun 2.1s linear infinite}
 .azx-beam i:nth-child(2){animation-delay:.7s}.azx-beam i:nth-child(3){animation-delay:1.4s}
 .azx.busy .azx-beam i{animation-duration:.8s}
-.azx-seal{position:relative;flex:none;width:104px;height:104px;margin-bottom:19px;display:grid;place-items:center}
-.azx-seal .pkart{position:absolute;color:rgba(var(--cr),.3);--w:3}.azx-seal .pkart path{animation:pkdraw 1.6s cubic-bezier(.65,0,.2,1) both;animation-delay:calc(var(--i)*60ms)}
-.azx-seal>span{position:relative;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#0d0f14;color:var(--c);box-shadow:0 0 0 1px var(--rim-hi),0 0 34px -4px rgba(var(--cr),.65);transition:.6s var(--spring)}
-.azx-seal>span svg{width:26px;height:26px;filter:drop-shadow(0 0 6px rgba(var(--cr),.8))}
+.azx-seal{position:relative;flex:none;width:80px;height:80px;display:grid;place-items:center}
+.azx-seal .pkart{position:absolute;color:rgba(var(--cr),.3);--w:3.5}.azx-seal .pkart path{animation:pkdraw 1.6s cubic-bezier(.65,0,.2,1) both;animation-delay:calc(var(--i)*60ms)}
+.azx-seal>span{position:relative;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--c);box-shadow:0 0 0 1px var(--rim-hi),0 0 26px -4px rgba(var(--cr),.55);transition:.6s var(--spring)}
+.azx-seal>span svg{width:22px;height:22px}
 .azx .tick{stroke-dasharray:1;animation:pkdraw .7s .8s cubic-bezier(.65,0,.2,1) both}
-.azx-seal>em{position:absolute;inset:22px;border-radius:50%;border:1px solid rgba(var(--cr),.5);animation:pkpulse 2.7s calc(var(--n)*.9s) ease-out infinite;opacity:0}
-.azx.ok .azx-seal>span{transform:scale(1.18);background:var(--ok);color:#06240f}
+.azx-seal>em{position:absolute;inset:17px;border-radius:50%;border:1px solid rgba(var(--cr),.5);opacity:0;animation:pkpulse 2.7s calc(var(--n)*.9s) ease-out infinite}
+.azx.ok .azx-seal>span{transform:scale(1.18);background:var(--ok);color:var(--surface)}
 .azx.ok .azx-seal>em{animation:pkboom 1.2s calc(var(--n)*.13s) cubic-bezier(.1,.7,.3,1) both;border-width:2px}
-.consent .azx h1.azx-h{font-size:22px;line-height:1.22;letter-spacing:-.025em;margin:0;text-wrap:balance;overflow-wrap:anywhere;color:var(--text)}
-.azx-h span{display:block;margin-bottom:5px;font:500 10px var(--mono);letter-spacing:.34em;text-transform:uppercase;color:var(--text-3)}
-.azx-sub{margin:6px 0 0;font-size:13.5px;color:var(--text-2)}
-.azx-box{margin:14px 0 10px;border:1px solid var(--rim);border-radius:18px;overflow:hidden;text-align:left;background:rgba(255,255,255,.025)}
-.azx-row{display:flex;align-items:center;gap:12px;padding:10px 13px;border-bottom:1px solid var(--rim);animation:azxin .5s calc(.25s + var(--i)*.11s) cubic-bezier(.2,1,.3,1) both;transition:background .25s}
-.azx-row:last-child{border-bottom:0}.azx-row:hover{background:rgba(255,255,255,.04)}
-.azx-ic{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;border:1px solid var(--rim);background:linear-gradient(150deg,rgba(255,255,255,.1),rgba(255,255,255,.02))}
-.azx-ic svg{width:16px;height:16px}
-.azx-row>div,.azx-me>div{flex:1;min-width:0}.azx-row b{display:block;font-size:13.5px;font-weight:600}.azx-row div span,.azx-me div span{display:block;font-size:12px;color:var(--text-3);overflow-wrap:anywhere}
-.azx-ok{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(155,230,180,.14);box-shadow:0 0 14px -4px var(--ok);color:var(--ok)}
-.azx-ok svg{width:13px;height:13px;stroke-width:2.6}.azx-ok path{stroke-dasharray:1;animation:pkdraw .6s calc(.6s + var(--i)*.16s) cubic-bezier(.65,0,.2,1) both}
-.azx-me{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-radius:999px;border:1px solid var(--rim);text-align:left}
-.azx-av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:700 11px var(--sans);background:linear-gradient(145deg,#2b2e37,#15171c);border:1px solid var(--rim-hi)}
-.azx-me b{display:block;font-size:12.5px;font-weight:600}
-.azx-me button{flex:none;border:1px solid var(--rim);border-radius:999px;background:rgba(255,255,255,.05);color:var(--text-2);padding:7px 12px;font:550 12px var(--sans);cursor:pointer}
+.consent .azx h1.azx-h{font-size:19px;line-height:1.25;letter-spacing:-.02em;margin:0;text-wrap:balance;overflow-wrap:anywhere;color:var(--text)}
+.azx-sub{margin:4px 0 0;font-size:13px;color:var(--text-2)}
+.azx-me{display:flex;align-items:center;gap:10px;margin-top:14px;padding:8px 8px 8px 10px;border-radius:999px;border:1px solid var(--rim);background:var(--surface);text-align:left}
+.azx-me>div{flex:1;min-width:0}.azx-me b{display:block;font-size:13px;font-weight:600}.azx-me div span{display:block;font-size:12px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.azx-av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:700 11px var(--sans);border:1px solid var(--rim-hi)}
+.azx-me button{flex:none;border:1px solid var(--rim);border-radius:999px;background:transparent;color:var(--text-2);padding:7px 12px;font:550 12px var(--sans);cursor:pointer}
 .azx-me button:hover{color:var(--text);border-color:var(--rim-hi)}
+.azx-share{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
+.azx-has{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--rim);font-size:11.5px;color:var(--text-2);animation:azxin .5s calc(.25s + var(--i)*.11s) cubic-bezier(.2,1,.3,1) both}
+.azx-has svg{width:13px;height:13px;color:var(--ok)}
 .azx-btns{display:flex;gap:10px;margin-top:14px}
-.consent .azx .btn{flex:1;min-height:48px;border-radius:15px;color:var(--text);background:rgba(255,255,255,.04);border:1px solid var(--rim-hi)}
-.consent .azx .btn.primary{flex:1.7;position:relative;overflow:hidden;border:0;color:#0c0d10;font-weight:700;background:linear-gradient(180deg,#fdfdff,#cdd1db);box-shadow:0 14px 34px -12px rgba(255,255,255,.5)}
-.consent .azx .btn.primary::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%) -150% 0/60% 100% no-repeat;animation:issheen 3.2s 1s ease-in-out infinite}
-.consent .azx .btn.primary .sp{border-color:rgba(0,0,0,.25);border-top-color:#000}
-.azx-steps.pkx-steps{margin:16px 0 12px}.azx-steps.pkx-steps::before{left:16.666%;right:16.666%}.azx-steps.pkx-steps::after{left:16.666%;width:calc(66.666%*var(--p))}
-.azx-to{display:flex;align-items:center;justify-content:center;gap:7px;margin:0;font:400 10.5px var(--mono);letter-spacing:.06em;color:var(--text-3);overflow-wrap:anywhere}
-.azx-to svg{flex:none;width:12px;height:12px}.azx-to b{color:var(--text-2);font-weight:500}
-@keyframes azxin{from{opacity:0;transform:translateY(18px) scale(.97)}}
+.consent .azx .btn{flex:1;min-height:44px;border-radius:14px}
+.consent .azx .btn.primary{flex:1.7}
+.azx-to{margin:10px 0 0;font:400 10.5px var(--mono);letter-spacing:.04em;color:var(--text-3);overflow-wrap:anywhere}.azx-to b{color:var(--text-2);font-weight:500}
+@keyframes azxin{from{opacity:0;transform:translateY(14px) scale(.98)}}
 @keyframes azxrun{0%{left:0;opacity:0}20%,80%{opacity:1}100%{left:calc(100% - 6px);opacity:0}}
-@keyframes azxdust{50%{opacity:.5;transform:translateY(-14px)}}
-@media(max-width:400px){.consent .azx{padding:18px 14px 14px;border-radius:24px}.azx-seal{width:88px}.azx-node{width:56px}.azx-disc{width:52px;height:52px;font-size:15px}}
+@keyframes azxdust{50%{opacity:.4;transform:translateY(-14px)}}
 @media(prefers-reduced-motion:reduce){.consent .azx,.consent .azx *,.consent .azx::before{animation-duration:.01s!important;animation-iteration-count:1!important}}
 
 /* ── light theme ── */
@@ -949,28 +936,25 @@ function renderConsent(){
   if(PROMPT==='none')return location.replace(RETURN.split('#')[0]+'#asax_error=consent_required');
   const n=esc(SVC.name),first=esc(ME.firstName||String(ME.name||'').split(' ')[0]),
     MAIL='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg>',
-    CHECK='<svg viewBox="0 0 24 24"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     SHIELD='<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path pathLength="1" class="tick" d="M8.5 12l2.500 2.500 4.500-5"/></svg>';
-  const row=(k,i,t,d)=>`<div class="azx-row" style="--i:${k}"><span class="azx-ic">${i}</span><div><b>${t}</b><span>${d}</span></div><span class="azx-ok">${CHECK}</span></div>`;
-  const dots=Array.from({length:14},(_,i)=>`<i style="--x:${(i*37+9)%100}%;--y:${(i*53+17)%100}%;--d:${(i*.47).toFixed(2)}s"></i>`).join('');
+  const has=(k,i,t)=>`<span class="azx-has" style="--i:${k}">${i}${t}</span>`;
+  const dots=Array.from({length:10},(_,i)=>`<i style="--x:${(i*37+9)%100}%;--y:${(i*53+17)%100}%;--d:${(i*.47).toFixed(2)}s"></i>`).join('');
   show(`<div class="auth consent"><div class="azx"><div class="azx-dust" aria-hidden="true">${dots}</div>
-<span class="azx-tag">${SHIELD}Secure sign-in request</span>
 <div class="azx-hero" aria-hidden="true">
-  <div class="azx-node"><div class="azx-disc">${esc(ini(ME.name))}</div><small>You</small></div>
+  <div class="azx-disc">${esc(ini(ME.name))}</div>
   <div class="azx-beam"><i></i><i></i><i></i></div>
-  <div class="azx-seal"><em style="--n:0"></em><em style="--n:1"></em><em style="--n:2"></em>${pkArt('asax-consent',96,11)}<span>${SHIELD}</span></div>
+  <div class="azx-seal"><em style="--n:0"></em><em style="--n:1"></em><em style="--n:2"></em>${pkArt('asax-consent',76,10)}<span>${SHIELD}</span></div>
   <div class="azx-beam"><i></i><i></i><i></i></div>
-  <div class="azx-node"><div class="azx-disc">${esc(ini(SVC.name))}</div><small>App</small></div>
+  <div class="azx-disc">${esc(ini(SVC.name))}</div>
 </div>
-<h1 class="azx-h"><span>Authorize</span>${n}</h1><p class="azx-sub">wants to access your ASAX ACCOUNT</p>
-<div class="azx-box">${row(0,ICONS.user,'Your name',esc(ME.name))}${row(1,MAIL,'Your email address',esc(ME.email))}${row(2,ICONS.lock,'Nothing else','Your password is never shared')}</div>
-<div class="azx-me"><span class="azx-av">${esc(ini(ME.name))}</span><div><b>Signed in as ${first}</b><span>${esc(ME.email)}</span></div><button type="button" onclick="cancelAuto();window.chooser?chooser():switchAcc()">Switch account</button></div>
+<h1 class="azx-h">Authorize ${n}</h1><p class="azx-sub">wants to access your ASAX ACCOUNT</p>
+<div class="azx-me"><span class="azx-av">${esc(ini(ME.name))}</span><div><b>${esc(ME.name)}</b><span>${esc(ME.email)}</span></div><button type="button" onclick="cancelAuto();window.chooser?chooser():switchAcc()">Switch</button></div>
+<div class="azx-share">${has(0,ICONS.user,'Name')}${has(1,MAIL,'Email')}${has(2,ICONS.lock,'Password stays private')}</div>
 <div class="azx-btns"><button class="btn ghost" onclick="denyAuth()">Cancel</button><button class="btn primary" id="cb" onclick="doContinue()">Authorize</button></div>
-<div class="pkx-steps azx-steps"><div class="s done"><i></i>Request</div><div class="s on"><i></i>Approve</div><div class="s"><i></i>Redirect</div></div>
-<p class="azx-to">${ICONS.lock}<span>Redirects to <b>${esc(host(RETURN))}</b></span></p></div></div>`)}
+<p class="azx-to">Redirects to <b>${esc(host(RETURN))}</b></p></div></div>`)}
 function denyAuth(){location.href=RETURN.split('#')[0]+'#asax_error=access_denied'}
 let autoT;const cancelAuto=()=>clearTimeout(autoT);
-async function doContinue(){cancelAuto();const z=$('.azx'),mark=c=>z&&z.classList.toggle('busy',c);mark(true);const r=await busy($('#cb'),'Securing your sign-in…',()=>api('issueTicket',{service:SERVICE,returnUrl:RETURN})).catch(()=>null);mark(false);if(!r)return;if(z){z.classList.add('ok');z.querySelectorAll('.azx-steps .s').forEach((x,i)=>{x.classList.remove('on');x.classList.add('done')});vib([14,50,22])}ok('Signed in','Returning to '+host(r.returnUrl));setTimeout(()=>{location.href=r.returnUrl.split('#')[0]+'#asax_ticket='+r.ticket},1200)}
+async function doContinue(){cancelAuto();const z=$('.azx'),mark=c=>z&&z.classList.toggle('busy',c);mark(true);const r=await busy($('#cb'),'Securing your sign-in…',()=>api('issueTicket',{service:SERVICE,returnUrl:RETURN})).catch(()=>null);mark(false);if(!r)return;if(z){z.classList.add('ok');vib([14,50,22])}ok('Signed in','Returning to '+host(r.returnUrl));setTimeout(()=>{location.href=r.returnUrl.split('#')[0]+'#asax_ticket='+r.ticket},1200)}
 async function switchAcc(){try{await api('logout')}catch(e){}dropSession();pending={};route()}
 function renderLoggedOut(){$('#nav').classList.add('hide');show(`<div class="auth"><div class="card center"><div class="tile" style="margin:0 auto 16px">✓</div><h1 style="font-size:26px">You're signed out</h1><p class="sub">Returning you to ${esc(SVC.name)}…</p></div></div>`);setTimeout(()=>location.replace(RETURN.split('#')[0]+'#asax_signed_out=1'),900)}
 
