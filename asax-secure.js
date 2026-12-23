@@ -291,8 +291,8 @@
   window.qrScan = async function () {
     window.modal('<h2>Scan QR code</h2><p class="sub">' + (TOKEN ? 'Point the camera at the code shown on the new device.' : 'Point the camera at the code on your signed-in device.') + '</p>' +
       '<div style="margin-top:16px;border-radius:16px;overflow:hidden;background:#000"><video id="qrv" playsinline muted style="width:100%;display:block;max-height:320px;object-fit:cover"></video></div>' +
-      '<p class="sub" id="qrm" style="font-size:13px">Starting camera…</p><label>Or paste the link</label><input id="qrl" placeholder="https://accounts.asax.co.ke/#qr=…">' +
-      '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn ghost" style="flex:1" id="qrx">Cancel</button><button class="btn primary" style="flex:1" id="qrg">Continue</button></div>');
+      '<p class="sub" id="qrm" style="font-size:13px">Starting camera…</p>' +
+      '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn ghost" style="flex:1" id="qrx">Cancel</button></div>');
     var v = document.getElementById('qrv'), msg = document.getElementById('qrm'), stream = null, alive = true, done = false;
     function stop() { alive = false; if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); }
     function take(txt) {
@@ -304,7 +304,6 @@
       return true;
     }
     document.getElementById('qrx').onclick = function () { stop(); window.closeModal(); };
-    document.getElementById('qrg').onclick = function () { if (!take(document.getElementById('qrl').value)) bad('That isn\'t an ASAX QR link'); };
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
       v.srcObject = stream; await v.play(); msg.textContent = 'Looking for a QR code…';
@@ -321,7 +320,7 @@
           if (q && take(q.data)) return; next();
         }
       })();
-    } catch (e) { msg.textContent = 'Camera unavailable. Allow camera access, or paste the link below.'; }
+    } catch (e) { msg.textContent = 'Camera unavailable. Allow camera access and try again.'; }
   };
   /* ── fit the sign-in / auth screens to the viewport exactly (no cut-off, no scrolling) ── */
   var fs = document.createElement('style');
