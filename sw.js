@@ -5,7 +5,7 @@
    - /asax-account.jpeg is now served from the new PNG icon (/icons/icon-512.png) everywhere in the app.
    - Cross-origin API calls (Apps Script, maps, IP lookups) are never touched.
    - Update CACHE_VERSION whenever you want to force every device to drop old caches. */
-const CACHE_VERSION = 'v17';
+const CACHE_VERSION = 'v18';
 const CACHE = 'asax-account-' + CACHE_VERSION;
 const FONTS = 'asax-fonts-' + CACHE_VERSION;
 const NET_TIMEOUT = 4500;   // slow connection: fall back to the cached page after this long
@@ -41,6 +41,7 @@ const CORE = [
   '/asax-echo.js',
   '/asax-icons.js',
   '/asax-dock.js',
+  '/asax-push.js',
 
   /* icon set */
   '/icons/asax-account.svg',
@@ -209,5 +210,36 @@ self.addEventListener('fetch', (event) => {
     const refresh = fetch(req).then((res) => { if (okToCache(res)) put(CACHE, req, res.clone()); return res; }).catch(() => null);
     if (cached) { refresh.catch(() => { }); return cached; }
     return (await refresh) || Response.error();
+  })());
+});
+
+/* ═════ PUSH (Firebase Cloud Messaging, data-only messages sent by the backend) ═════ */
+self.addEventListener('push', (event) => {
+  event.waitUntil((async () => {
+    let d = {};
+    try { const j = event.data.json(); d = j.data || j; } catch (e) { try { d = { title: 'ASAX ACCOUNT', body: event.data.text() }; } catch (x) { } }
+    const title = d.title || 'ASAX ACCOUNT';
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const seen = wins.filter((c) => c.visibilityState === 'visible');
+    if (seen.length) { seen.forEach((c) => c.postMessage({ type: 'ASAX_PUSH', title, body: d.body || '', kind: d.kind || '', url: d.url || '/' })); return; }   // app is open: in-app banner instead
+    const call = d.kind === 'call';
+    await self.registration.showNotification(title, {
+      body: d.body || '', icon: '/icons/icon-192.png', badge: '/icons/badge-96.png',
+      tag: d.tag || undefined, renotify: !!d.tag, requireInteraction: call || d.kind === 'alert',
+      vibrate: call ? [300, 150, 300, 150, 300] : [120], timestamp: +d.ts || Date.now(),
+      data: { asaxPush: 1, url: d.url || '/' }
+    });
+  })());
+});
+
+self.addEventListener('notificationclick', (event) => {
+  const d = event.notification.data || {};
+  if (!d.asaxPush) return;
+  event.notification.close();
+  event.waitUntil((async () => {
+    const url = d.url || '/';
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (wins.length) { const c = wins[0]; try { await c.focus(); } catch (e) { } c.postMessage({ type: 'ASAX_NAV', url }); return; }
+    await self.clients.openWindow(url);
   })());
 });
