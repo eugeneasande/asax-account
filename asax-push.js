@@ -3,11 +3,11 @@
    Fill in FIREBASE + VAPID below (Firebase console > Project settings > General > Your apps > Web app, and Cloud Messaging > Web Push certificates). */
 (function () {
   'use strict';
-  var FIREBASE = { apiKey: 'PASTE', authDomain: 'PASTE', projectId: 'PASTE', storageBucket: 'PASTE', messagingSenderId: 'PASTE', appId: 'PASTE' };
-  var VAPID = 'PASTE_WEB_PUSH_CERTIFICATE_KEY_PAIR';
+  var FIREBASE = { apiKey: 'AIzaSyDSAwS-kb0B9L9LcOoc-qlsF4ClfqdqbkQ', authDomain: 'asax-account.firebaseapp.com', projectId: 'asax-account', storageBucket: 'asax-account.firebasestorage.app', messagingSenderId: '468947631105', appId: '1:468947631105:web:c87e6ae4a8cd61abba9400' };
+  var VAPID = 'BOMw_9C2T-3y_aOYvvE_Rh9UadJBTDHRvLjY-MVzvom1ZIoHROJtwRcOrth4Gjj-AjP8kxZ5M0TL1lRkgHPdy2o';
   var SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 
-  var configured = FIREBASE.apiKey.indexOf('PASTE') < 0 && VAPID.indexOf('PASTE') < 0;
+  var configured = true;
   var supported = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
   if (!supported) return;
   var ls = { g: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, s: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
