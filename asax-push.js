@@ -79,6 +79,20 @@
     document.body.appendChild(d);
   }
 
+
+  /* the existing "Turn on security alerts on this device" button in Security now also turns push on/off */
+  try {
+    var orig = toggleAlerts;
+    toggleAlerts = async function () {
+      var was = alertsOn();
+      await orig.apply(this, arguments);
+      try {
+        if (!was && alertsOn()) { await register(true); try { await api('pushTest'); } catch (e) {} }
+        else if (was && !alertsOn()) { await api('pushOff'); ls.s('asax_push_key', ''); }
+      } catch (e) {}
+    };
+  } catch (e) {}
+
   /* keep the token fresh after sign-in / permission changes */
   var lastTk = null;
   setInterval(function () {
