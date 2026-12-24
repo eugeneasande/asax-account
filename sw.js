@@ -5,7 +5,7 @@
    - /asax-account.jpeg is now served from the new PNG icon (/icons/icon-512.png) everywhere in the app.
    - Cross-origin API calls (Apps Script, maps, IP lookups) are never touched.
    - Update CACHE_VERSION whenever you want to force every device to drop old caches. */
-const CACHE_VERSION = 'v18';
+const CACHE_VERSION = 'v19';
 const CACHE = 'asax-account-' + CACHE_VERSION;
 const FONTS = 'asax-fonts-' + CACHE_VERSION;
 const NET_TIMEOUT = 4500;   // slow connection: fall back to the cached page after this long
@@ -42,6 +42,7 @@ const CORE = [
   '/asax-icons.js',
   '/asax-dock.js',
   '/asax-push.js',
+  '/asax-notify.js',
 
   /* icon set */
   '/icons/asax-account.svg',
@@ -239,7 +240,8 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil((async () => {
     const url = d.url || '/';
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    if (wins.length) { const c = wins[0]; try { await c.focus(); } catch (e) { } c.postMessage({ type: 'ASAX_NAV', url }); return; }
+    const c = wins.find((w) => ['/', '/index.html'].includes(new URL(w.url).pathname));   // location.html can't route
+    if (c) { try { await c.focus(); } catch (e) { } c.postMessage({ type: 'ASAX_NAV', url }); return; }
     await self.clients.openWindow(url);
   })());
 });
