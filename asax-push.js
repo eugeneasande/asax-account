@@ -54,7 +54,7 @@
   navigator.serviceWorker.addEventListener('message', function (e) {
     var d = e.data || {};
     if (d.type === 'ASAX_PUSH') {
-      try { island('info', d.title || 'ASAX', d.body || ''); } catch (x) {}
+      try { island('info', d.title || 'ASAX', d.body || '', 6000, { label: 'Open', fn: function () { var h = String(d.url || '').split('#')[1]; if (h) location.hash = h; } }); } catch (x) {}
       try { doPulse(); if (ST && ST.notifs) syncNow(['notifs']).catch(function () {}); } catch (x) {}
     } else if (d.type === 'ASAX_NAV' && d.url) {
       try { var h = String(d.url).split('#')[1]; if (h) location.hash = h; } catch (x) {}
