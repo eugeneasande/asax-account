@@ -127,7 +127,7 @@
     $('#mo').onclick = async () => { try { const x = await busy($('#mo'), 'Verifying…', () => api('mfaEnable', { code: $('#mcd').value })); closeModal(); showCodes(x.codes, 'Two-step verification is on'); senRefresh(); } catch (e) {} };
   };
   window.mfaOff = async function () { const v = await askPwCode('Turn off two-step verification', 'This lowers your account protection.', 'Turn off', true); if (!v) return; try { await api('mfaDisable', { password: v.pw, code: v.code }); ok('Two-step verification off'); senRefresh(); } catch (e) { bad(e.message); } };
-  window.mfaCodes = async function () { const v = await askPwCode('New recovery codes', 'Your old codes stop working.', 'Generate'); if (!v) return; try { const r = await api('mfaRegen', { password: v.pw, code: v.code }); showCodes(r.codes, 'New recovery codes'); senRefresh(); } catch (e) { bad(e.message); } };
+  window.mfaCodes = async function () { const pw = await askPw('New recovery codes', 'Confirm your password. Your old codes stop working.', 'Generate'); if (!pw) return; try { const r = await api('mfaCodesPw', { password: pw }); showCodes(r.codes, 'New recovery codes'); senRefresh(); } catch (e) { bad(e.message); } };
 
   if (TOKEN && curView() === 'security') senLoad();
 })();
