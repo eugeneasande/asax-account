@@ -5,7 +5,7 @@
    - /asax-account.jpeg is now served from the new PNG icon (/icons/icon-512.png) everywhere in the app.
    - Cross-origin API calls (Apps Script, maps, IP lookups) are never touched.
    - Update CACHE_VERSION whenever you want to force every device to drop old caches. */
-const CACHE_VERSION = 'v19';
+const CACHE_VERSION = 'v20';
 const CACHE = 'asax-account-' + CACHE_VERSION;
 const FONTS = 'asax-fonts-' + CACHE_VERSION;
 const NET_TIMEOUT = 4500;   // slow connection: fall back to the cached page after this long
@@ -220,13 +220,19 @@ self.addEventListener('push', (event) => {
     let d = {};
     try { const j = event.data.json(); d = j.data || j; } catch (e) { try { d = { title: 'ASAX ACCOUNT', body: event.data.text() }; } catch (x) { } }
     const title = d.title || 'ASAX ACCOUNT';
+    if (d.kind === 'callend') {   // caller hung up / call timed out: drop the ringing notification, never show a new one
+      try { (await self.registration.getNotifications({ tag: 'call' })).forEach((n) => n.close()); } catch (e) { }
+      const w0 = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      w0.forEach((c) => c.postMessage({ type: 'ASAX_PUSH', title: '', body: '', kind: 'callend', url: '/' }));
+      return;
+    }
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const seen = wins.filter((c) => c.visibilityState === 'visible');
-    if (seen.length) { seen.forEach((c) => c.postMessage({ type: 'ASAX_PUSH', title, body: d.body || '', kind: d.kind || '', url: d.url || '/' })); return; }   // app is open: in-app banner instead
+    if (seen.length) { seen.forEach((c) => c.postMessage({ type: 'ASAX_PUSH', title, body: d.body || '', kind: d.kind || '', url: d.url || '/', quiet: d.quiet === '1' })); return; }   // app is open: in-app banner instead
     const call = d.kind === 'call';
     await self.registration.showNotification(title, {
       body: d.body || '', icon: '/icons/icon-192.png', badge: '/icons/badge-96.png',
-      tag: d.tag || undefined, renotify: !!d.tag, requireInteraction: call || d.kind === 'alert',
+      tag: d.tag || undefined, renotify: !!d.tag && d.quiet !== '1', silent: d.quiet === '1', requireInteraction: call || d.kind === 'alert',
       vibrate: call ? [300, 150, 300, 150, 300] : [120], timestamp: +d.ts || Date.now(),
       data: { asaxPush: 1, url: d.url || '/' }
     });

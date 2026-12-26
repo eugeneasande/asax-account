@@ -1004,7 +1004,7 @@ async function doDelete(){const pw=await askPw('Delete account','Everything is s
 function RSecurity(){
   return(head('Security','Keep your ASAX ACCOUNT protected.')+`<div class="grid g2" style="align-items:start"><div class="card"><h3>Change password</h3><form onsubmit="savePw(event)"><label>Current password</label><input id="op" type="password" autocomplete="current-password" required><label>New password</label><input id="np" type="password" autocomplete="new-password" required oninput="meter(this.value)"><div class="meter" id="mt" data-keep="1"><i></i><i></i><i></i><i></i></div>
   <button class="btn primary" style="margin-top:24px">Update password</button></form>
-  <button class="btn ghost" id="nb" style="margin-top:18px;width:100%" onclick="toggleAlerts()">${alertsText()}</button><button class="btn ghost" style="margin-top:10px;width:100%" onclick="fixLoc(this)">${ICONS.pin.replace('<svg','<svg style="width:16px;height:16px"')} Improve location accuracy</button>
+  <button class="btn ghost" id="nb" style="margin-top:18px;width:100%" onclick="toggleAlerts()">${alertsText()}</button><button class="btn ghost" style="margin-top:10px;width:100%" onclick="pushPrefs()">Notification types</button><button class="btn ghost" style="margin-top:10px;width:100%" onclick="fixLoc(this)">${ICONS.pin.replace('<svg','<svg style="width:16px;height:16px"')} Improve location accuracy</button>
   <p style="margin-top:16px;color:var(--text-3);font-size:13px">New devices and new regions must be confirmed by email or from a device you already trust.</p></div>
   <div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><h3>Signed-in devices</h3><button class="btn ghost mini" onclick="revokeAll()">Sign out others</button></div><div id="sess">${SESS()}</div></div>
   ${PK?PKCARD():''}<div class="card" style="margin-top:14px"><h3 style="margin-bottom:6px">Trusted devices</h3><p class="sub" style="margin:0 0 16px;font-size:13.5px">We learn which device and network you use most. Unknown devices must be approved from one of these.</p><div id="devs">${DEVS()}</div></div></div></div>`)}
@@ -1551,8 +1551,8 @@ tick();setInterval(tick,30000);
 <script src="/asax-mfa-fix.js?v=1"></script> 
 <script src="/asax-notes.js?v=1"></script>
 <script src="/asax-fit.js?v=1"></script>  
-<script src="/asax-mail.js?v=5"></script>  
-<script src="/asax-echo.js"></script>  
+<script src="/asax-mail.js?v=6"></script>  
+<script src="/asax-echo.js?v=2"></script>  
 <script src="/asax-icons.js?v=1"></script>
 <script src="/asax-widgets.js?v=1"></script> 
 <script src="/asax-install.js?v=1"></script>  
@@ -1561,7 +1561,7 @@ tick();setInterval(tick,30000);
 <script src="/asax-plus.js?v=3"></script>
 <script src="/asax-apps.js?v=2"></script>
 <script src="/asax-season.js"></script>
-<script src="/asax-push.js?v=3"></script>
+<script src="/asax-push.js?v=4"></script>
 <script src="/asax-notify.js?v=1"></script>  
   
 <!-- ISLAND AURA: smart icons, anime.js motion, aura entrance -->

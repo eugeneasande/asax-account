@@ -293,7 +293,8 @@ async function poll(){
     if(r.msgs&&r.msgs.length){E.convos.sort((a,b)=>(b.last?b.last.ts:0)-(a.last?a.last.ts:0));if($$('#echo')){rl();rr()}}
     const t=$$('#ect');if(t&&E.peer){if(r.peerOnline!==undefined)E.peer.online=r.peerOnline;t.textContent=r.typing?'typing…':hdrTxt(E.peer)}
     if(r.now)E.since=r.now;handleCall(r.call)}catch(e){}busyP=false}
-setInterval(()=>{if(!document.hidden||inc||call)poll()},2200);
+let pT=0;setInterval(()=>{if(document.hidden&&!inc&&!call)return;if(!inc&&!call&&!$$('#echo')&&(++pT%4))return;poll()},2200);   /* fast inside Echo or a call, ~9 s elsewhere; a push triggers an instant poll */
+addEventListener('asax-push',e=>{const k=e.detail&&e.detail.kind;if(k==='call'||k==='callend'||k==='echo')poll()});
 setInterval(async()=>{if(!$$('#echo')||!E.prof||!E.prof.username||document.hidden)return;const ids=[...new Set(E.convos.map(c=>c.peer.uid).concat(E.calls.map(c=>c.peer.uid)).concat(E.peer?[E.peer.uid]:[]))].filter(u=>u[0]!=='G').slice(0,40);if(!ids.length)return;
   try{const r=(await api('echoPresence',{uids:ids})).online||{};E.convos.forEach(c=>{if(r[c.peer.uid]!==undefined)c.peer.online=r[c.peer.uid]});E.calls.forEach(c=>{if(r[c.peer.uid]!==undefined)c.peer.online=r[c.peer.uid]});if(E.peer&&r[E.peer.uid]!==undefined){E.peer.online=r[E.peer.uid];const t=$$('#ect');if(t)t.textContent=hdrTxt(E.peer)}if(E.tab!=='dial'&&!E.q)rl()}catch(e){}},12000);
 })();

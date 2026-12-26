@@ -590,6 +590,7 @@ function mxTop(){MS.pill=0;const ls=document.querySelector('.mx-ls');if(ls)ls.sc
 let polling=false;
 async function mxPoll(force){if(polling||(!force&&(document.hidden||MS.paused))||!TOKEN||!ME||!allowed()||curView()!=='mail'||!MS.handle||MS.bl)return;polling=true;try{await loadBox(true)}finally{polling=false}}
 setInterval(mxPoll,6000);
+addEventListener('asax-push',e=>{if(e.detail&&e.detail.kind==='mail')mxPoll(true)});
 setInterval(()=>{const e=document.getElementById('mxLvT');if(e){const t=liveTxt();if(e.textContent!==t)e.textContent=t}
  const sn=snzMap(),now=Date.now();let back=0;Object.keys(sn).forEach(k=>{if(sn[k]<=now){delete sn[k];back++}});if(back){LSset('asaxMailSnz',sn);island('info','Snoozed mail is back',back+' message'+(back>1?'s':'')+' returned to your inbox');if(MS.f==='snz'&&!Object.keys(sn).length)MS.f='all';paint()}},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)mxPoll(true)});window.addEventListener('focus',()=>mxPoll(true));

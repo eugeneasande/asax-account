@@ -54,12 +54,32 @@
   navigator.serviceWorker.addEventListener('message', function (e) {
     var d = e.data || {};
     if (d.type === 'ASAX_PUSH') {
+      try { window.dispatchEvent(new CustomEvent('asax-push', { detail: { kind: d.kind || '' } })); } catch (x) {}   // Echo / Mail refresh at once instead of waiting for their next poll
+      if (d.kind === 'callend') return;
+      if (d.quiet) { try { doPulse(); } catch (x) {} return; }   // burst follow-up: refresh quietly, no banner
       try { island('info', d.title || 'ASAX', d.body || '', 6000, { label: 'Open', fn: function () { var h = String(d.url || '').split('#')[1]; if (h) location.hash = h; } }); } catch (x) {}
       try { doPulse(); if (ST && ST.notifs) syncNow(['notifs']).catch(function () {}); } catch (x) {}
     } else if (d.type === 'ASAX_NAV' && d.url) {
       try { var h = String(d.url).split('#')[1]; if (h) location.hash = h; } catch (x) {}
     }
   });
+
+
+  /* ── notification types: choose what may push to your devices (security alerts always stay on) ── */
+  var CATS = [['mail', 'New mail', 'Mail and follow-up reminders'], ['echo', 'ECHO messages', 'Chats and group activity'], ['calls', 'ECHO calls', 'Incoming and missed calls'], ['pay', 'ASAX PAY & FINANCE', 'Money in, requests, top-ups'], ['location', 'Location', 'Arrive, leave, battery, sharing paused, SOS'], ['system', 'Other updates', 'Systems connected, announcements, account reminders']];
+  window.pushPrefs = async function () {
+    var c; try { c = await api('pushPrefs', {}); } catch (e) { try { bad(e.message); } catch (x) {} return; }
+    var off = c.off || [], rows = CATS.map(function (k) {
+      return '<label style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line,rgba(255,255,255,.08));cursor:pointer"><input type="checkbox" data-c="' + k[0] + '" ' + (off.indexOf(k[0]) < 0 ? 'checked' : '') + ' style="width:18px;height:18px"><span style="flex:1"><b style="font-weight:550">' + k[1] + '</b><br><span style="color:var(--text-2);font-size:13px">' + k[2] + '</span></span></label>';
+    }).join('');
+    var m = modal('<h2>Notification types</h2><p class="sub">Choose what can notify this account on your devices. Security alerts are always on.</p>' + rows +
+      '<label style="display:flex;gap:12px;align-items:center;padding:10px 0;cursor:pointer"><input type="checkbox" id="ppVip" ' + (c.mailVip ? 'checked' : '') + ' style="width:18px;height:18px"><span style="flex:1"><b style="font-weight:550">Mail from VIP senders only</b><br><span style="color:var(--text-2);font-size:13px">Other mail still arrives, just without a notification</span></span></label>' +
+      '<div style="display:flex;gap:10px;margin-top:14px"><button class="btn ghost" style="flex:1" onclick="closeModal()">Cancel</button><button class="btn primary" style="flex:1" id="ppSave">Save</button></div>');
+    m.querySelector('#ppSave').onclick = async function () {
+      var o = []; m.querySelectorAll('input[data-c]').forEach(function (i) { if (!i.checked) o.push(i.getAttribute('data-c')); });
+      try { await api('pushPrefs', { set: true, off: o, mailVip: !!m.querySelector('#ppVip').checked }); closeModal(); ok('Saved'); } catch (e) { try { bad(e.message); } catch (x) {} }
+    };
+  };
 
   /* gentle one-time ask (needs a tap: browsers block automatic permission prompts) */
   function css() {
