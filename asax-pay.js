@@ -879,6 +879,7 @@ function rLoan(x){const d=LN.data;if(!d)return paySheet(paySkel());x.step='form'
     :`<label for="lnAuto">Share of every earning used to repay (%)</label><input id="lnAuto" inputmode="numeric" placeholder="40" autocomplete="off" value="${esc(x.auto!=null?x.auto:(P.auto!=null?P.auto:40))}">
     <p class="sub pay-hint">Daily yield, check-in bonuses and trading profit pay your loan down automatically. Now: ${esc(String(P.auto!=null?P.auto:40))}%.</p>`;
   paySheet(`<div class="ins-sum"><div><span class="mono">You owe</span><b>${esc(kes(owed))}</b></div><div><span class="mono">Repaid</span><b>${esc(kes(P.repaid||0))}</b></div><div><span class="mono">Can borrow</span><b>${esc(kes(room))}</b></div></div>
+  ${(P.cap||0)>0?`<p class="sub pay-hint">${esc(kes(P.cap))} is in your trading pool. <button type="button" class="btn ghost mini" onclick="loanRecall()">Move to Kian</button> (enter your PIN below first)</p>`:''}
   ${req?`<p class="sub pay-hint">Your request for ${esc(kes(req.amt))} is waiting for admin approval.</p>`:''}
   <div class="tabs" style="margin-top:12px">${[['borrow','Borrow'],['repay','Repay'],['auto','Auto-repay']].map(t=>`<button type="button" class="${mode===t[0]?'on':''}" onclick="loanTab('${t[0]}')">${t[1]}</button>`).join('')}</div>
   <form onsubmit="loanGo(event)">${body}<label for="lnPin">ASAX PAY PIN</label><input id="lnPin" class="pay-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••">${payErr()}
@@ -895,4 +896,10 @@ async function loanGo(ev){ev.preventDefault();const x=PX;if(!x||x.kind!=='loan'|
   try{await payCall(act,Object.assign({pin},data));if(g!==PGEN)return;x.amt='';
     ok(mode==='borrow'?'Loan requested':mode==='repay'?'Loan repaid':'Auto-repay saved',mode==='repay'?kes(data.amount)+' paid back':mode==='auto'?data.auto+'% of earnings':'Check the status below');
     await Promise.all([payHomeLoad().catch(()=>{}),loanLoad().catch(()=>{})]);if(PX===x)rLoan(x)}
+  catch(err){if(g!==PGEN)return;x.step='form';pvFail(x,err,()=>rLoan(x))}}
+
+async function loanRecall(){const x=PX;if(!x||x.kind!=='loan'||x.step!=='form')return;loanRead();const P=(LN.data||{}).pool||{},pin=((document.getElementById('lnPin')||{}).value||'').trim();
+  if(!/^\d{4,8}$/.test(pin)){x.err='Enter your ASAX PAY PIN, then tap Move to Kian.';return rLoan(x)}
+  const g=PGEN;x.step='busy';paySheet(payWait('Moving money…'));
+  try{await payCall('poolRecall',{pin,amount:P.cap});if(g!==PGEN)return;ok('Moved to Kian',kes(P.cap)+' is now in your balance');await Promise.all([payHomeLoad().catch(()=>{}),loanLoad().catch(()=>{})]);if(PX===x)rLoan(x)}
   catch(err){if(g!==PGEN)return;x.step='form';pvFail(x,err,()=>rLoan(x))}}
