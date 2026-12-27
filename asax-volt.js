@@ -119,6 +119,7 @@ function rVolt(x) {
   const note = locked ? `<div class="vx-note">${PI.lock}<span>${c.why && c.why !== 'USER' ? 'Locked for your security: ' + esc(c.why) + '. Unlock it with your PIN once you are sure it is safe.' : 'You locked this card. Every payment is blocked until you unlock it.'}</span></div>` : '';
   paySheet(`${live.length > 1 ? `<div class="tabs">${live.map(k => `<button class="${k.id === c.id ? 'on' : ''}" data-id="${esc(k.id)}" onclick="voltSel(this.dataset.id)">•• ${esc(k.last4)}${k.label ? ' · ' + esc(k.label) : ''}</button>`).join('')}</div>` : ''}
   ${voltFace(c)}${note}
+  <p class="sub pay-hint">Works inside ASAX PAY and with ASAX PAY merchants only. International card networks are not connected yet.</p>
   <div class="ins-sum"><div><span class="mono">Spent today</span><b>${esc(H(kes(c.spent)))}</b></div><div><span class="mono">Daily limit</span><b>${esc(kes(c.day))}</b></div><div><span class="mono">Per payment</span><b>${esc(kes(c.txn))}</b></div></div>
   <div class="cat-bar" style="margin-top:12px"><i class="out" style="width:${pct.toFixed(1)}%"></i></div>
   <div class="vx-acts">
@@ -141,7 +142,8 @@ function rVoltEmpty(x) {
   paySheet(`<div class="vc vx-face"><div class="vc-top"><b>ASAX VOLT</b><span>VIRTUAL</span></div><i class="vc-chip"></i><div class="vc-no">•••• •••• •••• ••••</div><div class="vc-bot"><span>${esc(String(nm).toUpperCase())}</span><span>EXP ••/••</span></div></div>
   <div class="vc-title"><h3>Your Kian balance, on a card</h3><p class="sub">Create a virtual ASAX Volt card in seconds. It spends straight from your Kian account.</p></div>
   <div class="vc-feats">${[['till', 'Pay businesses', 'Pay any ASAX PAY till, in the app or at a merchant checkout.'], ['alerts', 'See every payment', 'Approved and declined payments show in the card history.'], ['lock', 'Stay in control', 'Lock it instantly, set spending limits, cancel any time.']].map((f, i) => `<div style="--i:${i}"><div class="vc-ic">${PI[f[0]]}</div><div><b>${f[1]}</b><span>${f[2]}</span></div></div>`).join('')}</div>
-  <p class="sub pay-hint">Works inside ASAX PAY and on merchants that accept ASAX PAY cards.${old ? ' You have ' + old + ' cancelled card' + (old > 1 ? 's' : '') + '.' : ''}</p>
+  <p class="sub pay-hint" style="border:1px solid #c99a2e;background:rgba(201,154,46,.12);border-radius:12px;padding:10px 12px;text-align:left">International card networks are not connected yet, so this card works only inside ASAX PAY and with ASAX PAY merchants. It will not work on other websites, shop card machines or ATMs.</p>
+  <p class="sub pay-hint">${old ? ' You have ' + old + ' cancelled card' + (old > 1 ? 's' : '') + '.' : ''}</p>
   <button class="btn primary block" onclick="voltNew()">Create my card</button>`);
 }
 
@@ -154,7 +156,8 @@ function voltVal(id) { const e = document.getElementById(id); return e ? e.value
 function rVoltCreate(x) {
   const f = x.f, c = (VOLT.data && VOLT.data.cfg) || {};
   paySheet(`<p class="sub">Choose how much this card may spend. You can change the limits later.</p>
-  <form onsubmit="voltCreateGo(event)"><label for="vcLabel">Card name (optional)</label><input id="vcLabel" maxlength="24" autocomplete="off" placeholder="e.g. Online shopping" value="${esc(f.label)}" data-focus>
+  <p class="sub pay-hint" style="border:1px solid #c99a2e;background:rgba(201,154,46,.12);border-radius:12px;padding:10px 12px;text-align:left">International card networks are not connected yet, so this card works only inside ASAX PAY and with ASAX PAY merchants. It will not work on other websites, shop card machines or ATMs.</p>
+  <form onsubmit="voltCreateGo(event)"><label for="vcLabel">Card name (optional)</label><input id="vcLabel" maxlength="24" autocomplete="off" placeholder="e.g. Shopping" value="${esc(f.label)}" data-focus>
   <label for="vcTxn">Limit per payment (KES)</label><input id="vcTxn" inputmode="numeric" autocomplete="off" value="${esc(f.txn)}">
   <label for="vcDay">Daily limit (KES)</label><input id="vcDay" inputmode="numeric" autocomplete="off" value="${esc(f.day)}">
   <p class="sub pay-hint">Per payment up to ${esc(kes(c.maxTxn || 250000))}, per day up to ${esc(kes(c.maxDay || 1000000))}.</p>
@@ -214,8 +217,9 @@ function rVoltReveal(x, c) {
   const s = x.secret;
   paySheet(`<div class="vx-mini">${voltFace(c)}</div><div class="vx-pan">${esc(String(s.pan).replace(/(\d{4})(?=\d)/g, '$1 '))}</div><div class="mono" style="text-align:center">Card number</div>
   ${payRows([['Name on card', s.name], ['Expires', s.exp], ['CVV', s.cvv]])}
-  <p class="sub pay-hint">These details hide again in 45 seconds. Use them at merchants that accept ASAX PAY cards. Never share them with anyone who contacts you.</p>
+  <p class="sub pay-hint">These details hide again in 45 seconds. Never share them with anyone who contacts you.</p>
   <div class="pay-b"><button class="btn ghost" data-v="${esc(s.pan)}" onclick="copy(this.dataset.v,this)">Copy number</button><button class="btn ghost" data-v="${esc(s.cvv)}" onclick="copy(this.dataset.v,this)">Copy CVV</button></div>
+  <p class="sub pay-hint" style="border:1px solid #c99a2e;background:rgba(201,154,46,.12);border-radius:12px;padding:10px 12px;text-align:left">International card networks are not connected yet, so this card works only inside ASAX PAY and with ASAX PAY merchants. It will not work on other websites, shop card machines or ATMs.</p>
   <button class="btn primary block" style="margin-top:12px" onclick="voltBack()">Hide details</button>`);
 }
 

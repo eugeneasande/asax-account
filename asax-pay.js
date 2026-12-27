@@ -832,3 +832,29 @@ document.head.insertAdjacentHTML('beforeend',`<style id="asax-wd-css">
 .pay-acts button.pay-card{grid-column:span 4}
 @media(max-width:600px){.pay-acts button.pay-card{grid-column:span 1}}
 </style>`);
+
+/* ───────── phone fit (iPhone 11 Pro and other narrow screens): smaller, 4 tiles per row ───────── */
+document.head.insertAdjacentHTML('beforeend',`<style id="asax-pay-fit-css">
+@media(max-width:430px){
+ html .card.wal{padding:14px!important}
+ html .pd .pd-bal,html .card.wal .stat{font-size:clamp(26px,8vw,32px)!important;margin-top:14px!important}
+ html .wal .ck{margin-top:14px;padding:11px 12px;gap:10px;border-radius:14px}
+ html .wal .ck-l{gap:10px}
+ html .wal .ck-ic{width:34px;height:34px;border-radius:11px}
+ html .wal .ck-ic svg{width:18px;height:18px}
+ html .wal .ck b{font-size:14px}
+ html .wal .ck .s{font-size:11.5px}
+ html .wal .ck-pips{margin-top:6px;gap:4px}
+ html .wal .ck-pips i{width:16px;height:5px}
+ html .wal .pay-acts{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:14px}
+ html .wal .pay-acts button{justify-content:flex-start;gap:5px;min-width:0;padding:10px 2px;border-radius:13px;font-size:10.5px;line-height:1.25}
+ html .wal .pay-acts svg{width:19px;height:19px}
+ html .wal .pay-acts img{max-width:36px;max-height:19px}
+ html .wal .pay-acts button.pay-card{grid-column:1/-1;flex-direction:row;justify-content:center;gap:9px;padding:11px;font-size:12px}
+ html .wal .pay-badge{top:4px;right:5px;min-width:15px;height:15px;font-size:9.5px;line-height:15px}
+}
+/* keep scrolled content from showing behind the iPhone clock and battery */
+@supports(padding-top:env(safe-area-inset-top)){
+ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bg,#0a0a0c);z-index:40;pointer-events:none}
+}
+</style>`);
