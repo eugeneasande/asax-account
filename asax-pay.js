@@ -100,7 +100,7 @@ function payCard(){
    and ASAX FINANCE checks the PIN on the server for every payment. The PIN is never stored. */
 let PS={token:null,home:null},PX=null,PGEN=0,PPOLL=0,PSEQ=0,PDONE=0,PVC={ins:{},biz:null};
 let EC={data:null,at:0,busy:0,err:'',cki:0},WM={busy:0,at:0};   /* EC = Earn / check-in data from ASAX FINANCE, WM = background warm-up */
-function ecReset(){EC={data:null,at:0,busy:0,err:'',cki:0};WM.at=0;PVC={ins:{},biz:null}}
+function ecReset(){LN={data:null};EC={data:null,at:0,busy:0,err:'',cki:0};WM.at=0;PVC={ins:{},biz:null}}
 const PK_TITLE={send:'Send money',till:'Pay a till',mpesa:'Send to M-Pesa',topup:'Top up',receive:'Receive money',request:'Request money',earn:'Earn',insights:'Insights',business:'My business',alerts:'Alerts',receipt:'Receipt',card:'ASAX Volt'};
 /* M-PESA logo. Falls back to a phone icon if it can't load. */
 const MPESA_LOGO='https://upload.wikimedia.org/wikipedia/commons/1/15/M-PESA_LOGO-01.svg';
@@ -256,7 +256,7 @@ async function payTopUp(){const x=PX,g=PGEN;x.step='busy';paySheet(payWait('Cont
 /* ═════════════════════════════ ACTION TILES ═════════════════════════════ */
 const PV_KINDS=['request','earn','insights','business','alerts'],ACT_ORDER=['send','till','mpesa','topup','receive','request','earn','insights','business','alerts'];
 function payActions(){const u=(PS.home&&PS.home.unread)||0;
-  return `<div class="pay-acts">${ACT_ORDER.map(k=>{const f=PV_KINDS.indexOf(k)>=0?`payView('${k}')`:`payOpen('${k}')`;return `<button onclick="${f}">${PI[k]}<span>${PK_TITLE[k]}</span>${k==='alerts'&&u?`<em class="pay-badge">${u>9?'9+':u}</em>`:''}</button>`}).join('')}<button class="pay-card" onclick="cardSoon()">${PI.card}<span>${PK_TITLE.card}</span><em class="pay-soon">SOON</em></button></div>`}
+  return `<div class="pay-acts">${ACT_ORDER.filter(k=>k!=='loan'||loanOk()).map(k=>{const f=PV_KINDS.indexOf(k)>=0?`payView('${k}')`:`payOpen('${k}')`;return `<button onclick="${f}">${PI[k]}<span>${PK_TITLE[k]}</span>${k==='alerts'&&u?`<em class="pay-badge">${u>9?'9+':u}</em>`:''}</button>`}).join('')}<button class="pay-card" onclick="cardSoon()">${PI.card}<span>${PK_TITLE.card}</span><em class="pay-soon">SOON</em></button></div>`}
 /* once an issuer approves it, put the official network logo URL (from their brand kit) here */
 const VC_NETWORK_LOGO='';
 function cardSoon(){if(!FIN.pin||!FIN.data)return bad('ASAX Pay is locked','Unlock it first');PX={kind:'card',step:'show',err:''};
@@ -312,7 +312,7 @@ async function ckGo(){if(EC.cki||!FIN.pin)return;EC.cki=1;const g=PGEN;try{repai
 async function payView(kind){
   if(!FIN.pin||!FIN.data)return bad('ASAX Pay is locked','Unlock it first');
   const x=PX={kind,step:'load',err:''};if(kind==='insights'){x.range=30;x.ins=Object.assign({},PVC.ins)}
-  const has=kind==='earn'?!!EC.data:kind==='insights'?!!PVC.ins[30]:kind==='business'?!!(PVC.biz&&PS.home):!!PS.home;
+  const has=kind==='earn'?!!EC.data:kind==='insights'?!!PVC.ins[30]:kind==='business'?!!(PVC.biz&&PS.home):kind==='loan'?!!LN.data:!!PS.home;
   if(has){if(kind==='business')Object.assign(x,PVC.biz);x.step='form';pvRender(x)}else paySheet(paySkel());
   try{await pvLoad(x)}catch(e){if(PX!==x||pvLock(e)||has)return;x.step='fail';x.err=e.message||'Could not load.';paySheet(payErr()+`<button class="btn primary block" onclick="payView('${kind}')">Try again</button>`);return}
   if(PX===x&&(!has||x.step==='form'))pvDraw(x)}
@@ -323,9 +323,10 @@ async function pvLoad(x){
   if(x.kind==='earn')await ecoLoad();
   else if(x.kind==='insights')await insLoad(x,true);
   else if(x.kind==='alerts')await payHomeLoad();
+  else if(x.kind==='loan')await loanLoad();
   else if(x.kind==='business'){if(!PS.home)await payHomeLoad();const m=(await payCall('merchantMine')).merchant,sales=m&&m.status==='APPROVED'&&m.till?await payCall('merchantSales'):null;x.m=m;x.sales=sales;PVC.biz={m,sales}}
   else if(x.kind==='request'){if(!PS.home)await payHomeLoad()}}
-function pvRender(x){({earn:rEarn,insights:rIns,alerts:rAlerts,business:rBiz,request:rReq})[x.kind](x)}
+function pvRender(x){({earn:rEarn,insights:rIns,alerts:rAlerts,business:rBiz,request:rReq,loan:rLoan})[x.kind](x)}
 async function pvReload(){const x=PX;if(!x)return;x.err='';
   try{await pvLoad(x)}catch(e){if(PX!==x||pvLock(e))return;x.err=e.message||'Could not refresh.'}
   if(PX===x&&x.step==='form')pvDraw(x)}
@@ -858,3 +859,40 @@ document.head.insertAdjacentHTML('beforeend',`<style id="asax-pay-fit-css">
  body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bg,#0a0a0c);z-index:40;pointer-events:none}
 }
 </style>`);
+
+
+/* ───────── LOANS (not for the Staff-only role) ───────── */
+let LN={data:null};
+PV_KINDS.push('loan');ACT_ORDER.push('loan');PK_TITLE.loan='Loans';
+PI.loan='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5C9.5 8.4 10.6 8 12 8s2.5.6 2.5 1.7c0 2.4-5 1.3-5 3.8 0 1.1 1.2 1.8 2.5 1.8s2.5-.6 2.5-1.8"/></svg>';
+const loanOk=()=>!!(PS.home&&PS.home.loan&&PS.home.loan.allowed);
+async function loanLoad(){if(!PS.home)await payHomeLoad();if(!loanOk())throw{message:'Loans are not available for your role yet.'};LN.data=await payCall('poolState')}
+function loanRead(){const a=document.getElementById('lnAmt'),b=document.getElementById('lnAuto');if(a)PX.amt=a.value.trim().replace(/,/g,'');if(b)PX.auto=b.value.trim()}
+function loanTab(m){loanRead();PX.mode=m;PX.err='';rLoan(PX)}
+function rLoan(x){const d=LN.data;if(!d)return paySheet(paySkel());x.step='form';
+  const P=d.pool||{},owed=P.loan||0,room=Math.max(0,Math.min((d.loanLimit||0)-owed,(d.fund||0)*0.2)),req=P.req&&P.req.status==='pending'?P.req:null,mode=x.mode||(owed>0?'repay':'borrow'),x2=x;x2.mode=mode;
+  const hist=(P.feed||[]).filter(f=>/loan|repa/i.test(f.m)).slice(0,6);
+  const body=mode==='borrow'?`<label for="lnAmt">Amount to borrow (KES)</label><input id="lnAmt" inputmode="decimal" placeholder="${Math.max(5000,0)}" autocomplete="off" value="${esc(x.amt||'')}">
+    <p class="sub pay-hint">You can borrow up to ${esc(kes(room))} now. A 5% fee is added to what you owe. The money is paid into your trading pool. Requests above your limit wait for an admin.</p>`
+    :mode==='repay'?`<label for="lnAmt">Amount to repay (KES)</label><input id="lnAmt" inputmode="decimal" placeholder="${esc(String(owed))}" autocomplete="off" value="${esc(x.amt||'')}">
+    <p class="sub pay-hint">${owed>0?'You owe '+esc(kes(owed))+'. Repayment comes from your Kian balance. Leave blank to repay everything you can.':'You have no loan to repay.'}</p>`
+    :`<label for="lnAuto">Share of every earning used to repay (%)</label><input id="lnAuto" inputmode="numeric" placeholder="40" autocomplete="off" value="${esc(x.auto!=null?x.auto:(P.auto!=null?P.auto:40))}">
+    <p class="sub pay-hint">Daily yield, check-in bonuses and trading profit pay your loan down automatically. Now: ${esc(String(P.auto!=null?P.auto:40))}%.</p>`;
+  paySheet(`<div class="ins-sum"><div><span class="mono">You owe</span><b>${esc(kes(owed))}</b></div><div><span class="mono">Repaid</span><b>${esc(kes(P.repaid||0))}</b></div><div><span class="mono">Can borrow</span><b>${esc(kes(room))}</b></div></div>
+  ${req?`<p class="sub pay-hint">Your request for ${esc(kes(req.amt))} is waiting for admin approval.</p>`:''}
+  <div class="tabs" style="margin-top:12px">${[['borrow','Borrow'],['repay','Repay'],['auto','Auto-repay']].map(t=>`<button type="button" class="${mode===t[0]?'on':''}" onclick="loanTab('${t[0]}')">${t[1]}</button>`).join('')}</div>
+  <form onsubmit="loanGo(event)">${body}<label for="lnPin">ASAX PAY PIN</label><input id="lnPin" class="pay-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••">${payErr()}
+  <button class="btn primary block">${mode==='borrow'?'Request loan':mode==='repay'?'Repay now':'Save auto-repay'}</button></form>
+  ${hist.length?`<h3 class="pay-sec">Loan activity</h3>${hist.map(f=>`<div class="kv"><span>${esc(f.m)}</span><span>${esc(full(f.t))}</span></div>`).join('')}`:''}`)}
+async function loanGo(ev){ev.preventDefault();const x=PX;if(!x||x.kind!=='loan'||x.step!=='form')return;loanRead();
+  const d=LN.data,P=d.pool||{},mode=x.mode||'borrow',pin=((document.getElementById('lnPin')||{}).value||'').trim(),fail=m=>{x.err=m;rLoan(x)};x.err='';
+  let act,data;
+  if(mode==='borrow'){const a=Number(x.amt);if(!/^\d+(\.\d{1,2})?$/.test(x.amt||'')||!(a>0))return fail('Enter the amount to borrow.');act='poolLoan';data={amount:a}}
+  else if(mode==='repay'){const owed=P.loan||0;if(!(owed>0))return fail('You have no loan to repay.');let a=x.amt?Number(x.amt):Math.min(owed,FIN.data?FIN.data.bal:owed);if(!(a>0)||(x.amt&&!/^\d+(\.\d{1,2})?$/.test(x.amt)))return fail('Enter a valid amount.');a=Math.min(a,owed);if(FIN.data&&a>FIN.data.bal)return fail('Not enough balance. You have '+kes(FIN.data.bal)+'.');act='poolRepay';data={amount:a,from:'kian'}}
+  else{const a=Number(x.auto);if(!/^\d+$/.test(x.auto||'')||a>100)return fail('Enter a percentage from 0 to 100.');act='poolSetup';data={auto:a}}
+  if(!/^\d{4,8}$/.test(pin))return fail('Enter your ASAX PAY PIN.');
+  const g=PGEN;x.step='busy';paySheet(payWait(mode==='borrow'?'Sending your request…':mode==='repay'?'Repaying…':'Saving…'));
+  try{await payCall(act,Object.assign({pin},data));if(g!==PGEN)return;x.amt='';
+    ok(mode==='borrow'?'Loan requested':mode==='repay'?'Loan repaid':'Auto-repay saved',mode==='repay'?kes(data.amount)+' paid back':mode==='auto'?data.auto+'% of earnings':'Check the status below');
+    await Promise.all([payHomeLoad().catch(()=>{}),loanLoad().catch(()=>{})]);if(PX===x)rLoan(x)}
+  catch(err){if(g!==PGEN)return;x.step='form';pvFail(x,err,()=>rLoan(x))}}
