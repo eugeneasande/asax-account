@@ -255,8 +255,16 @@ async function payTopUp(){const x=PX,g=PGEN;x.step='busy';paySheet(payWait('Cont
 
 /* ═════════════════════════════ ACTION TILES ═════════════════════════════ */
 const PV_KINDS=['request','earn','insights','business','alerts'],ACT_ORDER=['send','till','mpesa','topup','receive','request','earn','insights','business','alerts'];
-function payActions(){const u=(PS.home&&PS.home.unread)||0;
-  return `<div class="pay-acts">${ACT_ORDER.filter(k=>k!=='loan'||loanOk()).map(k=>{const f=PV_KINDS.indexOf(k)>=0?`payView('${k}')`:`payOpen('${k}')`;return `<button onclick="${f}">${PI[k]}<span>${PK_TITLE[k]}</span>${k==='alerts'&&u?`<em class="pay-badge">${u>9?'9+':u}</em>`:''}</button>`}).join('')}<button class="pay-card" onclick="cardSoon()">${PI.card}<span>${PK_TITLE.card}</span><em class="pay-soon">SOON</em></button></div>`}
+let PMORE=false;
+function payTile(k){const u=(PS.home&&PS.home.unread)||0,f=k==='forex'?'fxOpen()':PV_KINDS.indexOf(k)>=0?`payView('${k}')`:`payOpen('${k}')`;
+  return `<button type="button" onclick="${f}"><i>${PI[k]}</i><span>${PK_TITLE[k]}</span>${k==='alerts'&&u?`<em class="pay-badge">${u>9?'9+':u}</em>`:''}</button>`}
+function payToggle(){PMORE=!PMORE;dashSync();try{repaint()}catch(e){}}
+const BK_ORDER=['send','mpesa','till','topup','receive','request','withdraw','forex','earn','insights','business','alerts'];
+function payActions(){const L=PMORE?BK_ORDER:BK_ORDER.slice(0,8);
+  const promo=(c,t,d,f)=>`<button type="button" class="bk-promo ${c}" onclick="${f}"><b>${t}</b><span>${d}</span><em>${PI.go}</em></button>`;
+  return `<div class="bk-sec"><h3>What would you like to do today?</h3><button type="button" class="bk-pill" onclick="payToggle()">${PMORE?'Collapse':'Show all'}</button></div>
+  <div class="bk-acts">${L.map(payTile).join('')}</div>
+  <div class="bk-sec"><h3>Discover more</h3></div><div class="bk-rail">${loanOk()?promo('a','Loans','Borrow and repay from your pool',"payView('loan')"):''}${promo('b','Forex converter','Live indicative exchange rates','fxOpen()')}${promo('c','Earn','Lock money and earn yield',"payView('earn')")}${promo('d','ASAX Volt','Virtual card · coming soon','cardSoon()')}</div>`}
 /* once an issuer approves it, put the official network logo URL (from their brand kit) here */
 const VC_NETWORK_LOGO='';
 function cardSoon(){if(!FIN.pin||!FIN.data)return bad('ASAX Pay is locked','Unlock it first');PX={kind:'card',step:'show',err:''};
@@ -501,27 +509,30 @@ import(SOLID_URL).then(m=>{SOL=m;[DS,SETDS]=m.createSignal(null,{equals:false});
 function agLoad(){return AGP||(AGP=new Promise((res,rej)=>{if(window.agGrid)return res(window.agGrid);const s=document.createElement('script');s.src=AG_URL;s.onload=()=>res(window.agGrid);s.onerror=()=>{AGP=null;s.remove();rej(new Error('grid'))};document.head.appendChild(s)}))}
 function dashSync(){const d=FIN.data;if(!SOL||!d)return;const now=Date.now();let tin=0,tout=0;
   for(const t of d.tx){if(txSt(t)!=='done'||now-t.d>=2592e6)continue;if(txIn(t))tin+=+t.amt||0;else tout+=+t.amt||0}
-  SETDS({bal:+d.bal||0,tx:d.tx,tin,tout,hide:FHIDE,tab:FTAB,spin:!!FIN.spin,when:'Connected from ASAX FINANCE · updated '+ago(FIN.at),ck:ckStrip(),acts:payActions()})}
+  SETDS({bal:+d.bal||0,tx:d.tx,tin,tout,hide:FHIDE,tab:FTAB,spin:!!FIN.spin,when:'Updated '+ago(FIN.at),hi:bkHi(),who:bkWho(),ck:ckStrip(),acts:payActions()})}
 function dashAttach(){const h=document.getElementById('payd');if(!h||!SOL||!FIN.data)return;if(!DASH)dashBuild();if(DASH&&DASH.el.parentNode!==h)h.replaceChildren(DASH.el)}
 function dashDrop(){const D=DASH;if(!D)return;DASH=null;D.dead=true;txExpand(false,D);cancelAnimationFrame(D.raf);if(D.dispose)D.dispose();if(D.grid)D.grid.destroy();D.el.remove();if(SETDS)SETDS(null)}
 function txExpand(on,D){D=D||DASH;let o=document.getElementById('pdx');
-  if(!on){if(!o)return;o.remove();document.body.style.overflow='';if(D){D.tx.classList.remove('open');D.el.appendChild(D.tx)}return}
+  if(!on){if(!o)return;o.remove();document.body.style.overflow='';if(D){D.tx.classList.remove('open');D.el.insertBefore(D.tx,D.el.querySelector('.bk-dock'))}return}
   if(o||!D)return;o=document.createElement('div');o.id='pdx';o.onclick=e=>{if(e.target===o)txExpand(false)};D.tx.classList.add('open');o.appendChild(D.tx);document.body.appendChild(o);document.body.style.overflow='hidden'}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('paym'))txExpand(false)},true);
 window.addEventListener('popstate',()=>txExpand(false));window.addEventListener('hashchange',()=>txExpand(false));
 function dashBuild(){if(!DS())dashSync();const el=document.createElement('div');el.className='pd pd-in';setTimeout(()=>el.classList.remove('pd-in'),900);
-  el.innerHTML=`<div class="card wal" style="padding:28px"><div class="pd-top"><div class="pd-id"><div class="ic">${PL}</div><div><span class="mono">ASAX PAY · KIAN ACCOUNT</span><div class="pd-when" data-b="when"></div></div></div>
-  <div class="pd-tools"><button class="btn ghost mini" data-b="eye" onclick="finEye()"></button><button class="btn ghost mini" onclick="finLock()">Lock</button><button class="btn ghost mini" data-b="ref" onclick="finRefresh()">Refresh</button><button class="btn ghost mini" onclick="payUpdate(this)">Update app</button></div></div>
-  <div class="stat pd-bal" data-b="bal"></div><div style="color:var(--text-2)">Available balance</div><div data-b="ck"></div><div data-b="acts"></div>
-  <div class="pd-kpi"><div><span class="mono">In · 30 days</span><b data-b="tin" style="color:var(--ok)"></b></div><div><span class="mono">Out · 30 days</span><b data-b="tout"></b></div><div><span class="mono">Transactions</span><b data-b="n"></b></div></div>
-  <div style="margin-top:22px"><a class="btn ghost mini" style="text-decoration:none" href="${FIN_HOME}/" target="_blank" rel="noopener">Open ASAX FINANCE</a></div></div>
-  <div class="card pd-tx" style="margin-top:14px"><button type="button" class="pd-open" onclick="txExpand(true)"><span><b>Transactions</b><small data-b="sum"></small></span><em>Open</em></button><div class="pd-full"><div class="pd-th"><h3>Transactions</h3><button class="btn ghost mini" onclick="txExpand(false)">Close</button><div class="tabs" style="margin:0">${[['all','All'],['in','Money in'],['out','Money out']].map(x=>`<button data-t="${x[0]}">${x[1]}</button>`).join('')}</div></div><div class="pd-grid">${paySkel()}</div></div></div>`;
+  el.innerHTML=`<div class="card wal bk-main">
+  <div class="bk-head"><div data-b="hi"></div><button type="button" class="bk-pill" onclick="fxOpen()">Forex</button><button type="button" class="bk-ib" aria-label="Alerts" onclick="payView('alerts')">${PI.alerts}</button></div>
+  <div class="bk-card"><div class="bk-ct"><div class="bk-logo">${PL}</div><span>ASAX PAY · Kian account</span><button type="button" class="bk-ib" data-b="eye" aria-label="Show or hide balance" onclick="finEye()"></button></div>
+  <div data-b="who"></div><div class="bk-bal"><span>Available balance</span><div class="stat pd-bal" data-b="bal"></div></div></div>
+  <div class="bk-meta"><div class="pd-when" data-b="when"></div><button type="button" class="bk-pill" data-b="ref" onclick="finRefresh()">Refresh</button><button type="button" class="bk-pill" onclick="finLock()">Lock</button></div>
+  <div data-b="ck"></div><div data-b="acts"></div>
+  <div class="pd-kpi"><div><span class="mono">In · 30 days</span><b data-b="tin" style="color:var(--ok)"></b></div><div><span class="mono">Out · 30 days</span><b data-b="tout"></b></div><div><span class="mono">Transactions</span><b data-b="n"></b></div></div></div>
+  <div class="card pd-tx" style="margin-top:14px"><button type="button" class="pd-open" onclick="txExpand(true)"><span><b>Transactions</b><small data-b="sum"></small></span><em>Open</em></button><div class="pd-full"><div class="pd-th"><h3>Transactions</h3><button class="btn ghost mini" onclick="txExpand(false)">Close</button><div class="tabs" style="margin:0">${[['all','All'],['in','Money in'],['out','Money out']].map(x=>`<button data-t="${x[0]}">${x[1]}</button>`).join('')}</div></div><div class="pd-grid">${paySkel()}</div></div></div><nav class="bk-dock" aria-label="ASAX Pay">${[['home','Home','bkHome()'],['card','Cards','cardSoon()'],['pay','Payments',"bkSheet('hub')"],['list','History','txExpand(true)'],['dots','More',"bkSheet('more')"]].map((x,i)=>`<button type="button" class="${i?'':'on'}" onclick="${x[2]}">${PI[x[0]]}<span>${x[1]}</span></button>`).join('')}</nav>`;
   const D=DASH={el,grid:null,raf:0,dead:false,shown:null},q=n=>el.querySelector('[data-b="'+n+'"]'),box=el.querySelector('.pd-grid'),tabs=Array.from(el.querySelectorAll('[data-t]'));D.box=box;D.tx=el.querySelector('.pd-tx');
   tabs.forEach(b=>b.onclick=()=>{FTAB=b.dataset.t;dashSync()});
   SOL.createRoot(dispose=>{D.dispose=dispose;const {createMemo:memo,createRenderEffect:fx}=SOL;
     const pick=f=>memo(p=>{const v=DS();return v?f(v):p}),bind=(f,w)=>{const m=pick(f);fx(()=>{const v=m();if(v!==undefined)w(v)})},text=(n,f)=>{const e=q(n);bind(f,v=>e.textContent=v)};
     const H=(v,x)=>v.hide?'••••••':x;
-    text('when',v=>v.when);text('eye',v=>v.hide?'Show':'Hide');text('tin',v=>H(v,'+'+mny(v.tin)));text('tout',v=>H(v,'−'+mny(v.tout)));text('n',v=>String(v.tx.length));text('sum',v=>v.tx.length+' in your history · tap to view');
+    text('when',v=>v.when);bind(v=>v.hide,v=>q('eye').innerHTML=v?PI.eyeoff:PI.eye);
+    bind(v=>v.hi,v=>payMorph(q('hi'),v));bind(v=>v.who,v=>payMorph(q('who'),v));text('tin',v=>H(v,'+'+mny(v.tin)));text('tout',v=>H(v,'−'+mny(v.tout)));text('n',v=>String(v.tx.length));text('sum',v=>v.tx.length+' in your history · tap to view');
     bind(v=>v.spin,v=>q('ref').classList.toggle('loading',v));
     bind(v=>v.ck,v=>payMorph(q('ck'),v));bind(v=>v.acts,v=>payMorph(q('acts'),v));
     const bal=pick(v=>v.bal),hide=pick(v=>v.hide);
@@ -920,3 +931,68 @@ async function loanRecall(){const x=PX;if(!x||x.kind!=='loan'||x.step!=='form')r
   }
   setInterval(clear,800);addEventListener('focus',clear);document.addEventListener('visibilitychange',clear);
 })();
+
+/* ═════════════════════════════ BANK-STYLE LAYOUT + FOREX ═════════════════════════════ */
+const bkSvg=d=>'<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>';
+Object.assign(PI,{forex:bkSvg('M4 8h15l-4-4M20 16H5l4 4'),go:bkSvg('M9 5l7 7-7 7'),eye:bkSvg('M2.5 12S6 5.5 12 5.5 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9a3 3 0 100 6 3 3 0 000-6z'),
+  eyeoff:bkSvg('M4 4l16 16M9.500 6a10 10 0 012.500-.5c6 0 9.500 6.500 9.500 6.500a17 17 0 01-3 3.700M6 7.500A17 17 0 002.500 12S6 18.500 12 18.500a10 10 0 004-.8'),
+  home:bkSvg('M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z'),pay:bkSvg('M8 20V4L4 8M16 4v16l4-4'),list:bkSvg('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01'),dots:bkSvg('M5 12h.01M12 12h.01M19 12h.01')});
+PK_TITLE.forex='Forex';PK_TITLE.hub='Payments';PK_TITLE.more='More';
+const bkUser=()=>(PS.home&&PS.home.user)||{},bkName=()=>bkUser().name||(ME&&ME.name)||'';
+const bkHi=()=>`<b>Hi ${esc(bkName().split(' ')[0]||'there')}</b><span>You’re viewing your wallet</span>`;
+const bkWho=()=>{const id=bkUser().payId;return `<div class="bk-name">${esc(bkName()||'ASAX PAY')}</div><div class="bk-id">${id?`<span>Pay ID ${esc(fmtPayId(id))}</span><button type="button" data-v="${esc(id)}" onclick="copy(this.dataset.v,this)">Copy</button>`:'<span>Loading Pay ID…</span>'}</div>`};
+function bkHome(){txExpand(false);const e=document.getElementById('payd');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}
+function bkSheet(kind){if(!FIN.pin||!FIN.data)return bad('ASAX Pay is locked','Unlock it first');PX={kind,step:'show',err:''};
+  if(kind==='hub'){const g=(t,L)=>`<h3 class="pay-sec">${t}</h3><div class="bk-acts">${L.map(payTile).join('')}</div>`;
+    return paySheet(g('Mobile money',['mpesa','topup','withdraw'])+g('ASAX Pay',['send','till','receive','request'])+g('Grow',loanOk()?['earn','business','forex','loan']:['earn','business','forex']))}
+  const row=(t,f,i)=>`<button type="button" class="bk-row" onclick="${f}">${PI[i]}<span>${t}</span>${PI.go}</button>`;
+  paySheet(row('Insights and statement',"payView('insights')",'insights')+row('Alerts',"payView('alerts')",'alerts')+row('My business',"payView('business')",'business')+row('Update app','payUpdate(this)','clock')+row('Lock ASAX Pay','finLock()','x')+`<a class="bk-row" href="${FIN_HOME}/" target="_blank" rel="noopener">${PI.send}<span>Open ASAX FINANCE</span>${PI.go}</a>`)}
+/* Forex: indicative mid-market rates. Coinbase first, open.er-api.com (daily) as backup. */
+const FX_CUR=['KES','USD','EUR','GBP','UGX','TZS','RWF','ZAR','AED','CNY','INR','JPY'];
+const FX={r:null,at:0,src:'',busy:false,err:false,from:'USD',to:'KES',amt:'1',timer:0};
+async function fxGet(url){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),10000);try{const r=await fetch(url,{signal:ac.signal,cache:'no-store'});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}}
+async function fxLoad(){if(FX.busy)return;FX.busy=true;fxPaint();
+  const ok_=r=>r&&FX_CUR.every(c=>+r[c]>0);
+  try{let r,src='Coinbase';try{r=(await fxGet('https://api.coinbase.com/v2/exchange-rates?currency=KES')).data.rates;if(!ok_(r))throw 0}
+    catch(e){src='open.er-api.com (daily)';r=(await fxGet('https://open.er-api.com/v6/latest/KES')).rates;if(!ok_(r))throw 0}
+    FX.r=r;FX.src=src;FX.at=Date.now();FX.err=false}catch(e){FX.err=true}finally{FX.busy=false;fxPaint()}}
+const fxRate=(a,b)=>FX.r[b]/FX.r[a],fxNum=(n,d)=>n.toLocaleString(undefined,{maximumFractionDigits:d});
+function fxPaint(){const o=document.getElementById('fxOut');if(!o)return;const set=(id,v)=>{const e=document.getElementById(id);if(e)e.innerHTML=v};
+  if(!FX.r){o.textContent=FX.busy?'Loading…':'—';set('fxInfo',FX.err?'Could not load rates. Check your connection and tap Refresh.':'');set('fxList','');return}
+  const a=Number(FX.amt.replace(/,/g,''));o.textContent=a>0?fxNum(a*fxRate(FX.from,FX.to),2)+' '+FX.to:'0 '+FX.to;
+  set('fxInfo',(FX.err?'Refresh failed, showing older rates. ':'')+'1 '+FX.from+' = '+fxNum(fxRate(FX.from,FX.to),4)+' '+FX.to+'<br>'+esc(FX.src)+' · fetched '+new Date(FX.at).toLocaleTimeString()+' · indicative, not a bank rate');
+  set('fxList',FX_CUR.filter(c=>c!=='KES').map(c=>`<div class="kv"><span>1 ${c}</span><span>${fxNum(fxRate(c,'KES'),c==='UGX'||c==='TZS'||c==='RWF'?4:2)} KES</span></div>`).join(''))}
+function fxSet(){const g=id=>document.getElementById(id);FX.amt=g('fxAmt').value;FX.from=g('fxFrom').value;FX.to=g('fxTo').value;fxPaint()}
+function fxSwap(){const a=document.getElementById('fxFrom'),b=document.getElementById('fxTo'),t=a.value;a.value=b.value;b.value=t;fxSet()}
+function fxOpen(){PX={kind:'forex',step:'show',err:''};const opt=s=>FX_CUR.map(c=>`<option ${c===s?'selected':''}>${c}</option>`).join('');
+  paySheet(`<label for="fxFrom">From</label><select id="fxFrom" onchange="fxSet()">${opt(FX.from)}</select><label for="fxAmt">Amount</label><input id="fxAmt" inputmode="decimal" autocomplete="off" value="${esc(FX.amt)}" oninput="fxSet()">
+  <button type="button" class="bk-pill bk-swap" onclick="fxSwap()">⇅ Swap</button><label for="fxTo">To</label><select id="fxTo" onchange="fxSet()">${opt(FX.to)}</select><div id="fxOut" class="bk-out"></div><p id="fxInfo" class="sub pay-hint"></p>
+  <h3 class="pay-sec">Rates in shillings</h3><div id="fxList"></div><div class="pay-b"><button type="button" class="btn ghost" onclick="fxLoad()">Refresh</button><button type="button" class="btn primary" onclick="payClose()">Done</button></div>`);
+  fxPaint();fxLoad();clearInterval(FX.timer);FX.timer=setInterval(()=>{if(!PX||PX.kind!=='forex')return clearInterval(FX.timer);if(!document.hidden)fxLoad()},60000)}
+document.head.insertAdjacentHTML('beforeend',`<style id="asax-bank-css">
+.pd{max-width:620px}html .pd>.card.bk-main{padding:18px!important;text-align:left}
+.bk-head{display:flex;align-items:center;gap:8px}.bk-head>div{flex:1;min-width:0}.bk-head b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bk-head span{display:block;font-size:12px;color:var(--text-3)}
+.bk-pill{flex:none;border:1px solid var(--rim-hi);background:rgba(127,127,140,.1);color:var(--text);border-radius:99px;padding:7px 14px;font:600 12px/1.2 inherit;font-family:inherit;cursor:pointer}
+.bk-ib{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--rim);background:rgba(127,127,140,.12);color:inherit;display:grid;place-items:center;padding:0;cursor:pointer}
+.bk-ib svg,.bk-dock svg,.bk-row svg,.bk-promo svg,.bk-acts svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.bk-card{margin-top:14px;border-radius:20px;overflow:hidden;color:#f4f6fb;border:1px solid var(--rim-hi);background:linear-gradient(120deg,transparent 45%,rgba(255,255,255,.09) 58%,transparent 72%),linear-gradient(135deg,#252936,#0d0e12 60%,#1b2a27);box-shadow:0 16px 34px -20px rgba(0,0,0,.8)}
+.bk-ct{display:flex;align-items:center;gap:10px;padding:14px 14px 0;font-size:12px}.bk-ct>span{flex:1}.bk-logo{width:32px;height:32px;border-radius:10px;overflow:hidden}.bk-logo svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5}
+.bk-name{font-size:17px;font-weight:600;margin:10px 14px 0;overflow-wrap:anywhere}.bk-id{display:flex;align-items:center;gap:8px;margin:3px 14px 14px;font:13px var(--mono)}.bk-id button{border:0;border-radius:8px;background:rgba(255,255,255,.12);color:inherit;font-size:11px;padding:3px 8px;cursor:pointer}
+.bk-bal{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:12px 14px;background:rgba(0,0,0,.38);font-size:12px}html .pd .bk-bal .pd-bal{margin:0!important;font-size:clamp(20px,6vw,26px)!important;color:#fff}
+.bk-meta{display:flex;align-items:center;gap:8px;margin-top:10px}.bk-meta .pd-when{flex:1;margin:0}
+.bk-sec{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:20px 0 10px}.bk-sec h3{margin:0;font-size:14px}
+.bk-acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px}
+.bk-acts button{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:11.5px;line-height:1.25;cursor:pointer}
+.bk-acts i{width:50px;height:50px;border-radius:17px;display:grid;place-items:center;color:var(--lumen);border:1px solid var(--rim-hi);background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(127,127,140,.05) 55%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 16px -10px rgba(0,0,0,.7);transition:transform .2s}
+.bk-acts button:active i{transform:scale(.92)}.bk-acts .pay-badge{top:-4px;right:8px}
+.bk-rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:2px}
+.bk-promo{flex:0 0 min(68%,220px);scroll-snap-align:start;text-align:left;border-radius:16px;border:1px solid var(--rim);padding:14px;color:#f4f6fb;font-family:inherit;cursor:pointer;background:linear-gradient(135deg,#1b3a34,#10151a)}
+.bk-promo.b{background:linear-gradient(135deg,#2c2547,#12111c)}.bk-promo.c{background:linear-gradient(135deg,#3a3019,#15120c)}.bk-promo.d{background:linear-gradient(135deg,#252936,#0d0e12)}
+.bk-promo b{display:block;font-size:14px}.bk-promo span{display:block;font-size:12px;opacity:.75;margin-top:3px}.bk-promo em{display:block;margin-top:8px}
+.bk-dock{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:20;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:14px;padding:6px;border-radius:22px;border:1px solid var(--rim-hi);background:var(--surface);box-shadow:0 12px 30px -14px rgba(0,0,0,.7)}
+.bk-dock button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;border:0;border-radius:16px;background:none;color:var(--text-2);font-family:inherit;font-size:10.5px;cursor:pointer}.bk-dock button.on{color:var(--lumen);background:rgba(127,127,140,.14)}
+.bk-row{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;padding:15px 2px;border:0;border-bottom:1px solid var(--rim);background:none;color:var(--text);font:inherit;text-align:left;text-decoration:none;cursor:pointer}.bk-row span{flex:1}
+.bk-out{font:600 clamp(22px,7vw,30px) var(--mono);margin-top:14px;overflow-wrap:anywhere}.bk-swap{display:block;margin:12px auto 0}
+.pd .pd-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}.pd .pd-kpi .mono{font-size:9px;letter-spacing:.04em}.pd .pd-kpi b{font-size:clamp(11px,3.4vw,15px);white-space:normal;overflow-wrap:anywhere}
+@media(max-width:360px){html .pd>.card.bk-main{padding:12px!important}.bk-acts i{width:44px;height:44px;border-radius:14px}.bk-acts button{font-size:10.5px}}
+</style>`);
