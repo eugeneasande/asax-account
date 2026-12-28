@@ -903,3 +903,20 @@ async function loanRecall(){const x=PX;if(!x||x.kind!=='loan'||x.step!=='form')r
   const g=PGEN;x.step='busy';paySheet(payWait('Moving money…'));
   try{await payCall('poolRecall',{pin,amount:P.cap});if(g!==PGEN)return;ok('Moved to Kian',kes(P.cap)+' is now in your balance');await Promise.all([payHomeLoad().catch(()=>{}),loanLoad().catch(()=>{})]);if(PX===x)rLoan(x)}
   catch(err){if(g!==PGEN)return;x.step='form';pvFail(x,err,()=>rLoan(x))}}
+
+/* ───────── Balance blur guard: the Hide / Show button is the ONLY thing allowed to hide the balance (it shows •••••• itself) ───────── */
+(function(){
+  const st=document.createElement('style');
+  st.textContent='.pd-bal,[data-b="bal"],[data-b="tin"],[data-b="tout"],[data-b="tn"]{filter:none!important;-webkit-filter:none!important;text-shadow:none!important;opacity:1!important;user-select:text!important}';
+  document.head.appendChild(st);
+  let told=false;
+  function clear(){
+    document.querySelectorAll('[data-b="bal"],[data-b="tin"],[data-b="tout"]').forEach(e=>{
+      for(let n=e;n&&n!==document.body;n=n.parentElement){const c=getComputedStyle(n);
+        if(c.filter&&c.filter!=='none'){if(!told){told=true;console.info('ASAX PAY: removed a blur from',n.className||n.tagName,c.filter)}n.style.setProperty('filter','none','important');n.style.setProperty('-webkit-filter','none','important')}
+        if(n!==e&&c.opacity==='0')n.style.setProperty('opacity','1','important')}
+      const c=getComputedStyle(e);if(/rgba\(0, 0, 0, 0\)|transparent/.test(c.color)||c.webkitTextFillColor==='rgba(0, 0, 0, 0)'){e.style.setProperty('color',e.dataset.b==='tin'?'#6ee7a8':e.dataset.b==='tout'?'#f4f6fb':'#fff','important');e.style.setProperty('-webkit-text-fill-color','currentColor','important')}
+    });
+  }
+  setInterval(clear,800);addEventListener('focus',clear);document.addEventListener('visibilitychange',clear);
+})();
