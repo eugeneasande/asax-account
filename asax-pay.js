@@ -74,7 +74,7 @@ async function setPay(on){if(!on)dashDrop();lsSet('asax_pay',on?'1':'0');if(!ST.
   if(on){ok('ASAX Pay enabled','Showing in your Finance menu');if(curView()==='finance')finLoad(true)}else island('info','ASAX Pay disabled','Hidden until you turn it back on')}
 function RFinance(){const H=head('Finance','Your ASAX FINANCE services, right inside your ASAX ACCOUNT.');if(!ST.me)return H+'<div class="card"><div class="skel"></div></div>';
   const s=finSys();if(!s)return H+'<div class="card"><div class="empty">ASAX FINANCE isn\'t connected yet.<br>Choose <b style="color:var(--text)">Sign in with ASAX ACCOUNT</b> in ASAX FINANCE and this menu will unlock.</div></div>';
-  return H+`<div class="card" data-k="fsrc" style="padding:18px 22px;margin-bottom:14px"><div class="item" style="border:0;padding:0"><div class="ic" style="font-weight:700">F</div><div class="meta"><b>ASAX FINANCE</b><span>${esc(s.description||'Payments, ledgers and staff operations')} · last used ${ago(s.lastAt)} · ${s.count} sign-in${s.count>1?'s':''}</span></div><span class="chip ok">● CONNECTED</span></div></div>`+payCard()}
+  return H+`<div class="fin-chip" data-k="fsrc" title="Last used ${ago(s.lastAt)} · ${s.count} sign-ins"><i></i><b>ASAX FINANCE</b><span>Connected · used ${ago(s.lastAt)}</span></div>`+payCard()}
 function payCard(){
   if(!payOn())return `<div class="card" data-k="pay"><div class="item" style="border:0;padding:0"><div class="ic">${PL}</div><div class="meta"><b>ASAX PAY is off</b><span>Your wallet and transactions are hidden. Turn it back on any time.</span></div><button class="btn primary mini" onclick="setPay(true)">Enable ASAX Pay</button></div></div>`;
   const d=FIN.data;
@@ -509,8 +509,8 @@ function agLoad(){return AGP||(AGP=new Promise((res,rej)=>{if(window.agGrid)retu
 function dashSync(){const d=FIN.data;if(!SOL||!d)return;const now=Date.now();let tin=0,tout=0;
   for(const t of d.tx){if(txSt(t)!=='done'||now-t.d>=2592e6)continue;if(txIn(t))tin+=+t.amt||0;else tout+=+t.amt||0}
   SETDS({bal:+d.bal||0,tx:d.tx,tin,tout,hide:FHIDE,tab:FTAB,spin:!!FIN.spin,when:'Updated '+ago(FIN.at),hi:bkHi(),who:bkWho(),ck:ckStrip(),acts:bkQuick(),earn:earnSum(),unread:(PS.home&&PS.home.unread)||0})}
-function dashAttach(){const h=document.getElementById('payd');if(!h||!SOL||!FIN.data)return;if(!DASH)dashBuild();if(DASH&&DASH.el.parentNode!==h)h.replaceChildren(DASH.el)}
-function dashDrop(){const D=DASH;if(!D)return;DASH=null;D.dead=true;txExpand(false,D);cancelAnimationFrame(D.raf);if(D.dispose)D.dispose();if(D.grid)D.grid.destroy();D.el.remove();if(SETDS)SETDS(null)}
+function dashAttach(){const h=document.getElementById('payd');if(!h||!SOL||!FIN.data)return;if(!DASH)dashBuild();if(DASH&&DASH.el.parentNode!==h)h.replaceChildren(DASH.el);payShell()}
+function dashDrop(){const D=DASH;if(!D)return;DASH=null;D.dead=true;txExpand(false,D);cancelAnimationFrame(D.raf);if(D.dispose)D.dispose();if(D.grid)D.grid.destroy();D.el.remove();if(D.dock)D.dock.remove();payShell();if(SETDS)SETDS(null)}
 function txExpand(on,D){D=D||DASH;let o=document.getElementById('pdx');
   if(!on){if(!o)return;o.remove();document.body.style.overflow='';if(D){D.tx.classList.remove('open');D.el.querySelector('.bk-sheet').appendChild(D.tx)}return}
   if(o||!D)return;o=document.createElement('div');o.id='pdx';o.onclick=e=>{if(e.target===o)txExpand(false)};D.tx.classList.add('open');o.appendChild(D.tx);document.body.appendChild(o);document.body.style.overflow='hidden'}
@@ -518,22 +518,22 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElemen
 window.addEventListener('popstate',()=>txExpand(false));window.addEventListener('hashchange',()=>txExpand(false));
 function dashBuild(){if(!DS())dashSync();const el=document.createElement('div');el.className='pd pd-in';setTimeout(()=>el.classList.remove('pd-in'),900);
   el.innerHTML=`<div class="card wal bk-main">
-  <div class="bk-head"><div data-b="hi"></div><button type="button" class="bk-pill" onclick="fxOpen()">Forex</button></div>
+  <div class="bk-hero"><div class="bk-head"><div data-b="hi"></div><button type="button" class="bk-pill" onclick="fxOpen()">Forex</button></div>
   <div class="bk-card"><div class="bk-ct"><div class="bk-logo">${PL}</div><span>Kian account</span><button type="button" class="bk-ib" data-b="eye" aria-label="Show or hide balance" onclick="finEye()"></button></div>
   <div data-b="who"></div><div class="bk-bal"><span>Available balance</span><div class="stat pd-bal" data-b="bal"></div></div></div>
-  <div class="bk-meta"><div class="pd-when" data-b="when"></div><button type="button" class="bk-pill" data-b="ref" onclick="finRefresh()">${BKI.ref}Refresh</button><button type="button" class="bk-pill" onclick="finLock()">${BKI.lock}Lock</button></div></div>
+  <div class="bk-meta"><div class="pd-when" data-b="when"></div><button type="button" class="bk-pill" data-b="ref" onclick="finRefresh()">${BKI.ref}Refresh</button><button type="button" class="bk-pill" onclick="finLock()">${BKI.lock}Lock</button></div></div></div>
   <div class="bk-sheet"><div data-b="ck"></div><div data-b="acts"></div>
   <div class="bk-sum"><h3>30-Day Activity Summary</h3><div class="bk-kpi"><div><span>IN</span><b data-b="tin" class="in"></b></div><div><span>OUT</span><b data-b="tout" class="out"></b></div><div><span>NET</span><b data-b="net" class="net"></b></div></div></div>
   <button type="button" class="bk-sum bk-earn" onclick="payView('earn')"><i>${BKI.trend}</i><div><b>Earn &amp; Locked Funds</b><div data-b="earn"></div></div><em>›</em></button>
-  <div class="card pd-tx"><button type="button" class="pd-open" onclick="txExpand(true)"><span><b>Recent Transactions</b><small data-b="sum"></small></span><em>Open</em></button><div class="pd-full"><div class="pd-th"><h3>Transactions</h3><button class="btn ghost mini" onclick="txExpand(false)">Close</button><div class="tabs" style="margin:0">${[['all','All'],['in','Money in'],['out','Money out']].map(x=>`<button data-t="${x[0]}">${x[1]}</button>`).join('')}</div></div><div class="pd-grid">${paySkel()}</div></div></div></div><nav class="bk-dock" aria-label="ASAX Pay"><i class="bk-lens" aria-hidden="true"></i>${[['house','Dashboard','bkHome()'],['card','Cards','cardSoon()'],['swap','Payments',"bkSheet('hub')"],['wallet','Accounts','txExpand(true)'],['dots','More',"bkSheet('more')"]].map((x,i)=>`<button type="button" class="${i?'':'on'}" onclick="${x[2]}">${BKI[x[0]]||PI[x[0]]}<span>${x[1]}</span>${i===4?'<em class="bk-dot" hidden></em>':''}</button>`).join('')}</nav>`;
-  const D=DASH={el,grid:null,raf:0,dead:false,shown:null},q=n=>el.querySelector('[data-b="'+n+'"]'),box=el.querySelector('.pd-grid'),tabs=Array.from(el.querySelectorAll('[data-t]'));D.box=box;D.tx=el.querySelector('.pd-tx');dockInit(el.querySelector('.bk-dock'));
+  <div class="card pd-tx"><button type="button" class="pd-open" onclick="txExpand(true)"><span><b>Recent Transactions</b><small data-b="sum"></small></span><em>Open</em></button><div class="pd-full"><div class="pd-th"><h3>Transactions</h3><button class="btn ghost mini" onclick="txExpand(false)">Close</button><div class="tabs" style="margin:0">${[['all','All'],['in','Money in'],['out','Money out']].map(x=>`<button data-t="${x[0]}">${x[1]}</button>`).join('')}</div></div><div class="pd-grid">${paySkel()}</div></div></div></div><div class="bk-dock" role="navigation" aria-label="ASAX Pay"><i class="bk-lens" aria-hidden="true"></i>${[['house','Dashboard','bkHome()'],['card','Cards','cardSoon()'],['swap','Payments',"bkSheet('hub')"],['dots','More',"bkSheet('more')"]].map((x,i)=>`<button type="button" class="${i?'':'on'}" onclick="${x[2]}">${BKI[x[0]]||PI[x[0]]}<span>${x[1]}</span>${i===3?'<em class="bk-dot" hidden></em>':''}</button>`).join('')}</div>`;
+  const D=DASH={el,grid:null,raf:0,dead:false,shown:null},q=n=>el.querySelector('[data-b="'+n+'"]'),box=el.querySelector('.pd-grid'),tabs=Array.from(el.querySelectorAll('[data-t]'));D.box=box;D.tx=el.querySelector('.pd-tx');D.dock=el.querySelector('.bk-dock');D.dock.id='bkdock';D.dock.oncontextmenu=e=>e.preventDefault();document.body.appendChild(D.dock);dockInit(D.dock);payShell();
   tabs.forEach(b=>b.onclick=()=>{FTAB=b.dataset.t;dashSync()});
   SOL.createRoot(dispose=>{D.dispose=dispose;const {createMemo:memo,createRenderEffect:fx}=SOL;
     const pick=f=>memo(p=>{const v=DS();return v?f(v):p}),bind=(f,w)=>{const m=pick(f);fx(()=>{const v=m();if(v!==undefined)w(v)})},text=(n,f)=>{const e=q(n);bind(f,v=>e.textContent=v)};
     const H=(v,x)=>v.hide?'••••••':x;
     text('when',v=>v.when);bind(v=>v.hide,v=>q('eye').innerHTML=v?PI.eyeoff:PI.eye);
     bind(v=>v.hi,v=>payMorph(q('hi'),v));bind(v=>v.who,v=>payMorph(q('who'),v));text('tin',v=>H(v,'+'+mny(v.tin)));text('tout',v=>H(v,'−'+mny(v.tout)));text('net',v=>H(v,(v.tin<v.tout?'−':'+')+mny(Math.abs(v.tin-v.tout))));bind(v=>v.earn,v=>payMorph(q('earn'),v));
-    bind(v=>v.unread,u=>{const d=el.querySelector('.bk-dot');d.hidden=!u;d.textContent=u>9?'9+':u});text('sum',v=>v.tx.length+' in your history · tap to view');
+    bind(v=>v.unread,u=>{const d=D.dock.querySelector('.bk-dot');d.hidden=!u;d.textContent=u>9?'9+':u});text('sum',v=>v.tx.length+' in your history · tap to view');
     bind(v=>v.spin,v=>q('ref').classList.toggle('loading',v));
     bind(v=>v.ck,v=>payMorph(q('ck'),v));bind(v=>v.acts,v=>payMorph(q('acts'),v));
     const bal=pick(v=>v.bal),hide=pick(v=>v.hide);
@@ -930,7 +930,10 @@ const bkUser=()=>(PS.home&&PS.home.user)||{},bkName=()=>bkUser().name||(ME&&ME.n
 const bkHi=()=>{const w=(bkName()||'there').trim().split(/\s+/);return `<i class="bk-av">${esc((w[0][0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase())}</i><div><b>Hi ${esc(w[0])}</b><span>You’re viewing your wallet</span></div>`};
 const bkWho=()=>{const id=bkUser().payId;return `<div class="bk-name">${esc(bkName()||'ASAX PAY')}</div><div class="bk-id">${id?`<span>Pay ID ${esc(fmtPayId(id))}</span><button type="button" data-v="${esc(id)}" onclick="copy(this.dataset.v,this)">Copy</button>`:'<span>Loading Pay ID…</span>'}</div>`};
 const BKI={house:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>',swap:'<svg viewBox="0 0 24 24"><path d="M8 20V4L4 8M16 4v16l4-4"/></svg>',wallet:'<svg viewBox="0 0 24 24"><path d="M4 7a2 2 0 012-2h12v4M4 7v10a2 2 0 002 2h14V9H6a2 2 0 01-2-2zM16 14h.01"/></svg>',trend:'<svg viewBox="0 0 24 24"><path d="M4 17l6-6 4 4 6-8M15 7h5v5"/></svg>',ref:'<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5"/></svg>',lock:'<svg viewBox="0 0 24 24"><path d="M6 11h12v9H6zM9 11V8a3 3 0 016 0v3"/></svg>'};
-function bkHome(){txExpand(false);const e=document.getElementById('payd');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}
+function bkHome(){txExpand(false);window.scrollTo({top:0,behavior:'smooth'})}
+function payShell(){const on=!!(DASH&&!DASH.dead&&document.getElementById('payd'));document.body.classList.toggle('pay-app',on);const d=document.getElementById('bkdock');if(d)d.hidden=!on;const h=document.querySelector('header'),r=on&&h&&h.getBoundingClientRect();
+  if(r&&r.height&&window.scrollY<5)document.body.style.setProperty('--paytop',Math.round(r.bottom+10)+'px')}
+new MutationObserver(payShell).observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
 function bkSheet(kind){if(!FIN.pin||!FIN.data)return bad('ASAX Pay is locked','Unlock it first');PX={kind,step:'show',err:''};
   if(kind==='hub'){const g=(t,L)=>`<h3 class="pay-sec">${t}</h3><div class="bk-acts">${L.map(payTile).join('')}</div>`;
     return paySheet(g('Mobile money',['mpesa','topup','withdraw'])+g('ASAX Pay',['send','till','receive','request'])+g('More',(loanOk()?['loan','forex']:['forex']).concat(ACT_ORDER.filter(k=>!['send','till','mpesa','topup','receive','request','withdraw','earn','insights','business','alerts','loan','forex','card','volt'].includes(k)))))}
@@ -1005,7 +1008,9 @@ function dockInit(nav){
   try{new ResizeObserver(()=>nav._set(cur,true)).observe(nav)}catch(e){addEventListener('resize',()=>nav._set(cur,true))}
   btns.forEach((b,k)=>b.addEventListener('click',()=>{nav._set(k);if(k===1)setTimeout(()=>{if(!document.getElementById('paym')&&!document.getElementById('pdx'))nav._set(0)},1600)}));
   nav.addEventListener('click',e=>{if(swallow){e.stopPropagation();e.preventDefault();swallow=0}},true);
-  nav.addEventListener('pointerdown',e=>{if(e.button>0)return;drag={id:e.pointerId,x0:e.clientX,moved:false}});
+  nav.addEventListener('pointerdown',e=>{if(e.button>0)return;drag={id:e.pointerId,x0:e.clientX,moved:false};const d=drag;
+    d.t=setTimeout(()=>{if(drag!==d||d.moved)return;d.moved=true;nav.classList.add('drag');try{nav.setPointerCapture(d.id)}catch(_){}
+      const r=nav.getBoundingClientRect(),w=geo(cur).w,x=d.x0-r.left-w/2;lens.style.setProperty('--lx',x+'px');hot=near(x+w/2);btns.forEach((b,j)=>b.classList.toggle('hot',j===hot));try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}},280)});
   nav.addEventListener('pointermove',e=>{
     if(!drag||e.pointerId!==drag.id)return;
     if(!drag.moved){if(Math.abs(e.clientX-drag.x0)<8)return;drag.moved=true;nav.classList.add('drag');try{nav.setPointerCapture(e.pointerId)}catch(_){}}
@@ -1013,11 +1018,11 @@ function dockInit(nav){
     const x=Math.max(min-8,Math.min(max+8,e.clientX-r.left-w/2));lens.style.setProperty('--lx',x+'px');
     const k=near(x+w/2);if(k!==hot){hot=k;btns.forEach((b,j)=>b.classList.toggle('hot',j===k));try{navigator.vibrate&&navigator.vibrate(4)}catch(_){}}});
   const end=e=>{
-    if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;nav.classList.remove('drag');
+    if(!drag||e.pointerId!==drag.id)return;const d=drag;clearTimeout(d.t);drag=null;nav.classList.remove('drag');
     if(!d.moved)return;
     swallow=1;setTimeout(()=>{swallow=0},120);
     const k=e.type==='pointerup'&&hot>=0?hot:cur,prev=cur;hot=-1;nav._set(k);
-    if(k!==prev&&typeof btns[k].onclick==='function')btns[k].onclick.call(btns[k]);
+    if(e.type==='pointerup'&&typeof btns[k].onclick==='function')btns[k].onclick.call(btns[k]);
     if(k===1)setTimeout(()=>{if(!document.getElementById('paym')&&!document.getElementById('pdx'))nav._set(0)},1600)};
   nav.addEventListener('pointerup',end);nav.addEventListener('pointercancel',end);
 }
@@ -1025,7 +1030,7 @@ function dockInit(nav){
 (function(){
   const dk=()=>{const n=document.querySelector('.bk-dock');return n&&n._set?n:null};
   const pc=payClose;payClose=function(){const r=pc.apply(this,arguments);const n=dk();if(n)n._set(0);return r};
-  const te=txExpand;txExpand=function(on){const r=te.apply(this,arguments);const n=dk();if(n)n._set(on?3:0);return r};
+  const te=txExpand;txExpand=function(on){const r=te.apply(this,arguments);const n=dk();if(n)n._set(0);return r};
 })();
 
 document.head.insertAdjacentHTML('beforeend',`<style id="asax-bank-css2">
@@ -1120,37 +1125,56 @@ html .pd .bk-card .bk-bal{display:flex;justify-content:space-between;align-items
 html .pd .bk-bal>span{font-size:13px;color:rgba(255,255,255,.75);white-space:nowrap}
 html .pd .bk-card .bk-bal .pd-bal{margin:0!important;padding-right:2px;font-size:clamp(18px,5.2vw,24px)!important;font-weight:700;color:#fff!important;white-space:nowrap;font-variant-numeric:tabular-nums}
 html .pd .bk-meta{display:flex;align-items:center;gap:8px;padding:11px 16px 39px}html .pd .bk-meta .pd-when{flex:1;margin:0;font-size:12.5px;color:rgba(255,255,255,.65)}
-html .pd .bk-sheet{position:relative;margin-top:-28px;background:#fff;color:#141923;border-radius:28px 28px 0 0;padding:14px 16px calc(108px + env(safe-area-inset-bottom));--text:#141923;--text-2:#4b5563;--text-3:#6b7280;--rim:#e6ebf0;--rim-hi:#cfd8e0;--lumen:#0e7c7b;--ok:#0f9d58}
-html .pd .bk-sheet .ck{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:12px;margin:0;padding:12px 14px;background:#f6f8fa;border:1px solid #e6ebf0;border-radius:18px}
+html .pd .bk-sheet{position:relative;margin-top:-28px;background:var(--void);color:var(--text);border-radius:28px 28px 0 0;padding:14px 16px calc(108px + env(safe-area-inset-bottom));}
+html .pd .bk-sheet .ck{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:12px;margin:0;padding:12px 14px;background:var(--surface);border:1px solid var(--rim);border-radius:18px}
 html .pd .bk-sheet .ck-l{display:flex;align-items:center;gap:12px;min-width:0}
-html .pd .bk-sheet .ck-ic{flex:none;width:38px;height:38px;border-radius:11px;background:#fff;border:1px solid #e6ebf0;color:#141923}
-html .pd .bk-sheet .ck b{font-size:14px}html .pd .bk-sheet .ck .s{font-size:11.5px;color:#6b7280}
-html .pd .bk-sheet .ck-pips{display:flex;gap:4px;margin-top:7px}html .pd .bk-sheet .ck-pips i{width:17px;height:5px;background:#d9dee4}html .pd .bk-sheet .ck-pips i.on{background:#0f9d58}
-html .pd .bk-sheet .ck .btn{flex:none;width:auto;margin:0;padding:8px 13px;border-radius:10px;background:#fff;border:1px solid #0e7c7b;color:#0e7c7b;font-size:12.5px;box-shadow:none}
+html .pd .bk-sheet .ck-ic{flex:none;width:38px;height:38px;border-radius:11px;background:var(--surface);border:1px solid var(--rim);color:var(--text)}
+html .pd .bk-sheet .ck b{font-size:14px}html .pd .bk-sheet .ck .s{font-size:11.5px;color:var(--text-3)}
+html .pd .bk-sheet .ck-pips{display:flex;gap:4px;margin-top:7px}html .pd .bk-sheet .ck-pips i{width:17px;height:5px;background:var(--rim-hi)}html .pd .bk-sheet .ck-pips i.on{background:#0f9d58}
+html .pd .bk-sheet .ck .btn{flex:none;width:auto;margin:0;padding:8px 13px;border-radius:10px;background:var(--surface);border:1px solid var(--tl);color:var(--tl);font-size:12.5px;box-shadow:none}
 html .pd .bk-q{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
 html .pd .bk-q button span{text-wrap:balance}
-html .pd .bk-q button{background:#fff;border:1px solid #e6ebf0;border-radius:14px;padding:12px 4px;font-size:11px;color:#141923}
-html .pd .bk-sum,html .pd .bk-sheet .pd-tx{display:block;width:100%;box-sizing:border-box;margin:10px 0 0!important;padding:12px 14px;background:#fff!important;border:1px solid #e6ebf0!important;border-radius:16px;box-shadow:none!important;color:#141923;font-family:inherit;text-align:left}
+html .pd .bk-q button{background:var(--surface);border:1px solid var(--rim);border-radius:14px;padding:12px 4px;font-size:11px;color:var(--text)}
+html .pd .bk-sum,html .pd .bk-sheet .pd-tx{display:block;width:100%;box-sizing:border-box;margin:10px 0 0!important;padding:12px 14px;background:var(--surface)!important;border:1px solid var(--rim)!important;border-radius:16px;box-shadow:none!important;color:var(--text);font-family:inherit;text-align:left}
 html .pd .bk-sum h3{margin:0 0 10px;font-size:14px}
 html .pd .bk-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-html .pd .bk-kpi>div{min-width:0;padding:0 8px;border-left:1px solid #e6ebf0}html .pd .bk-kpi>div:first-child{padding-left:0;border:0}
-html .pd .bk-kpi span{display:block;font-size:11px;color:#6b7280}
+html .pd .bk-kpi>div{min-width:0;padding:0 8px;border-left:1px solid var(--rim)}html .pd .bk-kpi>div:first-child{padding-left:0;border:0}
+html .pd .bk-kpi span{display:block;font-size:11px;color:var(--text-3)}
 html .pd .bk-kpi b{display:block;margin-top:3px;font-size:clamp(9.5px,2.9vw,14px);white-space:nowrap;font-variant-numeric:tabular-nums}
-html .pd .bk-kpi .in{color:#0f9d58}html .pd .bk-kpi .out{color:#d93025}html .pd .bk-kpi .net{color:#0e7c7b}
+html .pd .bk-kpi .in{color:#0f9d58}html .pd .bk-kpi .out{color:#d93025}html .pd .bk-kpi .net{color:var(--tl)}
 html .pd .bk-earn{display:flex;align-items:center;gap:12px;cursor:pointer}
-html .pd .bk-earn i{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;border:1px solid #e6ebf0;background:#f6f8fa}
+html .pd .bk-earn i{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;border:1px solid var(--rim);background:var(--surface)}
 html .pd .bk-earn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7}
-html .pd .bk-earn>div{flex:1;min-width:0;font-size:14px}html .pd .bk-earn .s{display:block;font-size:11.5px;color:#6b7280;margin-top:2px}
+html .pd .bk-earn>div{flex:1;min-width:0;font-size:14px}html .pd .bk-earn .s{display:block;font-size:11.5px;color:var(--text-3);margin-top:2px}
 html .pd .bk-earn em{font:24px sans-serif;color:#9aa3af}
-html .pd .bk-sheet .pd-open{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:0;border:0;background:none;color:#141923;text-align:left}
-html .pd .bk-sheet .pd-open b{display:block;font-size:14px}html .pd .bk-sheet .pd-open small{display:block;font-size:11.5px;color:#6b7280}
-html .pd .bk-sheet .pd-open em{font-weight:600;font-size:13px;font-style:normal;border:1px solid #cfd8e0;border-radius:99px;padding:7px 14px}
-html .pd .bk-dock{background:rgba(255,255,255,.92);border:1px solid #e6ebf0;box-shadow:0 10px 30px -10px rgba(10,30,60,.3);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
-html .pd .bk-dock button{color:#3f4754}html .pd .bk-dock button.on,html .pd .bk-dock button.hot{color:#0e7c7b}
-html .pd .bk-dock .bk-lens{background:rgba(14,124,123,.11);box-shadow:none}html .pd .bk-lens::after{display:none}
-html .pd .bk-dock button:last-child svg{stroke-width:3.2}
-html .pd .bk-dot{position:absolute;top:3px;right:14%;min-width:17px;height:17px;border-radius:9px;background:#d93025;color:#fff;font:700 10px/17px sans-serif;text-align:center}
-html .pd .bk-dot[hidden]{display:none}
+html .pd .bk-sheet .pd-open{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:0;border:0;background:none;color:var(--text);text-align:left}
+html .pd .bk-sheet .pd-open b{display:block;font-size:14px}html .pd .bk-sheet .pd-open small{display:block;font-size:11.5px;color:var(--text-3)}
+html .pd .bk-sheet .pd-open em{font-weight:600;font-size:13px;font-style:normal;border:1px solid var(--rim-hi);border-radius:99px;padding:7px 14px}
 @media(max-width:700px){html .pd{width:100vw!important;max-width:100vw!important}html .pd>.card.bk-main{border-radius:0!important}html .pd .bk-card{margin-top:12px}}
 @media(max-width:360px){html .pd .bk-q{gap:6px}html .pd .bk-sheet .ck-pips i{width:12px}html .pd .bk-bal>span{font-size:11px}}
+#bkdock{--tl:#3fd0c9;grid-template-columns:repeat(4,minmax(0,1fr));max-width:520px;background:color-mix(in srgb,var(--surface) 78%,transparent);border:1px solid var(--rim-hi);box-shadow:0 12px 30px -10px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
+#bkdock[hidden]{display:none!important}
+html #bkdock button{color:var(--text-2)}html #bkdock button.on,html #bkdock button.hot{color:var(--tl)}
+html #bkdock:not(.drag) .bk-lens{background:color-mix(in srgb,var(--tl) 15%,transparent);box-shadow:none}
+html #bkdock:not(.drag) .bk-lens::after{display:none}
+html #bkdock.drag{overflow:visible}
+html #bkdock.drag .bk-lens{border:1px solid rgba(255,255,255,.5);background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.08) 55%,rgba(63,208,201,.22));box-shadow:inset 0 2px 2px rgba(255,255,255,.7),inset 0 -2px 3px rgba(255,255,255,.3),0 12px 26px -8px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(2px) saturate(220%) brightness(1.2);backdrop-filter:blur(2px) saturate(220%) brightness(1.2)}
+#bkdock svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#bkdock button:last-of-type svg{stroke-width:3.2}
+#bkdock .bk-dot{position:absolute;top:3px;right:22%;min-width:17px;height:17px;border-radius:9px;background:#d93025;color:#fff;font:700 10px/17px sans-serif;text-align:center}
+#bkdock .bk-dot[hidden]{display:none}
+.fin-chip{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:10px 14px;border:1px solid var(--rim);border-radius:99px;background:var(--surface);font-size:12.5px;white-space:nowrap;overflow:hidden}
+.fin-chip i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);flex:none}.fin-chip span{margin-left:auto;color:var(--text-3);overflow:hidden;text-overflow:ellipsis}
+.pay-app{overscroll-behavior-y:none}
+.pd .bk-sheet{--tl:#3fd0c9}[data-theme=light] .pd .bk-sheet,[data-theme=light] #bkdock{--tl:#0e7c7b}
+@media(max-width:700px){
+ html body.pay-app main{width:100%;padding:0}
+ html body.pay-app main .sechead{display:none}
+ html body.pay-app .view{animation:none;transform:none}
+ html body.pay-app .fin-chip{margin:0;padding:var(--paytop,calc(env(safe-area-inset-top,0px) + 76px)) 20px 0;border:0;border-radius:0;background:#0b2244;color:#fff}
+ html body.pay-app .fin-chip span{color:rgba(255,255,255,.65)}
+ html body.pay-app .pd>.card.bk-main{overflow:visible;background:var(--void)!important}
+ html body.pay-app .bk-hero{position:sticky;top:0;z-index:0;padding-bottom:1px;background:linear-gradient(170deg,#0b2244 0%,#0d4b5e 55%,#0e7c7b 100%);color:#fff}
+ html body.pay-app .bk-sheet{z-index:1;min-height:70vh;box-shadow:0 -10px 30px -12px rgba(0,0,0,.4)}
+}
 </style>`);
