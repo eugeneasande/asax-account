@@ -303,7 +303,7 @@ function ckStrip(){const e=EC.data;
   const s=e.streak||{n:0,done:false,reward:50},live=(s.done||s.reward>50)?s.n:0,filled=live?((live-1)%7)+1:0,nx=Math.min(CK_MAX,(s.reward||50)+10);
   const sub=s.done?'Day '+s.n+' streak · tomorrow +'+kes(nx):live?live+'-day streak · keep it going':'Start a streak: the bonus grows every day';
   const pips=Array.from({length:7},(_,i)=>`<i class="${i<filled?'on':''}"></i>`).join('');
-  return `<div class="ck${s.done?' done':''}" data-k="ck"><div class="ck-l"><div class="ck-ic">${s.done?PI.check:PI.cal}</div><div><b>Daily check-in</b><span class="s">${esc(sub)}</span><div class="ck-pips">${pips}</div></div></div>${s.done?'<span class="chip ok">DONE TODAY</span>':`<button class="btn primary mini" onclick="ckGo()" ${EC.cki?'disabled':''}>${EC.cki?'Claiming…':'Claim KES '+(+s.reward).toLocaleString()}</button>`}</div>`}
+  return `<div class="ck${s.done?' done':''}" data-k="ck"><div class="ck-l"><div class="ck-ic">${s.done?PI.check:PI.cal}</div><div><b>Daily check-in</b><span class="s">${esc(sub)}</span><div class="ck-pips">${pips}</div></div></div>${s.done?`<span class="ck-done">${PI.check}Done today</span>`:`<button class="btn primary mini" onclick="ckGo()" ${EC.cki?'disabled':''}>${EC.cki?'Claiming…':'Claim KES '+(+s.reward).toLocaleString()}</button>`}</div>`}
 function ckRetry(){EC.err='';EC.at=0;WM.at=0;repaint()}
 async function ckGo(){if(EC.cki||!FIN.pin)return;EC.cki=1;const g=PGEN;try{repaint()}catch(e){}
   try{const r=await payCall('econCheckin');if(g!==PGEN)return;
@@ -1124,7 +1124,7 @@ html .pd .bk-card .bk-bal{display:flex;justify-content:space-between;align-items
 html .pd .bk-bal>span{font-size:13px;color:rgba(255,255,255,.75);white-space:nowrap}
 html .pd .bk-card .bk-bal .pd-bal{margin:0!important;padding-right:2px;font-size:clamp(18px,5.2vw,24px)!important;font-weight:700;color:#fff!important;white-space:nowrap;font-variant-numeric:tabular-nums}
 html .pd .bk-meta{display:flex;align-items:center;gap:8px;padding:11px 16px 39px}html .pd .bk-meta .pd-when{flex:1;margin:0;font-size:12.5px;color:rgba(255,255,255,.65)}
-html .pd .bk-sheet{position:relative;margin-top:-28px;background:var(--void);color:var(--text);border-radius:28px 28px 0 0;padding:14px 16px calc(108px + env(safe-area-inset-bottom));}
+html .pd .bk-sheet{position:relative;margin-top:-28px;background:var(--void);color:var(--text);border-radius:28px 28px 0 0;padding:14px 16px calc(92px + env(safe-area-inset-bottom));}
 html .pd .bk-sheet .ck{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:12px;margin:0;padding:12px 14px;background:var(--surface);border:1px solid var(--rim);border-radius:18px}
 html .pd .bk-sheet .ck-l{display:flex;align-items:center;gap:12px;min-width:0}
 html .pd .bk-sheet .ck-ic{flex:none;width:38px;height:38px;border-radius:11px;background:var(--surface);border:1px solid var(--rim);color:var(--text)}
@@ -1167,6 +1167,16 @@ html #bkdock.drag .bk-lens{border:1px solid rgba(255,255,255,.5);background:line
 .fin-chip i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);flex:none}.fin-chip span{margin-left:auto;color:var(--text-3);overflow:hidden;text-overflow:ellipsis}
 .pay-app{overscroll-behavior-y:none}
 .pd .bk-sheet{--tl:#3fd0c9}[data-theme=light] .pd .bk-sheet,[data-theme=light] #bkdock{--tl:#0e7c7b}
+html .pd .bk-sheet .ck-done{flex:none;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:7px 12px 7px 9px;border-radius:99px;background:linear-gradient(135deg,#17b26a,#0e7c7b);color:#fff;font-weight:700;font-size:12px;box-shadow:0 6px 14px -6px rgba(15,157,88,.7)}
+html .pd .bk-sheet .ck-done svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+html .pd .bk-sheet .ck.done{background:linear-gradient(120deg,color-mix(in srgb,#17b26a 9%,var(--surface)),var(--surface) 60%)}
+html .pd .bk-sheet .ck.done .ck-ic{color:#17b26a;border-color:rgba(23,178,106,.4);background:rgba(23,178,106,.12)}
+/* slimmer bottom bar */
+html #bkdock{left:22px;right:22px;max-width:420px;padding:4px;border-radius:30px;bottom:calc(8px + env(safe-area-inset-bottom))}
+html #bkdock button{gap:2px;padding:6px 0 5px;font-size:10px;border-radius:24px}
+html #bkdock button svg{width:20px;height:20px}
+html #bkdock .bk-lens{top:4px;bottom:4px;border-radius:26px}
+html #bkdock .bk-dot{top:0;right:24%;min-width:15px;height:15px;font-size:9px;line-height:15px}
 @media(max-width:700px){
  html body.pay-app main{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important}
  html body.pay-app main .sechead,html body.pay-app .fin-chip{display:none!important}
@@ -1174,7 +1184,7 @@ html #bkdock.drag .bk-lens{border:1px solid rgba(255,255,255,.5);background:line
  html body.pay-app .view{animation:none;transform:none}
  html body.pay-app .view{margin:0!important;padding:0!important}
  html body.pay-app .pd{margin-top:0!important}
- html body.pay-app .bk-head{padding-top:calc(env(safe-area-inset-top,0px) + 68px)!important}
+ html body.pay-app .bk-head{padding-top:calc(env(safe-area-inset-top,0px) + 52px)!important}
  html body.pay-app .pd>.card.bk-main{overflow:visible;background:var(--void)!important}
  html body.pay-app .bk-hero{position:sticky;top:0;z-index:0;padding-bottom:1px;background:linear-gradient(170deg,#0b2244 0%,#0d4b5e 55%,#0e7c7b 100%);color:#fff}
  html body.pay-app .bk-sheet{z-index:1;min-height:70vh;box-shadow:0 -10px 30px -12px rgba(0,0,0,.4)}
