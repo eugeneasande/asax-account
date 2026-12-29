@@ -63,8 +63,8 @@ const AXA=window.AXA={
  guide(h){const s=state();s.hide=h;W('asax_apps_learn',s);route()},
  edit(){edit=!edit;route()},
  pin(id){let p=J('asax_apps_pins',[]);p=p.includes(id)?p.filter(i=>i!==id):p.concat(id);W('asax_apps_pins',p);route()}};
-function axFilter(v){apFilter=v;route();}
-function axView(v){apView=v;route();}
+window.axFilter=function(v){apFilter=v;route();};
+window.axView=function(v){apView=v;route();};
 const call=(fn,id)=>`onclick="AXA.${fn}(${x(JSON.stringify(id))})"`;
 function ranked(){const s=state(),p=J('asax_apps_pins',[]);return{s,p,all:appsAll(),top:appsAll().sort((a,b)=>(p.includes(b.id)-p.includes(a.id))||((s.n[b.id]||0)-(s.n[a.id]||0)))}}
 const section=(t,cnt,html)=>`<div class="apps-section"><h2>${x(t)}</h2>${cnt!=null?`<em>${cnt}</em>`:''}</div>${html}`;
@@ -80,12 +80,12 @@ const rows=l=>`<div class="apps-list">${l.map(a=>`<div class="apps-tile" role="b
 function body(){const{s,p,all,top}=ranked(),k=q.trim().toLowerCase(),st=state(),P=J('asax_apps_pins',[]);
  if(k){const f=all.filter(a=>(a.name+' '+(a.desc||'')).toLowerCase().includes(k));return f.length?section('Results',f.length,grid(f)):empty('No apps match','Try a different word, or browse everything.');}
  if(edit)return rows(all);
- const regular=st.total>=40&&st.days.length>=7;
  const fresh=st.total<10&&!st.hide;
- if(regular)return grid(top);
  if(apFilter==='pinned'){const l=P.map(id=>all.find(a=>a.id===id)).filter(Boolean);return l.length?section('Pinned',l.length,grid(l)):empty('No pinned apps','Open an app\u2019s tile and tap the pin icon to pin it.');}
  if(apFilter==='recent'){const r=axJ('asax_apps_recent',[]).map(id=>all.find(a=>a.id===id)).filter(Boolean).slice(0,8);return r.length?section('Recently used',r.length,grid(r)):empty('No recent apps','Start opening apps and they\u2019ll appear here.');}
  if(apFilter&&apFilter!=='all'){const l=all.filter(a=>a.cat===apFilter);return l.length?section(apFilter,l.length,grid(l)):empty('No apps in this category','');}
+ const regular=st.total>=40&&st.days.length>=7;
+ if(regular)return grid(top);
  let h='';
  if(fresh){
   h+=`<div class="apps-tile" style="flex-direction:row;align-items:center;justify-content:space-between;padding:16px 18px;border:1px solid var(--rim);background:var(--surface-2)"><div><b>New here? Start with these</b><span>Set up your profile, secure your account, and check your notifications.</span></div><button type="button" class="apps-pill" onclick="AXA.guide(true)">Hide</button></div>`;
