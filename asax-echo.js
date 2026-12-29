@@ -1,4 +1,4 @@
-/* ASAX ECHO — chat, voice notes, voice/video calls, call log, dialer + usernames for ASAX ACCOUNT.
+/* ASAX ECHO v2 (app shell, platform-adaptive, profile photos) — chat, voice notes, voice/video calls, call log, dialer + usernames for ASAX ACCOUNT.
    Load AFTER the main script:  <script src="/asax-echo.js"></script>
    Uses the page globals: api, ST, ME, TOKEN, RV, NEED, go, ok, bad, esc, ini, ago, full, modal, closeModal, sleep, island.
    Backend actions it calls on your Apps Script (all take the normal token):
@@ -23,12 +23,46 @@ const P={chat:'<path d="M5 4h14a2 2 0 012 2v9a2 2 0 01-2 2h-8l-5 4v-4H5a2 2 0 01
 const ic=(k,s)=>I(P[k],s);
 const nm=p=>(p&&(p.name||p.username))||'Member';
 const PH={},PV={},PF=new Set();
-const av=(p,s=40)=>{if(p&&p.uid&&p.ph!==undefined)PV[p.uid]=p.ph;return `<span class="avatar ecav" data-u="${esc(p&&!p.group?p.uid||'':'')}" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.36)}px;flex:none"><b style="font-weight:600">${esc(ini(nm(p)))}</b>${p&&p.online?'<i class="ecd"></i>':''}</span>`};
-function hydratePhotos(){document.querySelectorAll('.ecav[data-u]').forEach(el=>{const u=el.dataset.u;if(!u)return;if(u===ME.uid&&PV[u]===undefined)PV[u]=ME.ph||'';const c=PH[u];
-  if(c&&c.url){el.style.backgroundImage='url('+c.url+')';const b=el.querySelector('b');if(b)b.style.display='none'}
-  else if(PV[u]&&!PF.has(u)){PF.add(u);api('echoPhoto',{uid:u}).then(r=>{PH[u]={v:r.ph,url:r.data};hydratePhotos()}).catch(()=>{PH[u]={}})}})}
+const directPh=p=>{if(!p)return '';for(const k of ['photo','picture','avatar','img','photoUrl','pic']){const v=p[k];if(typeof v==='string'&&/^(https?:|data:image|blob:)/.test(v))return v}return ''};
+const acol=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))>>>0;return 'hsl('+(h%360)+',48%,40%)'};
+const av=(p,s=40)=>{if(p&&p.uid&&p.ph!==undefined)PV[p.uid]=p.ph;const d=directPh(p);return `<span class="avatar ecav" data-u="${esc(p&&!p.group?p.uid||'':'')}"${d?` data-d="${esc(d)}"`:''} style="width:${s}px;height:${s}px;font-size:${Math.round(s*.36)}px;flex:none;background:${p&&p.group?'#3a3f4d':acol(nm(p))};color:#fff"><b style="font-weight:600">${esc(ini(nm(p)))}</b>${p&&p.online?'<i class="ecd"></i>':''}</span>`};
+const PQ=[];let pq=0;
+function pump(){while(pq<3&&PQ.length){const u=PQ.shift();pq++;api('echoPhoto',{uid:u}).then(r=>{PH[u]={v:r.ph,url:r.data||''}}).catch(()=>{PH[u]=PH[u]||{}}).then(()=>{pq--;pump();hydratePhotos()})}}
+const phUrl=u=>/^(https?:|data:|blob:)/.test(u)?u:'data:image/jpeg;base64,'+u;
+function hydratePhotos(){document.querySelectorAll('.ecav[data-u]').forEach(el=>{const u=el.dataset.u;if(!u)return;
+  const show=url=>{el.style.backgroundImage='url("'+phUrl(url)+'")';el.classList.add('has')};
+  const d=el.dataset.d||(u===ME.uid?directPh(ME):'');const c=PH[u];
+  if(c&&c.url){show(c.url);if(!(PV[u]&&c.v&&PV[u]!==c.v))return}else if(d){show(d);return}
+  const key=u+'|'+(PV[u]||'');if(PV[u]===''||PF.has(key))return;PF.add(key);PQ.push(u);pump()})}
 const hdrTxt=p=>p.group?(p.members||0)+' members · tap for info':'@'+(p.username||'')+(p.online?' · Online':' · Offline');
 const dur=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
+/* ── platform detection + helpers ── */
+const UA=navigator.userAgent,IOS=/iP(hone|ad|od)/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),AND=/Android/i.test(UA),TOUCH=matchMedia('(pointer:coarse)').matches,PWA=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+const isM=()=>matchMedia('(max-width:860px)').matches;
+const plat=el=>{el.classList.toggle('ec-ios',IOS);el.classList.toggle('ec-and',AND);el.classList.toggle('ec-touch',TOUCH);el.classList.toggle('ec-desk',!TOUCH);el.classList.toggle('ec-pwa',PWA)};
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+let WL=null;const wake=async on=>{try{if(on&&navigator.wakeLock&&!WL)WL=await navigator.wakeLock.request('screen');else if(!on&&WL){WL.release();WL=null}}catch(e){WL=null}};
+P.flip='<path d="M4 8V5h3M20 16v3h-3M5.500 8a8 8 0 0112.500-2M18.500 16a8 8 0 01-12.500 2"/>';
+const convs=()=>E.flt==='un'?E.convos.filter(c=>c.unread):E.convos;
+const chipsH=()=>`<div class="ec-fl">${[['all','All'],['un','Unread']].map(f=>`<button class="${(E.flt||'all')===f[0]?'on':''}" onclick="Echo.flt('${f[0]}')">${f[1]}</button>`).join('')}</div>`;
+const stamp=ts=>{const d=new Date(ts),n=new Date(),y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});if(d.toDateString()===y.toDateString())return 'Yesterday';return d.toLocaleDateString([],{day:'numeric',month:'short'})};
+const rtime=c=>`<span class="ec-rt">${c.last?stamp(c.last.ts):''}${c.unread?`<i class="ec-bd">${c.unread}</i>`:''}</span>`;
+const dayLbl=ts=>{const d=new Date(ts),n=new Date(),y=new Date(n);y.setDate(n.getDate()-1);return d.toDateString()===n.toDateString()?'Today':d.toDateString()===y.toDateString()?'Yesterday':d.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})};
+const callEv=c=>{const miss=c.status==='missed',t=new Date(c.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return `<div class="ec-ce${miss?' miss':''}">${ic(c.kind==='video'?'cam':'phone',15)}<span>${c.dir==='in'?'Incoming':'Outgoing'} ${c.kind==='video'?'video':'voice'} call · ${c.status==='done'?dur(c.secs||0):c.status}</span><small>${t}</small></div>`};
+function tl(L,p){const evs=p.group?[]:E.calls.filter(c=>c.peer&&c.peer.uid===p.uid);
+  const all=L.map(m=>({m,ts:m.ts})).concat(evs.map(c=>({c,ts:c.ts}))).sort((a,b)=>a.ts-b.ts);
+  if(!all.length)return '<div class="ec-empty">No messages yet. Say hello.</div>';
+  let out='',day='';
+  all.forEach((x,i)=>{const dd=new Date(x.ts).toDateString();if(dd!==day){day=dd;out+=`<div class="ec-sys">${dayLbl(x.ts)}</div>`}
+    if(x.c){out+=callEv(x.c);return}
+    const n=all[i+1],same=n&&n.m&&n.m.type!=='sys'&&!n.m.del&&!x.m.del&&x.m.type!=='sys'&&n.m.from===x.m.from&&Math.abs(n.ts-x.ts)<180000&&new Date(n.ts).toDateString()===dd;
+    out+=bub(x.m,same?'mid':'')});
+  return out}
+function typeB(on){const m=$$('#ecm');if(!m)return;const b=$$('#ectb');if(on&&!b){const near=m.scrollHeight-m.scrollTop-m.clientHeight<140;m.insertAdjacentHTML('beforeend','<div class="ec-ty" id="ectb"><i></i><i></i><i></i></div>');if(near)m.scrollTop=m.scrollHeight}else if(!on&&b)b.remove()}
+function infoPanel(){const p=E.peer;if(!p)return '';const L=E.msgs[p.uid]||[],v=L.filter(m=>m.type==='voice').length,cl=E.calls.filter(c=>c.peer&&c.peer.uid===p.uid).length;
+  return `<aside class="ec-i" id="eci2">${av(p,96)}<h3>${esc(nm(p))}</h3><p>${esc(hdrTxt(p))}</p>${p.group?`<button class="ec-ib go" onclick="Echo.ginfo()" aria-label="Group info">${ic('users',18)}</button>`:`<div class="acts"><button class="ec-ib" onclick="Echo.call('${p.uid}','voice')" aria-label="Voice call">${ic('phone',18)}</button><button class="ec-ib" onclick="Echo.call('${p.uid}','video')" aria-label="Video call">${ic('cam',18)}</button></div>${p.dial?`<div class="kv"><span class="mono">ECHO NUMBER</span>${esc(p.dial)}</div>`:''}<div class="kv"><span class="mono">SHARED</span>${v} voice note${v===1?'':'s'} · ${cl} call${cl===1?'':'s'}</div>`}</aside>`}
+addEventListener('popstate',()=>{if(E.peer&&$$('#echo')){E.peer=null;draw()}});
+if(window.visualViewport){const f=()=>{const r=document.documentElement.style;r.setProperty('--ecvh',visualViewport.height+'px');r.setProperty('--ecvt',visualViewport.offsetTop+'px');const m=$$('#ecm'),a=document.activeElement;if(m&&a&&a.id==='eci')m.scrollTop=m.scrollHeight};visualViewport.addEventListener('resize',f);visualViewport.addEventListener('scroll',f);f()}
 
 /* ── styles (inherit ASAX skins via CSS vars) ── */
 const css=document.createElement('style');css.textContent=`
@@ -96,6 +130,44 @@ const css=document.createElement('style');css.textContent=`
 .ec-dots span{display:inline-block;animation:ecdd 1.2s infinite}.ec-dots span:nth-child(2){animation-delay:.2s}.ec-dots span:nth-child(3){animation-delay:.4s}@keyframes ecdd{0%,60%,100%{opacity:.2}30%{opacity:1}}
 #ecall.video .ec-av{display:none}.ec-av .avatar{box-shadow:0 0 0 3px rgba(255,255,255,.15)}`;
 document.head.appendChild(css);
+const css2=document.createElement('style');css2.textContent=`
+/* ── v2: app shell, platform adaptive ── */
+#echo{height:calc(100dvh - 230px);min-height:560px;--ecr:22px}
+.ec-l,.ec-r{height:100%;max-height:none;min-height:0;border-radius:var(--ecr)}
+.ecav{background-size:cover;background-position:center;letter-spacing:.02em}.ecav.has b{display:none}.ecav .ecd{border-color:var(--surface)}
+.ec-me{padding:14px 16px;gap:12px}.ec-me b{font-size:15px}
+.ec-fl{display:flex;gap:6px;padding:0 10px 8px}.ec-fl button{border:1px solid var(--rim);background:none;color:var(--text-2);border-radius:99px;padding:5px 14px;font-size:12.5px;cursor:pointer}.ec-fl button.on{border-color:var(--text);color:var(--text);background:rgba(128,128,128,.12)}
+.ec-row{padding:12px 14px 12px 11px;border-left:3px solid transparent}.ec-row.on{border-left-color:var(--text)}.ec-row .m b{font-size:14.5px}
+.ec-rt{display:grid;justify-items:end;gap:5px;font:500 10.5px var(--mono);color:var(--text-3);flex:none}
+.ec-ms{gap:2px;padding:18px 20px}
+.ec-b{border-radius:18px;margin:0}.ec-b:not(.mid){border-bottom-left-radius:5px}.ec-b.me:not(.mid){border-bottom-left-radius:18px;border-bottom-right-radius:5px}
+.ec-b:not(.mid)+.ec-b,.ec-sys+.ec-b,.ec-ce+.ec-b{margin-top:8px}
+.ec-sys{margin:12px 0 6px}
+.ec-ce{align-self:center;display:flex;align-items:center;gap:8px;margin:8px 0;padding:7px 14px;border-radius:14px;border:1px solid var(--rim);font-size:13px;color:var(--text-2)}.ec-ce svg{stroke:var(--ok);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ec-ce.miss{color:var(--danger)}.ec-ce.miss svg{stroke:var(--danger)}.ec-ce small{font:400 10.5px var(--mono);color:var(--text-3)}
+.ec-ty{align-self:flex-start;display:flex;gap:4px;padding:13px 15px;border-radius:18px 18px 18px 5px;background:rgba(128,128,128,.14);border:1px solid var(--rim);margin-top:8px}.ec-ty i{width:6px;height:6px;border-radius:50%;background:var(--text-3);animation:ecdd 1.2s infinite}.ec-ty i:nth-child(2){animation-delay:.2s}.ec-ty i:nth-child(3){animation-delay:.4s}
+.ec-cb{padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))}
+.ec-i{display:none;background:var(--grad);border:1px solid var(--rim);border-radius:var(--ecr);box-shadow:var(--shadow);padding:30px 20px;text-align:center;flex-direction:column;align-items:center;gap:6px;overflow-y:auto}
+.ec-i h3{margin:12px 0 0;font-size:18px}.ec-i p{margin:0 0 10px;color:var(--text-3);font-size:13px}.ec-i .acts{display:flex;gap:10px;margin-bottom:14px}.ec-i .kv{width:100%;text-align:left;border-top:1px solid var(--rim);padding:12px 0;font-size:13px;color:var(--text-2)}.ec-i .kv .mono{display:block;margin-bottom:3px}
+@media(min-width:1200px){#echo{grid-template-columns:350px 1fr}#echo.in{grid-template-columns:350px 1fr 290px}#echo.in .ec-i{display:flex}}
+@media(min-width:861px) and (max-width:1100px){#echo{grid-template-columns:290px 1fr}}
+@media(pointer:coarse){.ec-ib{width:44px;height:44px}.ec-ma button{width:36px;height:36px}.ec-row{padding-top:13px;padding-bottom:13px}.ec-cb input,.ec-q input,.ec-disp{font-size:16px}.ec-tabs button{min-height:44px}}
+.ec-ios .ec-ms,.ec-ios .ec-sc,.ec-and .ec-ms{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+@keyframes ecin{from{transform:translateX(28px);opacity:0}}
+@media(max-width:860px){
+#echo{display:block;height:calc(100dvh - 190px)}.ec-l,.ec-r{height:100%;border-radius:18px}
+.ec-tabs{order:3;border-bottom:0;border-top:1px solid var(--rim);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+.ec-tabs button{flex-direction:column;gap:3px;font-size:11px;border-radius:14px;padding:7px 4px}
+#echo.in{height:auto;min-height:0}
+#echo.in .ec-r{position:fixed;left:0;right:0;top:var(--ecvt,0px);height:var(--ecvh,100dvh);z-index:300;border-radius:0;border:0;padding-top:env(safe-area-inset-top,0px);animation:ecin .25s var(--ease)}
+.ec-b{max-width:84%}}
+#ecall{height:var(--ecvh,100dvh);padding:env(safe-area-inset-top,0px) 20px env(safe-area-inset-bottom,0px)}
+.ec-ct{bottom:calc(34px + env(safe-area-inset-bottom,0px));gap:20px;align-items:flex-start;flex-wrap:wrap;justify-content:center;left:0;right:0}
+.ec-cw{display:grid;justify-items:center;gap:8px;font:500 11.5px var(--sans);color:#d5d9e2;text-shadow:0 1px 6px #000}
+.ec-ct .ec-ib.on{background:#fff;color:#111}.ec-ct .ec-ib.no,.ec-ct .ec-ib.ok{width:70px;height:70px}
+@media(max-width:860px){#ecall video#elv{width:96px;top:calc(14px + env(safe-area-inset-top,0px));right:14px}}
+@media(max-height:480px){.ec-av{height:110px;margin-bottom:6px}.ec-o h2{font-size:22px}.ec-ct{bottom:12px}}
+@media(prefers-reduced-motion:reduce){.ec-ty i,.ec-b,#echo.in .ec-r,.ec-o .avatar{animation:none!important}}
+`;document.head.appendChild(css2);
 
 /* ── glue into ASAX ACCOUNT ── */
 NEED.echo=[];
@@ -120,35 +192,35 @@ function claimUI(msg){
 /* ── drawing ── */
 function draw(){const el=$$('#echo');if(!el||!E.prof||!E.prof.username)return;el.style.display='';el.classList.toggle('in',!!E.peer);
   const un=E.convos.reduce((a,c)=>a+(c.unread||0),0);
-  el.innerHTML=`<div class="ec-l"><div class="ec-me">${av(ME,38)}<div style="flex:1;min-width:0"><b>@${esc(E.prof.username)}</b><span>ECHO ${esc(E.prof.dial||'')}</span></div></div>
-  <div class="ec-tabs">${[['chats','chat','Chats'+(un?' · '+un:'')],['calls','log','Calls'],['dial','dial','Dial']].map(t=>`<button class="${E.tab===t[0]?'on':''}" onclick="Echo.tab('${t[0]}')">${ic(t[1],16)}${t[2]}</button>`).join('')}</div>
-  <div class="ec-sc" id="ecl">${left()}</div></div><div class="ec-r" id="ecr">${right()}</div>`;
+  el.innerHTML=`<div class="ec-l"><div class="ec-me">${av(Object.assign({},ME,{online:true}),44)}<div style="flex:1;min-width:0"><b>@${esc(E.prof.username)}</b><span>ECHO ${esc(E.prof.dial||'')}</span></div></div>
+  <div class="ec-tabs">${[['chats','chat','Chats'+(un?' · '+un:'')],['calls','phone','Calls'],['dial','dial','Dial']].map(t=>`<button class="${E.tab===t[0]?'on':''}" onclick="Echo.tab('${t[0]}')">${ic(t[1],16)}${t[2]}</button>`).join('')}</div>
+  <div class="ec-sc" id="ecl">${left()}</div></div><div class="ec-r" id="ecr">${right()}</div>${infoPanel()}`;plat(el);
   hydratePhotos();const m=$$('#ecm');if(m)m.scrollTop=m.scrollHeight}
 function left(){
   if(E.tab==='chats'){
     const q=`<label class="ec-q">${ic('search',16)}<input id="ecq" placeholder="Search name, email, @username" value="${esc(E.q)}" oninput="Echo.search(this.value)" autocomplete="off"></label>`;
     if(E.q.trim())return q+(E.res.length?E.res.map(p=>row(p,esc('@'+(p.username||'')+(p.dial?' · '+p.dial:'')),'',`Echo.open('${p.uid}')`)).join(''):'<div class="empty">No one found</div>');
-    return `<button class="ec-ng" onclick="Echo.newGroup()">${ic('users',18)} New group</button>`+q+(E.convos.length?E.convos.map(c=>row(c.peer,prev(c),c.unread?`<i class="ec-bd">${c.unread}</i>`:'',`Echo.open('${c.peer.uid}')`,E.peer&&E.peer.uid===c.peer.uid)).join(''):'<div class="empty">No chats yet.<br>Search someone above.</div>')}
+    return `<button class="ec-ng" onclick="Echo.newGroup()">${ic('users',18)} New group</button>`+q+chipsH()+(E.convos.length?convs().map(c=>row(c.peer,prev(c),rtime(c),`Echo.open('${c.peer.uid}')`,E.peer&&E.peer.uid===c.peer.uid)).join(''):'<div class="empty">No chats yet.<br>Search someone above.</div>')}
   if(E.tab==='calls')return E.calls.length?E.calls.map(c=>row(c.peer,`<span style="color:${c.status==='missed'?'var(--danger)':'var(--text-3)'}">${ic(c.dir==='in'?'in':'out',12)} ${c.kind==='video'?'Video':'Voice'} · ${c.status==='done'?dur(c.secs||0):c.status} · ${ago(c.ts)}</span>`,`<button class="ec-ib" onclick="event.stopPropagation();Echo.call('${c.peer.uid}','${c.kind}')">${ic(c.kind==='video'?'cam':'phone',16)}</button>`,`Echo.open('${c.peer.uid}')`)).join(''):'<div class="empty">No calls yet</div>';
   return `<div class="ec-pad"><input class="ec-disp" id="ecd" placeholder="username, email or number" value="${esc(E.dq)}" oninput="E_dq(this.value)" onkeydown="if(event.key==='Enter')Echo.dial('voice')" autocomplete="off"><div class="ec-dp">${['1','2','3','4','5','6','7','8','9','*','0','#'].map(k=>`<button onclick="Echo.key('${k}')">${k}</button>`).join('')}</div><div style="display:flex;gap:12px;justify-content:center;align-items:center"><button class="ec-ib" onclick="Echo.key('<')" aria-label="Delete">${ic('back',18)}</button><button class="ec-ib ok" style="width:60px;height:60px" onclick="Echo.dial('voice')" aria-label="Voice call">${ic('phone',24)}</button><button class="ec-ib go" style="width:60px;height:60px" onclick="Echo.dial('video')" aria-label="Video call">${ic('cam',24)}</button></div>
   <div class="mono" style="margin:22px 0 6px">Dial log</div>${E.dials.length?E.dials.map(d=>`<div class="ec-row" style="padding:9px 0" onclick="Echo.fill('${esc(d.q)}')"><div class="m"><b>${esc(d.q)}</b><span>${esc(d.kind)} · ${ago(d.ts)}</span></div></div>`).join(''):'<div class="empty" style="padding:8px 0">Nothing dialled yet</div>'}</div>`}
 const prev=c=>{const m=c.last;if(!m)return 'Say hello';if(m.del)return '🚫 Message deleted';let t=m.type==='voice'?'🎤 Voice note':m.text;if(c.peer.group&&m.type!=='sys')t=(m.from===ME.uid?'You':String(m.fromName||'').split(' ')[0])+': '+t;return esc(t)+(c.peer.requests?' · <b>'+c.peer.requests+' request'+(c.peer.requests>1?'s':'')+'</b>':'')};
-function row(p,sub,end,on,sel){return `<div class="ec-row${sel?' on':''}" role="button" tabindex="0" onclick="${on}" onkeydown="if(event.key==='Enter')${on}">${av(p,42)}<span class="m"><b>${esc(nm(p))}</b><span>${sub}</span></span>${end||''}</div>`}
+function row(p,sub,end,on,sel){return `<div class="ec-row${sel?' on':''}" role="button" tabindex="0" onclick="${on}" onkeydown="if(event.key==='Enter')${on}">${av(p,46)}<span class="m"><b>${esc(nm(p))}</b><span>${sub}</span></span>${end||''}</div>`}
 function right(){
   const p=E.peer;if(!p)return `<div class="ec-empty"><div class="ec-ic">${ic('chat',30)}</div><h3>Echo</h3><p>Pick a chat or dial someone.</p></div>`;
   const L=E.msgs[p.uid]||[];
-  return `<div class="ec-h"><button class="ec-ib ec-bk" onclick="Echo.close()">${ic('back',18)}</button>${av(p,40)}<div class="m" ${p.group?'style="cursor:pointer" onclick="Echo.ginfo()"':''}><b>${esc(nm(p))}</b><small id="ect">${esc(hdrTxt(p))}</small></div>${p.group?`<button class="ec-ib" onclick="Echo.ginfo()" aria-label="Group info">${ic('info',17)}</button>`:`<button class="ec-ib" onclick="Echo.call('${p.uid}','voice')" aria-label="Voice call">${ic('phone',17)}</button><button class="ec-ib" onclick="Echo.call('${p.uid}','video')" aria-label="Video call">${ic('cam',17)}</button>`}</div>
-  <div class="ec-ms" id="ecm">${L.length?L.map(bub).join(''):'<div class="ec-empty">No messages yet. Say hello.</div>'}</div>
-  ${E.edit?`<div class="ec-eb"><span>${ic('edit',13)} Editing message</span><button class="ec-ib" style="width:28px;height:28px" onclick="Echo.cancelEdit()">${ic('x',13)}</button></div>`:''}<div class="ec-cb"><input id="eci" placeholder="Message" maxlength="1000" autocomplete="off" oninput="Echo.typing()" onkeydown="if(event.key==='Enter')Echo.send()"><button class="ec-ib${E.rec?' rec':''}" id="ecmic" onclick="Echo.rec()" aria-label="Voice note">${ic(E.rec?'stop':'mic',17)}</button><button class="ec-ib go" onclick="Echo.send()" aria-label="Send">${ic('send',17)}</button></div>`}
+  return `<div class="ec-h"><button class="ec-ib ec-bk" onclick="Echo.close()">${ic('back',18)}</button>${av(p,44)}<div class="m" style="cursor:pointer" onclick="Echo.${p.group?'ginfo':'pinfo'}()"><b>${esc(nm(p))}</b><small id="ect">${esc(hdrTxt(p))}</small></div>${p.group?`<button class="ec-ib" onclick="Echo.ginfo()" aria-label="Group info">${ic('info',17)}</button>`:`<button class="ec-ib" onclick="Echo.call('${p.uid}','voice')" aria-label="Voice call">${ic('phone',17)}</button><button class="ec-ib" onclick="Echo.call('${p.uid}','video')" aria-label="Video call">${ic('cam',17)}</button>`}</div>
+  <div class="ec-ms" id="ecm">${tl(L,p)}</div>
+  ${E.edit?`<div class="ec-eb"><span>${ic('edit',13)} Editing message</span><button class="ec-ib" style="width:28px;height:28px" onclick="Echo.cancelEdit()">${ic('x',13)}</button></div>`:''}<div class="ec-cb"><input id="eci" placeholder="Message" enterkeyhint="send" maxlength="1000" autocomplete="off" oninput="Echo.typing()" onkeydown="if(event.key==='Enter')Echo.send()"><button class="ec-ib${E.rec?' rec':''}" id="ecmic" onclick="Echo.rec()" aria-label="Voice note">${ic(E.rec?'stop':'mic',17)}</button><button class="ec-ib go" onclick="Echo.send()" aria-label="Send">${ic('send',17)}</button></div>`}
 const isG=x=>x&&x[0]==='G',gcol=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))>>>0;return 'hsl('+(h%360)+',70%,62%)'};
-function bub(m){const me=m.from===ME.uid,t=new Date(m.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),gr=isG(m.to);
+function bub(m,k){const me=m.from===ME.uid,t=new Date(m.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),gr=isG(m.to);
   if(m.type==='sys')return `<div class="ec-sys">${esc(m.text)}</div>`;
   if(m.del)return `<div class="ec-b del${me?' me':''}">🚫 ${me?'You deleted this message':'This message was deleted'}<small>${t}</small></div>`;
   const sn=gr&&!me?`<div class="ec-sn" style="color:${gcol(m.fromName)}">${esc(m.fromName||'Member')}</div>`:'';
   const acts=me&&!m.pending&&m.id[0]!=='t'?`<div class="ec-ma">${m.type==='text'?`<button onclick="Echo.edit('${m.id}')" aria-label="Edit">${ic('edit',14)}</button>`:''}<button onclick="Echo.del('${m.id}')" aria-label="Delete">${ic('trash',14)}</button></div>`:'';
   const tick=me&&!gr?(m.pending?' …':m.read?' ✓✓':' ✓'):'';
-  if(m.type==='voice'){const pk=peaks(m.id);return `<div class="ec-b${me?' me':''}" tabindex="0">${acts}${sn}<div class="ec-vn"><button class="pb" onclick="Echo.play('${esc(m.media)}',this)">${ic('play',14)}</button><div class="ec-wv" data-m="${esc(m.media)}">${pk.map(v=>`<i style="height:${Math.max(18,v*100)}%"></i>`).join('')}</div><span style="font:11px var(--mono)">${dur(m.secs||0)}</span></div><small>${t}${tick}</small></div>`}
-  return `<div class="ec-b${me?' me':''}" tabindex="0">${acts}${sn}${esc(m.text).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">$1</a>')}<small>${m.edited?'edited · ':''}${t}${tick}</small></div>`}
+  if(m.type==='voice'){const pk=peaks(m.id);return `<div class="ec-b${me?' me':''}${k?' '+k:''}" tabindex="0">${acts}${sn}<div class="ec-vn"><button class="pb" onclick="Echo.play('${esc(m.media)}',this)">${ic('play',14)}</button><div class="ec-wv" data-m="${esc(m.media)}">${pk.map(v=>`<i style="height:${Math.max(18,v*100)}%"></i>`).join('')}</div><span style="font:11px var(--mono)">${dur(m.secs||0)}</span></div><small>${t}${tick}</small></div>`}
+  return `<div class="ec-b${me?' me':''}${k?' '+k:''}" tabindex="0">${acts}${sn}${esc(m.text).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">$1</a>')}<small>${m.edited?'edited · ':''}${t}${tick}</small></div>`}
 function peaks(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return Array.from({length:30},(_,i)=>{h=(h*1664525+1013904223)>>>0;return .25+.75*Math.abs(Math.sin(i*.5+(h%100)/30))})}
 function hydrateWV(){}
 window.E_dq=v=>{E.dq=v};
@@ -158,10 +230,10 @@ let st;const Echo=window.Echo={
   tab(t){E.tab=t;E.peer=null;draw();if(t!=='chats')inbox().then(()=>{const l=$$('#ecl');if(l&&E.tab===t)l.innerHTML=left()})},
   search(v){E.q=v;clearTimeout(st);st=setTimeout(async()=>{if(!v.trim()){E.res=[];return rl()}try{E.res=(await api('echoSearch',{q:v.trim()})).people||[]}catch(e){E.res=[]}rl()},250);if(!v.trim()){E.res=[];rl()}},
   async open(uid){let p=(E.convos.find(c=>c.peer.uid===uid)||{}).peer||E.res.find(x=>x.uid===uid)||(E.calls.find(c=>c.peer.uid===uid)||{}).peer;if(!p)return;
-    E.tab='chats';E.peer=p;E.q='';E.res=[];draw();
+    E.tab='chats';E.peer=p;E.q='';E.res=[];if(isM()&&!(history.state&&history.state.ec))try{history.pushState({ec:1},'')}catch(e){}draw();
     try{const r=await api('echoHistory',{peer:uid,before:0});E.msgs[uid]=(r.msgs||[]).sort((a,b)=>a.ts-b.ts)}catch(e){E.msgs[uid]=E.msgs[uid]||[]}
     const c=E.convos.find(c=>c.peer.uid===uid);if(c){c.unread=0;api('echoRead',{peer:uid}).catch(()=>{})}draw();setTimeout(()=>{const i=$$('#eci');i&&i.focus()},50)},
-  close(){E.peer=null;draw()},
+  close(){if(isM()&&history.state&&history.state.ec)history.back();else{E.peer=null;draw()}},
   edit(id){const m=(E.msgs[E.peer.uid]||[]).find(x=>x.id===id);if(!m)return;E.edit=id;rr();const i=$$('#eci');i.value=m.text;i.focus()},
   cancelEdit(){E.edit=null;rr();const i=$$('#eci');if(i)i.value=''},
   async del(id){if(!confirm('Delete this message for everyone?'))return;try{const r=await api('echoDel',{id});swap(r.msg)}catch(e){bad(e.message)}},
@@ -188,7 +260,9 @@ let st;const Echo=window.Echo={
   fill(q){E.dq=q;const d=$$('#ecd');if(d)d.value=q},
   async dial(kind){const q=(E.dq||'').trim();if(!q)return island('info','Enter a username, email or number');
     try{const r=await api('echoDial',{q,kind});E.dials.unshift({q,kind,ts:Date.now()});E.dials=E.dials.slice(0,15);Echo.call(r.peer.uid,kind,r.peer)}catch(e){bad(e.message)}},
-  call:startCall
+  call:startCall,
+  flt(v){E.flt=v;rl()},
+  pinfo(){const p=E.peer;if(!p)return;modal(`<div style="text-align:center">${av(p,120)}<h2 style="margin-top:14px">${esc(nm(p))}</h2><p class="sub">@${esc(p.username||'')}${p.dial?' · '+esc(p.dial):''}</p></div><div style="display:flex;gap:10px;margin-top:20px"><button class="btn primary" style="flex:1" onclick="closeModal();Echo.call('${p.uid}','voice')">Voice call</button><button class="btn ghost" style="flex:1" onclick="closeModal();Echo.call('${p.uid}','video')">Video call</button></div>`);hydratePhotos()}
 };
 function swap(m){const k=isG(m.to)?m.to:(m.from===ME.uid?m.to:m.from),L=E.msgs[k]||[],i=L.findIndex(x=>x.id===m.id);if(i>=0)L[i]=m;const c=E.convos.find(c=>c.peer.uid===k);if(c&&c.last&&c.last.id===m.id)c.last=m;rr();rl()}
 function rl(){const l=$$('#ecl');if(l&&E.tab!=='dial'){const q=$$('#ecq');const v=q?q.value:'',f=document.activeElement===q;l.innerHTML=left();const n=$$('#ecq');if(n){n.value=v;if(f)n.focus()}hydratePhotos()}}
@@ -200,18 +274,21 @@ const ov=document.createElement('div');ov.id='ecall';
 ov.innerHTML=`<video id="erv" autoplay playsinline></video><video id="elv" autoplay playsinline muted></video><div class="ec-o"><div class="ec-av" id="ecav"></div><h2 id="ecn"></h2><p id="ecs"></p><div class="ec-chip"><i></i>PEER-TO-PEER · ENCRYPTED</div></div><div class="ec-ct" id="ecc"></div>`;document.body.appendChild(ov);
 let pc,loc,call=null,inc=null,answered=false,ct,ringI,ctx;
 const beep=()=>{try{ctx=ctx||new AudioContext();const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=720;g.gain.value=.06;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.3)}catch(e){}};
-const ring=on=>{clearInterval(ringI);if(on){beep();ringI=setInterval(beep,1500)}};
+const ring=on=>{clearInterval(ringI);if(on){beep();ringI=setInterval(beep,1500)}else buzz(0)};
 const gathered=p=>new Promise(r=>{if(p.iceGatheringState==='complete')return r();const f=()=>{if(p.iceGatheringState==='complete'){p.removeEventListener('icegatheringstatechange',f);r()}};p.addEventListener('icegatheringstatechange',f);setTimeout(r,3500)});
 function ctl(html){$$('#ecc').innerHTML=html}
-function showCall(p,stat,kind,controls,state){ov.className='open '+kind+' '+(state||'calling');
+function showCall(p,stat,kind,controls,state){wake(true);ov.className='open '+kind+' '+(state||'calling')+(TOUCH?' ec-touch':'');
   $$('#ecav').innerHTML='<div class="side">'+av(ME,84)+'<small>YOU</small></div><div class="ec-ln"></div><div class="side"><i class="rp"></i><i class="rp"></i><i class="rp"></i>'+av(p,104)+'<small>'+(p.online?'ONLINE':'ASAX')+'</small></div>';
   hydratePhotos();$$('#ecn').textContent=nm(p);setStat(stat);$$('#elv').srcObject=kind==='video'?loc:null;ctl(controls)}
 function setStat(t,st){const e=$$('#ecs');e.innerHTML=/…$/.test(t)?esc(t.slice(0,-1))+'<span class="ec-dots"><span>.</span><span>.</span><span>.</span></span>':esc(t);if(st)ov.className=ov.className.replace(/\b(calling|ringing|incoming|connecting|live)\b/g,'').replace(/\s+/g,' ').trim()+' '+st}
 let tmr,rb;const ringback=on=>{clearInterval(rb);if(on){const f=()=>{beep();setTimeout(beep,260)};f();rb=setInterval(f,2600)}};
 function startTimer(){clearInterval(tmr);const t0=Date.now();tmr=setInterval(()=>{const e=$$('#ecs');if(e)e.textContent=dur(Math.round((Date.now()-t0)/1000))},1000)}
-const live=`<button class="ec-ib" onclick="Echo.mute('a',this)" aria-label="Mute">${ic('mic',24)}</button>`;
-const endB=`<button class="ec-ib no" onclick="Echo.hang()" aria-label="End">${ic('phone',24)}</button>`;
-Echo.mute=(k,b)=>{if(!loc)return;const ts=k==='a'?loc.getAudioTracks():loc.getVideoTracks();ts.forEach(t=>t.enabled=!t.enabled);b.style.opacity=ts[0]&&ts[0].enabled?1:.45};
+const cw=(b,l)=>`<div class="ec-cw">${b}<span>${l}</span></div>`;
+const live=cw(`<button class="ec-ib" onclick="Echo.mute('a',this)" aria-label="Mute">${ic('mic',24)}</button>`,'Mute');
+const endB=cw(`<button class="ec-ib no" onclick="Echo.hang()" aria-label="End call">${ic('phone',24)}</button>`,'End');
+const camB=()=>cw(`<button class="ec-ib" onclick="Echo.mute('v',this)" aria-label="Camera">${ic('cam',24)}</button>`,'Camera')+(TOUCH?cw(`<button class="ec-ib" onclick="Echo.flip(this)" aria-label="Flip camera">${ic('flip',24)}</button>`,'Flip'):'');
+Echo.mute=(k,b)=>{if(!loc)return;const ts=k==='a'?loc.getAudioTracks():loc.getVideoTracks();ts.forEach(t=>t.enabled=!t.enabled);const off=!!(ts[0]&&!ts[0].enabled);b.classList.toggle('on',off);b.setAttribute('aria-pressed',off);const l=b.parentNode.querySelector('span');if(l)l.textContent=k==='a'?(off?'Unmute':'Mute'):(off?'Camera off':'Camera');buzz(8)};
+let face='user';Echo.flip=async()=>{if(!loc||!pc)return;const nf=face==='user'?'environment':'user';try{const x=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:nf}}}),nt=x.getVideoTracks()[0],ot=loc.getVideoTracks()[0],sn=pc.getSenders().find(q=>q.track&&q.track.kind==='video');if(sn)await sn.replaceTrack(nt);if(ot){loc.removeTrack(ot);ot.stop()}loc.addTrack(nt);face=nf;const lv=$$('#elv');lv.srcObject=loc;lv.style.transform=nf==='user'?'scaleX(-1)':'none'}catch(e){bad('Couldn’t switch camera')}};
 Echo.hang=()=>{if(call)api('echoCallEnd',{id:call.id,secs:call.t0?Math.round((Date.now()-call.t0)/1000):0}).catch(()=>{});cleanup()};
 async function media(kind){try{return await navigator.mediaDevices.getUserMedia({audio:true,video:kind==='video'?{facingMode:'user'}:false})}catch(e){bad('Allow microphone'+(kind==='video'?' and camera':'')+' access');return null}}
 function newPC(){pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});pc.ontrack=e=>{$$('#erv').srcObject=e.streams[0]};loc.getTracks().forEach(t=>pc.addTrack(t,loc));
@@ -226,17 +303,17 @@ function handleCall(c){
   if(!c)return;
   if(call&&c.id===call.id){
     if(c.status==='ringing'&&c.role==='caller'&&c.ringing&&!answered)setStat('RINGING…','ringing');
-    if(c.status==='active'&&c.role==='caller'&&c.answer&&!answered){answered=true;clearTimeout(ct);ringback(false);setStat('CONNECTING…','connecting');ctl(live+(call.kind==='video'?`<button class="ec-ib" onclick="Echo.mute('v',this)">${ic('cam',24)}</button>`:'')+endB);pc.setRemoteDescription(JSON.parse(c.answer)).catch(()=>Echo.hang())}
+    if(c.status==='active'&&c.role==='caller'&&c.answer&&!answered){answered=true;clearTimeout(ct);ringback(false);setStat('CONNECTING…','connecting');ctl(live+(call.kind==='video'?camB():'')+endB);pc.setRemoteDescription(JSON.parse(c.answer)).catch(()=>Echo.hang())}
     if(c.status==='ended'||c.status==='declined'){island('info',c.status==='declined'?'Call declined':'Call ended');cleanup()}
   }else if(!call&&!inc&&c.role==='callee'&&c.status==='ringing'){
-    inc=c;ring(true);showCall(c.peer,(c.kind==='video'?'INCOMING VIDEO CALL':'INCOMING VOICE CALL'),'voice',`<button class="ec-ib no" onclick="Echo.decline()">${ic('x',24)}</button><button class="ec-ib ok" onclick="Echo.accept()">${ic('phone',24)}</button>`,'incoming');
+    inc=c;ring(true);buzz([300,200,300,200,300]);showCall(c.peer,(c.kind==='video'?'INCOMING VIDEO CALL':'INCOMING VOICE CALL'),'voice',cw(`<button class="ec-ib no" onclick="Echo.decline()" aria-label="Decline">${ic('x',24)}</button>`,'Decline')+cw(`<button class="ec-ib ok" onclick="Echo.accept()" aria-label="Accept">${ic('phone',24)}</button>`,'Accept'),'incoming');
     try{if('Notification' in window&&Notification.permission==='granted'&&document.hidden)new Notification(nm(c.peer)+' is calling')}catch(e){}
   }else if(inc&&c.id===inc.id&&c.status!=='ringing'){inc=null;ring(false);ov.className=''}}
-Echo.decline=()=>{ring(false);if(inc)api('echoCallEnd',{id:inc.id}).catch(()=>{});inc=null;ov.className=''};
+Echo.decline=()=>{wake(false);ring(false);if(inc)api('echoCallEnd',{id:inc.id}).catch(()=>{});inc=null;ov.className=''};
 Echo.accept=async()=>{const c=inc;ring(false);inc=null;loc=await media(c.kind);if(!loc){api('echoCallEnd',{id:c.id}).catch(()=>{});ov.className='';return}
-  showCall(c.peer,'CONNECTING…',c.kind,live+(c.kind==='video'?`<button class="ec-ib" onclick="Echo.mute('v',this)">${ic('cam',24)}</button>`:'')+endB,'connecting');newPC();
+  showCall(c.peer,'CONNECTING…',c.kind,live+(c.kind==='video'?camB():'')+endB,'connecting');newPC();
   try{await pc.setRemoteDescription(JSON.parse(c.offer));await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);await api('echoCallAnswer',{id:c.id,answer:JSON.stringify(pc.localDescription)});call={id:c.id,role:'callee',peer:c.peer,kind:c.kind}}catch(e){bad('Couldn’t join the call');cleanup()}};
-function cleanup(){clearTimeout(ct);clearInterval(tmr);ringback(false);ring(false);try{pc&&pc.close()}catch(e){}if(loc)loc.getTracks().forEach(t=>t.stop());pc=loc=call=null;answered=false;$$('#erv').srcObject=null;ov.className='';inbox().then(()=>{if(E.tab==='calls')rl()})}
+function cleanup(){wake(false);clearTimeout(ct);clearInterval(tmr);ringback(false);ring(false);try{pc&&pc.close()}catch(e){}if(loc)loc.getTracks().forEach(t=>t.stop());pc=loc=call=null;answered=false;$$('#erv').srcObject=null;ov.className='';inbox().then(()=>{if(E.tab==='calls')rl();else if(E.peer&&$$('#ecm'))rr()})}
 
 
 /* ── groups ── */
@@ -291,7 +368,7 @@ async function poll(){
       if(m.from!==ME.uid){let c=E.convos.find(c=>c.peer.uid===other);const open=E.peer&&E.peer.uid===other&&$$('#echo')&&!document.hidden;if(!c){c={peer:m.peer||{uid:other,name:'Member'},last:m,unread:0};E.convos.unshift(c)}if(i<0||(c.last&&c.last.id===m.id)){c.last=m;if(m.peer)c.peer=m.peer}
         if(!open&&i<0&&m.type!=='sys'){c.unread=(c.unread||0)+1;island('info',nm(c.peer)+(m.fromName?' · '+m.fromName.split(' ')[0]:''),m.type==='voice'?'🎤 Voice note':m.text)}else if(open&&i<0)api('echoRead',{peer:other}).catch(()=>{})}});
     if(r.msgs&&r.msgs.length){E.convos.sort((a,b)=>(b.last?b.last.ts:0)-(a.last?a.last.ts:0));if($$('#echo')){rl();rr()}}
-    const t=$$('#ect');if(t&&E.peer){if(r.peerOnline!==undefined)E.peer.online=r.peerOnline;t.textContent=r.typing?'typing…':hdrTxt(E.peer)}
+    const t=$$('#ect');if(t&&E.peer){if(r.peerOnline!==undefined)E.peer.online=r.peerOnline;t.textContent=r.typing?'typing…':hdrTxt(E.peer);typeB(!!r.typing)}
     if(r.now)E.since=r.now;handleCall(r.call)}catch(e){}busyP=false}
 let pT=0;setInterval(()=>{if(document.hidden&&!inc&&!call)return;if(!inc&&!call&&!$$('#echo')&&(++pT%4))return;poll()},2200);   /* fast inside Echo or a call, ~9 s elsewhere; a push triggers an instant poll */
 addEventListener('asax-push',e=>{const k=e.detail&&e.detail.kind;if(k==='call'||k==='callend'||k==='echo')poll()});
