@@ -51,7 +51,7 @@ function fsHex(){let r='';for(let i=0;i<24;i++)r+='0123456789abcdef'[Math.random
 function fsPaint(){const el=document.getElementById('fsync');if(!el)return;const done=FS.n>=3,cap=[30,62,95,100][FS.n],floor=[4,32,64,100][FS.n],sec=(Date.now()-FS.t0)/1000;
   FS.p=done?100:Math.max(floor,FS.p+(cap-FS.p)*.025);
   const q=s=>el.querySelector(s),set=(s,v)=>{const e=q(s);if(e&&e.textContent!==v)e.textContent=v};
-  el.classList.toggle('done',done);el.style.setProperty('--p',FS.p.toFixed(1));
+  el.classList.toggle('done',done);el.style.setProperty('--p',FS.p.toFixed(1));el.style.setProperty('--door-rot',[0,22,55,110][FS.n]+'deg');el.querySelector('.door-pin')?.classList.toggle('lifted',done);
   set('.fs-pct',Math.floor(FS.p)+'%');set('.fs-title',FS_HEAD[FS.n]);set('.fs-time',sec.toFixed(1)+'s');
   set('.fs-hex',done?'channel closed · data received':'sync · '+fsHex());
   set('.fs-tip',!done&&sec>9?'Taking longer than usual. Still waiting for ASAX FINANCE…':FS_TIPS[Math.floor(sec/3.6)%FS_TIPS.length]);
@@ -60,11 +60,18 @@ function fsPaint(){const el=document.getElementById('fsync');if(!el)return;const
 function fsCatch(b,ev){if(ev)ev.preventDefault();if(b.classList.contains('pop'))return;FS.score++;b.classList.add('pop');try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}setTimeout(()=>b.classList.remove('pop'),700);fsPaint()}
 function fsCard(){if(!FS.timer)fsBegin();setTimeout(fsPaint,0);
   const sparks=[[0,94,7,-.4],[1,94,7,-2.1],[2,116,11,-6.3],[3,116,11,-9.8]].map(x=>`<span class="fs-orbit${x[0]%2?' rev':''}" style="--r:${x[1]}px;--d:${x[2]}s;--o:${x[3]}s"><button type="button" class="fs-spark" aria-label="Catch spark" onpointerdown="fsCatch(this,event)" onclick="fsCatch(this)"><i></i></button></span>`).join('');
-  return `<div class="card wal fsync" id="fsync" data-k="paysync" data-keep="1" style="--p:4">
-  <div class="fs-top"><span class="mono">ASAX PAY · SYNC</span><span class="mono fs-time">0.0s</span></div>
-  <div class="fs-stage"><svg class="fs-ring" viewBox="0 0 200 200" aria-hidden="true"><circle class="a" cx="100" cy="100" r="92"/><circle class="b" cx="100" cy="100" r="78"/><circle class="t" cx="100" cy="100" r="62"/><circle class="v" cx="100" cy="100" r="62" pathLength="100"/></svg>
-    <div class="fs-core">${PL}<svg class="fs-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>${sparks}</div>
-  <div class="fs-pct mono">4%</div><h2 class="fs-title" role="status">${FS_HEAD[0]}</h2><div class="fs-hex mono"></div>
+  return `<div class="card wal fsync pay-sync syncing" id="fsync" data-k="paysync" data-keep="1" style="--p:4">
+  <div class="fs-top"><span class="mono">ASAX PAY · SYNC</span></div>
+  <div class="vault-scene">
+    <div class="vault-door" style="--door-rot:0deg">
+      <div class="door-face">${PL}</div>
+      <div class="door-thickness"></div>
+      <div class="door-pin"></div>
+    </div>
+  </div>
+  <div class="fs-data"><div class="fs-pct">4%</div><div class="fs-time">0.0s</div></div>
+  <div class="fs-ch mono"></div>${sparks}
+  <h2 class="fs-title" role="status">${FS_HEAD[0]}</h2>
   <div class="fs-link"><span class="mono">ACCOUNT</span><div class="fs-wire"><i></i><i></i><i></i></div><span class="mono">FINANCE</span></div>
   <div class="fs-steps">${FS_STEPS.map(x=>`<div><i></i><span>${x}</span></div>`).join('')}</div>
   <p class="fs-tip"></p><div class="fs-score mono"></div></div>`}
