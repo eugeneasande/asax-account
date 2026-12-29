@@ -38,7 +38,7 @@ const st=document.createElement('style');st.id='ax-fit-css';st.textContent=css;d
 
 /* 3. content always starts below the (possibly wrapped) header, measured live */
 const h=document.querySelector('header'),mn=document.getElementById('app');
-function pad(){if(!h||!mn)return;mn.style.setProperty('padding-top',Math.ceil(h.getBoundingClientRect().bottom+16)+'px','important')}
+function pad(){if(!h||!mn)return;if(document.body.classList.contains('pay-app')&&innerWidth<=700){mn.style.setProperty('padding-top','0px','important');return}mn.style.setProperty('padding-top',Math.ceil(h.getBoundingClientRect().bottom+16)+'px','important')}
 
 /* 4. last-resort guard: anything still wider than the screen gets clamped */
 let T=0;

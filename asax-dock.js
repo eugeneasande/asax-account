@@ -315,6 +315,7 @@ body.axd .ec-l,body.axd .ec-r{min-height:0;max-height:none;height:100%}
   /* asax-fit.js writes the padding inline with !important, so this has to do the same */
   function pad() {
     const main = q('#app'); if (!main || !mode || mini()) return;
+    if (document.body.classList.contains('pay-app') && innerWidth <= 700) { if (main.style.getPropertyValue('padding-top') !== '0px') main.style.setProperty('padding-top', '0px', 'important'); return }
     const top = zen ? 'calc(14px + env(safe-area-inset-top,0px))' : 'calc(52px + env(safe-area-inset-top,0px))';
     document.documentElement.style.setProperty('--axd-top', zen ? '14px' : '52px');
     if (main.style.getPropertyValue('padding-top') !== top) main.style.setProperty('padding-top', top, 'important');
