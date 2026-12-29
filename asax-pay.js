@@ -940,8 +940,8 @@ function bkSheet(kind){if(!FIN.pin||!FIN.data)return bad('ASAX Pay is locked','U
   if(kind==='hub'){const g=(t,L)=>`<h3 class="pay-sec">${t}</h3><div class="bk-acts">${L.map(payTile).join('')}</div>`;
     return paySheet(g('Mobile money',['mpesa','topup','withdraw'])+g('ASAX Pay',['send','till','receive','request'])+g('More',(loanOk()?['loan','forex']:['forex']).concat(ACT_ORDER.filter(k=>!['send','till','mpesa','topup','receive','request','withdraw','earn','insights','business','alerts','loan','forex','card','volt'].includes(k)))))}
   const u=(PS.home&&PS.home.unread)||0;
-  const row=(t,f,i)=>`<button type="button" class="bk-row" onclick="${f}">${PI[i]}<span>${t}</span>${PI.go}</button>`;
-  paySheet(row('Insights and statement',"payView('insights')",'insights')+row('Alerts'+(u?' ('+u+')':''),"payView('alerts')",'alerts')+row('My business',"payView('business')",'business')+row('Earn',"payView('earn')",'earn')+row('Update app','payUpdate(this)','clock')+row('Lock ASAX Pay','finLock()','x')+`<a class="bk-row" href="${FIN_HOME}/" target="_blank" rel="noopener">${PI.send}<span>Open ASAX FINANCE</span>${PI.go}</a>`)}
+  const row=(t,f,i,b)=>`<button type="button" class="bk-row${b?' alert-row':''}" onclick="${f}">${PI[i]}<span style="flex:1;min-width:0">${t}</span>${b?`<em class="pay-badge">${b>9?'9+':b}</em>`:''}${PI.go}</button>`;
+  paySheet(row('Insights and statement',"payView('insights')",'insights')+row('Alerts',"payView('alerts')",'alerts',u)+row('My business',"payView('business')",'business')+row('Earn',"payView('earn')",'earn')+row('Update app','payUpdate(this)','clock')+row('Lock ASAX Pay','finLock()','x')+`<a class="bk-row" href="${FIN_HOME}/" target="_blank" rel="noopener">${PI.send}<span>Open ASAX FINANCE</span>${PI.go}</a>`)}
 /* Forex: indicative mid-market rates. Coinbase first, open.er-api.com (daily) as backup. */
 const FX_CUR=['KES','USD','EUR','GBP','UGX','TZS','RWF','ZAR','AED','CNY','INR','JPY'];
 const FX={r:null,at:0,src:'',busy:false,err:false,from:'USD',to:'KES',amt:'1',timer:0};
@@ -986,7 +986,7 @@ document.head.insertAdjacentHTML('beforeend',`<style id="asax-bank-css">
 
 .bk-dock{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:20;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:14px;padding:6px;border-radius:22px;border:1px solid var(--rim-hi);background:var(--surface);box-shadow:0 12px 30px -14px rgba(0,0,0,.7)}
 .bk-dock button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;border:0;border-radius:16px;background:none;color:var(--text-2);font-family:inherit;font-size:10.5px;cursor:pointer}.bk-dock button.on{color:var(--lumen);background:rgba(127,127,140,.14)}
-.bk-row{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;padding:15px 2px;border:0;border-bottom:1px solid var(--rim);background:none;color:var(--text);font:inherit;text-align:left;text-decoration:none;cursor:pointer}.bk-row span{flex:1}
+.bk-row{position:relative;display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;padding:15px 2px;border:0;border-bottom:1px solid var(--rim);background:none;color:var(--text);font:inherit;text-align:left;text-decoration:none;cursor:pointer}.bk-row span{flex:1}.bk-row.alert-row span{color:var(--danger);font-weight:600}.bk-row.alert-row .pay-badge{position:relative;right:auto;top:auto}
 .bk-out{font:600 clamp(22px,7vw,30px) var(--mono);margin-top:14px;overflow-wrap:anywhere}.bk-swap{display:block;margin:12px auto 0}
 
 @media(max-width:360px){html .pd>.card.bk-main{padding:12px!important}}
