@@ -61,6 +61,13 @@ function tl(L,p){const evs=p.group?[]:E.calls.filter(c=>c.peer&&c.peer.uid===p.u
 function typeB(on){const m=$$('#ecm');if(!m)return;const b=$$('#ectb');if(on&&!b){const near=m.scrollHeight-m.scrollTop-m.clientHeight<140;m.insertAdjacentHTML('beforeend','<div class="ec-ty" id="ectb"><i></i><i></i><i></i></div>');if(near)m.scrollTop=m.scrollHeight}else if(!on&&b)b.remove()}
 function infoPanel(){const p=E.peer;if(!p)return '';const L=E.msgs[p.uid]||[],v=L.filter(m=>m.type==='voice').length,cl=E.calls.filter(c=>c.peer&&c.peer.uid===p.uid).length;
   return `<aside class="ec-i" id="eci2">${av(p,96)}<h3>${esc(nm(p))}</h3><p>${esc(hdrTxt(p))}</p>${p.group?`<button class="ec-ib go" onclick="Echo.ginfo()" aria-label="Group info">${ic('users',18)}</button>`:`<div class="acts"><button class="ec-ib" onclick="Echo.call('${p.uid}','voice')" aria-label="Voice call">${ic('phone',18)}</button><button class="ec-ib" onclick="Echo.call('${p.uid}','video')" aria-label="Video call">${ic('cam',18)}</button></div>${p.dial?`<div class="kv"><span class="mono">ECHO NUMBER</span>${esc(p.dial)}</div>`:''}<div class="kv"><span class="mono">SHARED</span>${v} voice note${v===1?'':'s'} · ${cl} call${cl===1?'':'s'}</div>`}</aside>`}
+let _top=0;
+function fitM(el){if(!el)return;const r=document.documentElement.style;
+  if(!isM()){r.removeProperty('--ectop');r.removeProperty('--ecbot');_top=0;return}
+  if(!_top&&!el.classList.contains('in')){if(scrollY)scrollTo(0,0);const h=$$('.sechead');_top=Math.round(Math.max(56,Math.min(h?h.getBoundingClientRect().bottom+6:96,innerHeight*.4)));r.setProperty('--ectop',_top+'px')}
+  let b=0;document.querySelectorAll('#nav,nav,[id*=dock],[class*=dock],[class*=bottom],[class*=tabbar]').forEach(n=>{if(n.closest('#echo,#ecall'))return;const cs=getComputedStyle(n);if(cs.position!=='fixed'||cs.display==='none'||cs.visibility==='hidden')return;const q=n.getBoundingClientRect();if(q.height>0&&q.height<170&&q.bottom>=innerHeight-4&&q.top>innerHeight*.5)b=Math.max(b,q.height)});
+  r.setProperty('--ecbot',b+'px')}
+['resize','orientationchange'].forEach(ev=>addEventListener(ev,()=>{const e=$$('#echo');if(e){_top=0;setTimeout(()=>fitM(e),150)}}));
 addEventListener('popstate',()=>{if(E.peer&&$$('#echo')){E.peer=null;draw()}});
 if(window.visualViewport){const f=()=>{const r=document.documentElement.style;r.setProperty('--ecvh',visualViewport.height+'px');r.setProperty('--ecvt',visualViewport.offsetTop+'px');const m=$$('#ecm'),a=document.activeElement;if(m&&a&&a.id==='eci')m.scrollTop=m.scrollHeight};visualViewport.addEventListener('resize',f);visualViewport.addEventListener('scroll',f);f()}
 
@@ -154,7 +161,7 @@ const css2=document.createElement('style');css2.textContent=`
 .ec-ios .ec-ms,.ec-ios .ec-sc,.ec-and .ec-ms{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 @keyframes ecin{from{transform:translateX(28px);opacity:0}}
 @media(max-width:860px){
-#echo{display:block;height:calc(100dvh - 190px)}.ec-l,.ec-r{height:100%;border-radius:18px}
+#echo:not(.in){display:block;position:fixed;left:10px;right:10px;top:var(--ectop,110px);bottom:calc(var(--ecbot,0px) + env(safe-area-inset-bottom,0px) + 8px);height:auto;min-height:0;z-index:20}.ec-l,.ec-r{height:100%;border-radius:18px}
 .ec-tabs{order:3;border-bottom:0;border-top:1px solid var(--rim);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
 .ec-tabs button{flex-direction:column;gap:3px;font-size:11px;border-radius:14px;padding:7px 4px}
 #echo.in{height:auto;min-height:0}
@@ -194,7 +201,7 @@ function draw(){const el=$$('#echo');if(!el||!E.prof||!E.prof.username)return;el
   const un=E.convos.reduce((a,c)=>a+(c.unread||0),0);
   el.innerHTML=`<div class="ec-l"><div class="ec-me">${av(Object.assign({},ME,{online:true}),44)}<div style="flex:1;min-width:0"><b>@${esc(E.prof.username)}</b><span>ECHO ${esc(E.prof.dial||'')}</span></div></div>
   <div class="ec-tabs">${[['chats','chat','Chats'+(un?' · '+un:'')],['calls','phone','Calls'],['dial','dial','Dial']].map(t=>`<button class="${E.tab===t[0]?'on':''}" onclick="Echo.tab('${t[0]}')">${ic(t[1],16)}${t[2]}</button>`).join('')}</div>
-  <div class="ec-sc" id="ecl">${left()}</div></div><div class="ec-r" id="ecr">${right()}</div>${infoPanel()}`;plat(el);
+  <div class="ec-sc" id="ecl">${left()}</div></div><div class="ec-r" id="ecr">${right()}</div>${infoPanel()}`;plat(el);fitM(el);setTimeout(()=>fitM($$('#echo')),800);
   hydratePhotos();const m=$$('#ecm');if(m)m.scrollTop=m.scrollHeight}
 function left(){
   if(E.tab==='chats'){
