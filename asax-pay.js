@@ -258,6 +258,8 @@ const PV_KINDS=['request','earn','insights','business','alerts'],ACT_ORDER=['sen
 function payTile(k){const u=(PS.home&&PS.home.unread)||0,f=k==='forex'?'fxOpen()':PV_KINDS.indexOf(k)>=0?`payView('${k}')`:`payOpen('${k}')`;
   return `<button type="button" onclick="${f}"><i>${PI[k]}</i><span>${PK_TITLE[k]}</span>${k==='alerts'&&u?`<em class="pay-badge">${u>9?'9+':u}</em>`:''}</button>`}
 function payActions(){return `<div class="bk-q">${['send','till','mpesa','topup'].map(payTile).join('')}</div>`}
+/* The dashboard builds its own four tiles, so add-on scripts that wrap payActions() can't change them */
+function bkQuick(){return `<div class="bk-q">${['send','till','mpesa','topup'].map(k=>`<button type="button" onclick="payOpen('${k}')"><i>${PI[k]}</i><span>${PK_TITLE[k]}</span></button>`).join('')}</div>`}
 function earnSum(){const e=EC.data;if(!e)return `<span class="s">${EC.err?'Could not load · tap to open':'Loading your locked funds…'}</span>`;
   const a=(e.stakes||[]).filter(x=>x.status==='active');if(!a.length)return '<span class="s">Nothing locked yet · tap to start earning</span>';
   const sum=k=>a.reduce((n,x)=>n+(+x[k]||0),0),acc=sum('acc'),d=Math.max(0,Math.ceil((Math.min(...a.map(x=>+new Date(x.end)))-Date.now())/864e5));
@@ -506,7 +508,7 @@ import(SOLID_URL).then(m=>{SOL=m;[DS,SETDS]=m.createSignal(null,{equals:false});
 function agLoad(){return AGP||(AGP=new Promise((res,rej)=>{if(window.agGrid)return res(window.agGrid);const s=document.createElement('script');s.src=AG_URL;s.onload=()=>res(window.agGrid);s.onerror=()=>{AGP=null;s.remove();rej(new Error('grid'))};document.head.appendChild(s)}))}
 function dashSync(){const d=FIN.data;if(!SOL||!d)return;const now=Date.now();let tin=0,tout=0;
   for(const t of d.tx){if(txSt(t)!=='done'||now-t.d>=2592e6)continue;if(txIn(t))tin+=+t.amt||0;else tout+=+t.amt||0}
-  SETDS({bal:+d.bal||0,tx:d.tx,tin,tout,hide:FHIDE,tab:FTAB,spin:!!FIN.spin,when:'Updated '+ago(FIN.at),hi:bkHi(),who:bkWho(),ck:ckStrip(),acts:payActions(),earn:earnSum(),unread:(PS.home&&PS.home.unread)||0})}
+  SETDS({bal:+d.bal||0,tx:d.tx,tin,tout,hide:FHIDE,tab:FTAB,spin:!!FIN.spin,when:'Updated '+ago(FIN.at),hi:bkHi(),who:bkWho(),ck:ckStrip(),acts:bkQuick(),earn:earnSum(),unread:(PS.home&&PS.home.unread)||0})}
 function dashAttach(){const h=document.getElementById('payd');if(!h||!SOL||!FIN.data)return;if(!DASH)dashBuild();if(DASH&&DASH.el.parentNode!==h)h.replaceChildren(DASH.el)}
 function dashDrop(){const D=DASH;if(!D)return;DASH=null;D.dead=true;txExpand(false,D);cancelAnimationFrame(D.raf);if(D.dispose)D.dispose();if(D.grid)D.grid.destroy();D.el.remove();if(SETDS)SETDS(null)}
 function txExpand(on,D){D=D||DASH;let o=document.getElementById('pdx');
@@ -931,7 +933,7 @@ const BKI={house:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z
 function bkHome(){txExpand(false);const e=document.getElementById('payd');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}
 function bkSheet(kind){if(!FIN.pin||!FIN.data)return bad('ASAX Pay is locked','Unlock it first');PX={kind,step:'show',err:''};
   if(kind==='hub'){const g=(t,L)=>`<h3 class="pay-sec">${t}</h3><div class="bk-acts">${L.map(payTile).join('')}</div>`;
-    return paySheet(g('Mobile money',['mpesa','topup','withdraw'])+g('ASAX Pay',['send','till','receive','request'])+g('More',loanOk()?['loan','forex']:['forex']))}
+    return paySheet(g('Mobile money',['mpesa','topup','withdraw'])+g('ASAX Pay',['send','till','receive','request'])+g('More',(loanOk()?['loan','forex']:['forex']).concat(ACT_ORDER.filter(k=>!['send','till','mpesa','topup','receive','request','withdraw','earn','insights','business','alerts','loan','forex','card','volt'].includes(k)))))}
   const u=(PS.home&&PS.home.unread)||0;
   const row=(t,f,i)=>`<button type="button" class="bk-row" onclick="${f}">${PI[i]}<span>${t}</span>${PI.go}</button>`;
   paySheet(row('Insights and statement',"payView('insights')",'insights')+row('Alerts'+(u?' ('+u+')':''),"payView('alerts')",'alerts')+row('My business',"payView('business')",'business')+row('Earn',"payView('earn')",'earn')+row('Update app','payUpdate(this)','clock')+row('Lock ASAX Pay','finLock()','x')+`<a class="bk-row" href="${FIN_HOME}/" target="_blank" rel="noopener">${PI.send}<span>Open ASAX FINANCE</span>${PI.go}</a>`)}
@@ -1117,8 +1119,8 @@ html .pd .bk-id button{border:0;border-radius:10px;padding:4px 10px;background:r
 html .pd .bk-card .bk-bal{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;background:rgba(0,0,0,.28)}
 html .pd .bk-bal>span{font-size:13px;color:rgba(255,255,255,.75);white-space:nowrap}
 html .pd .bk-card .bk-bal .pd-bal{margin:0!important;padding-right:2px;font-size:clamp(18px,5.2vw,24px)!important;font-weight:700;color:#fff!important;white-space:nowrap;font-variant-numeric:tabular-nums}
-html .pd .bk-meta{display:flex;align-items:center;gap:8px;padding:11px 16px}html .pd .bk-meta .pd-when{flex:1;margin:0;font-size:12.5px;color:rgba(255,255,255,.65)}
-html .pd .bk-sheet{background:#fff;color:#141923;border-radius:28px 28px 0 0;padding:14px 16px calc(108px + env(safe-area-inset-bottom));--text:#141923;--text-2:#4b5563;--text-3:#6b7280;--rim:#e6ebf0;--rim-hi:#cfd8e0;--lumen:#0e7c7b;--ok:#0f9d58}
+html .pd .bk-meta{display:flex;align-items:center;gap:8px;padding:11px 16px 39px}html .pd .bk-meta .pd-when{flex:1;margin:0;font-size:12.5px;color:rgba(255,255,255,.65)}
+html .pd .bk-sheet{position:relative;margin-top:-28px;background:#fff;color:#141923;border-radius:28px 28px 0 0;padding:14px 16px calc(108px + env(safe-area-inset-bottom));--text:#141923;--text-2:#4b5563;--text-3:#6b7280;--rim:#e6ebf0;--rim-hi:#cfd8e0;--lumen:#0e7c7b;--ok:#0f9d58}
 html .pd .bk-sheet .ck{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:12px;margin:0;padding:12px 14px;background:#f6f8fa;border:1px solid #e6ebf0;border-radius:18px}
 html .pd .bk-sheet .ck-l{display:flex;align-items:center;gap:12px;min-width:0}
 html .pd .bk-sheet .ck-ic{flex:none;width:38px;height:38px;border-radius:11px;background:#fff;border:1px solid #e6ebf0;color:#141923}
