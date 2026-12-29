@@ -519,7 +519,7 @@ window.addEventListener('popstate',()=>txExpand(false));window.addEventListener(
 function dashBuild(){if(!DS())dashSync();const el=document.createElement('div');el.className='pd pd-in';setTimeout(()=>el.classList.remove('pd-in'),900);
   el.innerHTML=`<div class="card wal bk-main">
   <div class="bk-hero"><div class="bk-head"><div data-b="hi"></div><button type="button" class="bk-pill" onclick="fxOpen()">Forex</button></div>
-  <div class="bk-card"><div class="bk-ct"><div class="bk-logo">${PL}</div><span>Kian account</span><button type="button" class="bk-ib" data-b="eye" aria-label="Show or hide balance" onclick="finEye()"></button></div>
+  <div class="bk-card"><div class="bk-ct"><div class="bk-logo">${PL}</div><span>Kian account</span><em class="bk-fin" title="ASAX FINANCE connected"><i></i>Finance connected</em><button type="button" class="bk-ib" data-b="eye" aria-label="Show or hide balance" onclick="finEye()"></button></div>
   <div data-b="who"></div><div class="bk-bal"><span>Available balance</span><div class="stat pd-bal" data-b="bal"></div></div></div>
   <div class="bk-meta"><div class="pd-when" data-b="when"></div><button type="button" class="bk-pill" data-b="ref" onclick="finRefresh()">${BKI.ref}Refresh</button><button type="button" class="bk-pill" onclick="finLock()">${BKI.lock}Lock</button></div></div></div>
   <div class="bk-sheet"><div data-b="ck"></div><div data-b="acts"></div>
@@ -931,8 +931,7 @@ const bkHi=()=>{const w=(bkName()||'there').trim().split(/\s+/);return `<i class
 const bkWho=()=>{const id=bkUser().payId;return `<div class="bk-name">${esc(bkName()||'ASAX PAY')}</div><div class="bk-id">${id?`<span>Pay ID ${esc(fmtPayId(id))}</span><button type="button" data-v="${esc(id)}" onclick="copy(this.dataset.v,this)">Copy</button>`:'<span>Loading Pay ID…</span>'}</div>`};
 const BKI={house:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>',swap:'<svg viewBox="0 0 24 24"><path d="M8 20V4L4 8M16 4v16l4-4"/></svg>',wallet:'<svg viewBox="0 0 24 24"><path d="M4 7a2 2 0 012-2h12v4M4 7v10a2 2 0 002 2h14V9H6a2 2 0 01-2-2zM16 14h.01"/></svg>',trend:'<svg viewBox="0 0 24 24"><path d="M4 17l6-6 4 4 6-8M15 7h5v5"/></svg>',ref:'<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5"/></svg>',lock:'<svg viewBox="0 0 24 24"><path d="M6 11h12v9H6zM9 11V8a3 3 0 016 0v3"/></svg>'};
 function bkHome(){txExpand(false);window.scrollTo({top:0,behavior:'smooth'})}
-function payShell(){const on=!!(DASH&&!DASH.dead&&document.getElementById('payd'));document.body.classList.toggle('pay-app',on);const d=document.getElementById('bkdock');if(d)d.hidden=!on;const h=document.querySelector('header'),r=on&&h&&h.getBoundingClientRect();
-  if(r&&r.height&&window.scrollY<5)document.body.style.setProperty('--paytop',Math.round(r.bottom+10)+'px')}
+function payShell(){const on=!!(DASH&&!DASH.dead&&document.getElementById('payd'));document.body.classList.toggle('pay-app',on);const d=document.getElementById('bkdock');if(d)d.hidden=!on}
 new MutationObserver(payShell).observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
 function bkSheet(kind){if(!FIN.pin||!FIN.data)return bad('ASAX Pay is locked','Unlock it first');PX={kind,step:'show',err:''};
   if(kind==='hub'){const g=(t,L)=>`<h3 class="pay-sec">${t}</h3><div class="bk-acts">${L.map(payTile).join('')}</div>`;
@@ -1163,16 +1162,19 @@ html #bkdock.drag .bk-lens{border:1px solid rgba(255,255,255,.5);background:line
 #bkdock button:last-of-type svg{stroke-width:3.2}
 #bkdock .bk-dot{position:absolute;top:3px;right:22%;min-width:17px;height:17px;border-radius:9px;background:#d93025;color:#fff;font:700 10px/17px sans-serif;text-align:center}
 #bkdock .bk-dot[hidden]{display:none}
+.bk-fin{display:flex;align-items:center;gap:6px;font-style:normal;font-size:11.5px;color:rgba(255,255,255,.75);white-space:nowrap}.bk-fin i{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80}
 .fin-chip{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:10px 14px;border:1px solid var(--rim);border-radius:99px;background:var(--surface);font-size:12.5px;white-space:nowrap;overflow:hidden}
 .fin-chip i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);flex:none}.fin-chip span{margin-left:auto;color:var(--text-3);overflow:hidden;text-overflow:ellipsis}
 .pay-app{overscroll-behavior-y:none}
 .pd .bk-sheet{--tl:#3fd0c9}[data-theme=light] .pd .bk-sheet,[data-theme=light] #bkdock{--tl:#0e7c7b}
 @media(max-width:700px){
- html body.pay-app main{width:100%;padding:0}
- html body.pay-app main .sechead{display:none}
+ html body.pay-app main{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important}
+ html body.pay-app main .sechead,html body.pay-app .fin-chip{display:none!important}
+ html body.pay-app::after{background:#0b2244}
  html body.pay-app .view{animation:none;transform:none}
- html body.pay-app .fin-chip{margin:0;padding:var(--paytop,calc(env(safe-area-inset-top,0px) + 76px)) 20px 0;border:0;border-radius:0;background:#0b2244;color:#fff}
- html body.pay-app .fin-chip span{color:rgba(255,255,255,.65)}
+ html body.pay-app .view{margin:0!important;padding:0!important}
+ html body.pay-app .pd{margin-top:0!important}
+ html body.pay-app .bk-head{padding-top:calc(env(safe-area-inset-top,0px) + 68px)!important}
  html body.pay-app .pd>.card.bk-main{overflow:visible;background:var(--void)!important}
  html body.pay-app .bk-hero{position:sticky;top:0;z-index:0;padding-bottom:1px;background:linear-gradient(170deg,#0b2244 0%,#0d4b5e 55%,#0e7c7b 100%);color:#fff}
  html body.pay-app .bk-sheet{z-index:1;min-height:70vh;box-shadow:0 -10px 30px -12px rgba(0,0,0,.4)}
