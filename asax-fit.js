@@ -18,6 +18,7 @@ img,video,canvas{max-width:100%}.code{max-width:100%}
 .ax-fit{max-width:100%!important;box-sizing:border-box}
 .otp{flex-wrap:nowrap}.otp input{flex:1 1 0;min-width:0;width:auto;max-width:48px}
 @media(max-width:600px){input,textarea,select{font-size:16px}}
+@media(max-width:700px){#hdrChip{display:none!important}}
 @media(max-width:480px){
  #hdrChip{display:none}
  header{width:calc(100% - 12px)!important;padding:7px 8px!important;border-radius:20px!important}
