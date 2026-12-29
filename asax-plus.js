@@ -10,6 +10,7 @@ const css=document.createElement('style');css.textContent=`
 #axp-sheet{top:54px;padding:12px;max-height:72vh;overflow:auto}#axp-sheet input,#axp-sheet textarea,#axp-sheet select{width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:12px;border:1px solid #333;background:#111;color:#fff;font:inherit}
 .axp-row{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #ffffff14;color:inherit;padding:10px 4px;cursor:pointer}.axp-row small{display:block;color:#8d93a1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 body.axp-blur .axp-s,body.axp-blur .axp-row small,body.axp-blur [class*=bal],body.axp-blur [class*=snip],body.axp-blur [class*=prev],body.axp-blur [class*=amt]{filter:blur(6px)!important;user-select:none}
+body.axp-blur .pd .axp-s,body.axp-blur .pd [class*=bal],body.axp-blur .pd [class*=amt],body.axp-blur .pd [class*=snip],body.axp-blur .pd [class*=prev]{filter:none!important;user-select:text!important}
 @keyframes axp{from{opacity:0;transform:translateX(-50%) translateY(-14px) scale(.85)}}@keyframes axf{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){#axp-live,#axp-sheet,#axp-live i{animation:none}}`;css.textContent+=`.axp-bar{display:grid!important;grid-template-columns:repeat(4,1fr)}.axp-bar button{display:flex;flex-direction:column;align-items:center;gap:6px}.axp-x{display:flex;margin:0 0 8px auto;border:0;border-radius:99px;padding:6px;background:#23262d;color:#fff;cursor:pointer}`;document.head.append(css);
 
@@ -66,7 +67,7 @@ function quick(){open('<textarea rows="3" placeholder="Jot a note or reply…"><
 
 /* privacy blur */
 function blur(on){document.body.classList.toggle('axp-blur',on);try{localStorage.setItem('asax_blur',on?'1':'')}catch(e){}tag()}
-function tag(){document.querySelectorAll('#app *,#axd *').forEach(e=>{if(!e.children.length&&/(KES|KSh|USD|\$|€|£)\s?\d/i.test(e.textContent))e.classList.add('axp-s')})}
+function tag(){document.querySelectorAll('#app *,#axd *').forEach(e=>{if(!e.children.length&&!e.closest('.pd')&&/(KES|KSh|USD|\$|€|£)\s?\d/i.test(e.textContent))e.classList.add('axp-s')})}
 try{if(localStorage.getItem('asax_blur'))document.body.classList.add('axp-blur')}catch(e){}
 
 /* buttons: inside the capsule, plus a floating one on pages without it */
