@@ -5,7 +5,6 @@ const J=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){retur
 const x=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let q='',edit=false,apFilter='',apView='grid';
 const state=()=>Object.assign({n:{},total:0,days:[],hide:false},J('asax_apps_learn',{}));
-const GROUPS=[['Talk to people',/mail|echo|chat|message|call/i],['Manage money',/pay|financ|money|ledger|wallet|invoice|receipt/i],['Plan and explore',/./]];
 const css=document.createElement('style');css.textContent=`
 /* ── ASAX Apps — professional launcher ── */
 .apps-wrap{max-width:920px;margin:0 auto;padding-bottom:114px}
@@ -96,7 +95,7 @@ function body(){const{s,p,all,top}=ranked(),k=q.trim().toLowerCase(),st=state(),
   return h;
  }
  if(!fresh&&st.total){const r=axJ('asax_apps_recent',[]).map(id=>all.find(a=>a.id===id)).filter(Boolean).slice(0,6);if(r.length)h+=section('Continue',r.length,grid(r));}
- const seen=new Set();GROUPS.forEach(([t,re])=>{const l=all.filter(a=>!seen.has(a.id)&&re.test(a.id+' '+a.name+' '+(a.cat||'')));l.forEach(a=>seen.add(a.id));if(l.length)h+=section(t,l.length,grid(l));});
+ const cats={};all.forEach(a=>{cats[a.cat]=(cats[a.cat]||0)+1});Object.keys(cats).sort().forEach(c=>{const l=all.filter(a=>a.cat===c);if(l.length)h+=section(c,l.length,grid(l));});
  return h+(fresh?`<div style="text-align:center;margin-top:12px"><button type="button" class="apps-pill" onclick="AXA.guide(false)">Show getting started</button></div>`:'');
 }
 RV.apps=()=>{const{top}=ranked(),P=J('asax_apps_pins',[]),all=appsAll();
