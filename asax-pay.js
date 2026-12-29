@@ -1184,9 +1184,20 @@ html #bkdock .bk-dot{top:0;right:24%;min-width:15px;height:15px;font-size:9px;li
  html body.pay-app .view{animation:none;transform:none}
  html body.pay-app .view{margin:0!important;padding:0!important}
  html body.pay-app .pd{margin-top:0!important}
- html body.pay-app .bk-head{padding-top:calc(env(safe-area-inset-top,0px) + 52px)!important}
+ html body.pay-app .bk-head{padding-top:var(--herotop,calc(env(safe-area-inset-top,0px) + 14px))!important}
  html body.pay-app .pd>.card.bk-main{overflow:visible;background:var(--void)!important}
  html body.pay-app .bk-hero{position:sticky;top:0;z-index:0;padding-bottom:1px;background:linear-gradient(170deg,#0b2244 0%,#0d4b5e 55%,#0e7c7b 100%);color:#fff}
  html body.pay-app .bk-sheet{z-index:1;min-height:70vh;box-shadow:0 -10px 30px -12px rgba(0,0,0,.4)}
 }
 </style>`);
+
+
+/* ───── greeting height: sit just under whatever floats at the top (the ASAX Pay pill), or right at the top if nothing does ───── */
+function payTop(){if(!document.body.classList.contains('pay-app'))return;let bottom=0;
+  for(const y of [24,48,72,96])for(const el of document.elementsFromPoint(innerWidth/2,y)){
+    let n=el;while(n&&n!==document.body&&getComputedStyle(n).position!=='fixed')n=n.parentElement;
+    if(!n||n===document.body||n===document.documentElement)continue;
+    const r=n.getBoundingClientRect();if(r.height<=120&&r.top<100)bottom=Math.max(bottom,r.bottom)}
+  if(bottom)document.body.style.setProperty('--herotop',Math.round(bottom+8)+'px');else document.body.style.removeProperty('--herotop')}
+setInterval(payTop,700);
+new MutationObserver(()=>requestAnimationFrame(payTop)).observe(document.body,{attributes:true,attributeFilter:['class']});
