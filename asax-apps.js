@@ -40,17 +40,13 @@ const css=document.createElement('style');css.textContent=`
 .apps-empty{padding:46px 16px;text-align:center;color:var(--text-2)}
 .apps-empty b{display:block;color:var(--text);font-size:16px;margin-bottom:6px;letter-spacing:-.01em}
 .apps-empty p{font-size:14px;max-width:260px;margin:0 auto}
-.apps-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:120;display:flex;gap:10px;padding:10px 14px;border-radius:26px;background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--rim);box-shadow:0 14px 36px -14px rgba(0,0,0,.6)}
-.apps-dock button{width:46px;height:46px;border-radius:12px;border:0;background:rgba(255,255,255,.07);color:var(--text);cursor:pointer;display:grid;place-items:center;transition:.3s var(--ease);position:relative}
-.apps-dock button:hover{background:rgba(255,255,255,.13);transform:translateY(-2px)}
-.apps-dock button .apps-badge{top:8px;right:8px}
 .apps-view{display:flex;align-items:center;gap:6px}
 .apps-view button{width:34px;height:34px;border-radius:9px;border:1px solid var(--rim);background:rgba(255,255,255,.04);color:var(--text-2);cursor:pointer;display:grid;place-items:center;font-size:15px;transition:.3s var(--ease)}
 .apps-view button.on{background:var(--grad);border-color:var(--rim-hi);color:var(--lumen)}
 .apps-pill{border:0;border-radius:10px;padding:7px 16px;background:rgba(255,255,255,.1);color:var(--text);font:600 12.5px var(--sans);cursor:pointer;transition:.3s var(--ease)}
 .apps-pill:hover{background:rgba(255,255,255,.16)}
 @media(max-width:640px){.apps-wrap{width:100%;padding:0 12px}.apps-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}}
-@media(prefers-reduced-motion:reduce){.apps-tile,.apps-dock button{transition:none}}
+@media(prefers-reduced-motion:reduce){.apps-tile{transition:none}}
 `;document.head.append(css);
 css.textContent+=`body #mini{padding-top:0!important}
 .ap-md{order:9;flex:none;display:flex;gap:8px;align-items:center;justify-content:safe center;overflow-x:auto;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:#000;color:#fff;position:relative;z-index:7}
@@ -107,7 +103,7 @@ RV.apps=()=>{const{top}=ranked(),P=J('asax_apps_pins',[]),all=appsAll();
   <div class="apps-search">${AXI.q}<input id="axQ" type="text" inputmode="search" placeholder="Search apps" value="${x(q)}" oninput="AXA.search(this.value)" aria-label="Search apps"></div>
   <div class="apps-bar">${chips.map(c=>`<button type="button" class="apps-chip${apFilter===c[0]?' on':''}" style="--c:${appClr({id:c[0]||'all'})}" onclick="axFilter('${c[0]}')">${x(c[1])}<em>${c[2]}</em></button>`).join('')}<div class="apps-view"><button type="button" class="${apView==='grid'?'on':''}" onclick="axView('grid')" aria-label="Grid view">${AXI.grid}</button><button type="button" class="${apView==='list'?'on':''}" onclick="axView('list')" aria-label="List view">${AXI.list}</button></div></div>
   <div id="apb">${body()}</div>
- </div><nav class="apps-dock" aria-label="Favourite apps">${top.slice(0,4).map(a=>`<button type="button" aria-label="${x(a.name)}" ${call('open',a.id)}>${appIc(a,40)}${badge(a)}</button>`).join('')}</nav></div>`;
+ </div></div>`;
 };
 
 new MutationObserver(()=>{const c=document.querySelector('#mini .mn-cap:not([data-name])'),f=document.getElementById('mnF');if(c&&f)c.dataset.name=f.title;miniDock()}).observe(document.body,{childList:true,subtree:true});
