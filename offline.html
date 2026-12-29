@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Offline · ASAX ACCOUNT</title>
+<meta name="theme-color" content="#0c0d10">
+<link rel="icon" type="image/svg+xml" href="/icons/asax-account.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<style>
+:root{--void:#0c0d10;--text:#eceef2;--text-2:#a3a8b5;--text-3:#6c7280;--rim:rgba(255,255,255,.1);--ok:#9be6b4;--warn:#ffd98a;--card:linear-gradient(180deg,#171920,#121318)}
+@media (prefers-color-scheme:light){:root{--void:#f3f4f8;--text:#14161b;--text-2:#4b5161;--text-3:#7b8191;--rim:rgba(15,20,35,.12);--warn:#a96a00;--card:linear-gradient(180deg,#fff,#f6f7fa)}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--void);color:var(--text);font:400 15px/1.55 'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;display:grid;place-items:center;padding:24px env(safe-area-inset-right) 24px env(safe-area-inset-left);
+  background-image:radial-gradient(60% 40% at 50% -10%,rgba(150,165,215,.16),transparent 70%),linear-gradient(rgba(127,127,140,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(127,127,140,.07) 1px,transparent 1px);background-size:auto,56px 56px,56px 56px}
+main{width:min(420px,100%);text-align:center;background:var(--card);border:1px solid var(--rim);border-radius:24px;padding:36px 28px 30px;box-shadow:0 24px 60px -28px rgba(0,0,0,.6)}
+img.logo{width:84px;height:84px;border-radius:24px;filter:drop-shadow(0 14px 28px rgba(0,0,0,.4))}
+.st{display:inline-flex;align-items:center;gap:8px;margin:22px 0 14px;padding:4px 12px;border-radius:999px;border:1px solid var(--rim);font-size:12px;color:var(--text-2)}
+.st i{width:8px;height:8px;border-radius:50%;background:var(--warn);box-shadow:0 0 10px var(--warn)}
+.st.on i{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+h1{font-size:26px;font-weight:650;letter-spacing:-.03em;line-height:1.15}
+p{color:var(--text-2);margin-top:10px}
+.row{display:flex;flex-direction:column;gap:10px;margin-top:26px}
+a.btn,button.btn{display:block;width:100%;padding:13px 18px;border-radius:13px;border:1px solid var(--rim);background:transparent;color:var(--text);font:600 14.5px inherit;font-family:inherit;text-decoration:none;cursor:pointer;transition:transform .15s}
+a.btn:active,button.btn:active{transform:scale(.98)}
+button.primary{background:linear-gradient(180deg,#fafbfd,#cfd3dc);color:#0c0d10;border-color:transparent}
+@media (prefers-color-scheme:light){button.primary{background:linear-gradient(180deg,#2b2e38,#14161b);color:#fff}}
+small{display:block;margin-top:20px;color:var(--text-3);font-size:12.5px}
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="/icons/asax-account.svg" alt="ASAX ACCOUNT" width="84" height="84">
+  <div class="st" id="st"><i></i><span id="stt">No connection</span></div>
+  <h1>You're offline</h1>
+  <p>This page isn't saved on your device yet. Reconnect and it will load by itself.</p>
+  <div class="row">
+    <button class="btn primary" id="retry" type="button">Try again</button>
+    <a class="btn" href="/">Open ASAX ACCOUNT</a>
+  </div>
+  <small>If you've signed in on this device before, ASAX ACCOUNT opens with your last saved data.</small>
+</main>
+<script>
+(function(){
+  var st=document.getElementById('st'),t=document.getElementById('stt');
+  function sync(){var on=navigator.onLine;st.classList.toggle('on',on);t.textContent=on?'Back online, reloading…':'No connection';if(on)setTimeout(function(){location.reload()},600)}
+  addEventListener('online',sync);addEventListener('offline',sync);
+  document.getElementById('retry').onclick=function(){t.textContent='Checking…';setTimeout(function(){navigator.onLine?location.reload():(t.textContent='Still no connection')},500)};
+  if(navigator.onLine)sync();
+})();
+</script>
+</body>
+</html>
