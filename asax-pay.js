@@ -278,7 +278,7 @@ async function payTumaTopUp(){const x=PX,g=PGEN;x.step='busy';paySheet(payWait('
 
 /* ═════════════════════════════ ACTION TILES ═════════════════════════════ */
 const PV_KINDS=['request','earn','insights','business','alerts'],ACT_ORDER=['send','till','mpesa','topup','receive','request','earn','insights','business','alerts'];
-function payIsAdmin(){const r=PS.home&&PS.home.user;return r&&(r.roles||[]).some(function(x){return x==='CEO'||x==='Admin'})}
+function payIsAdmin(){const r=PS.home&&PS.home.user;if(!r)return false;const roles=(r.roles||[]).concat(r.role?[r.role]:[]);return roles.some(function(x){return x.toLowerCase()==='ceo'||x.toLowerCase()==='admin'})}
 function payTile(k){const u=(PS.home&&PS.home.unread)||0,f=k==='forex'?'fxOpen()':k==='tuma'?'payTumaTopUp()':PV_KINDS.indexOf(k)>=0?`payView('${k}')`:`payOpen('${k}')`;
   return `<button type="button" onclick="${f}"><i>${PI[k]}</i><span>${PK_TITLE[k]}</span>${k==='alerts'&&u?`<em class="pay-badge">${u>9?'9+':u}</em>`:''}</button>`}
 function payActions(){const tiles=['send','till','mpesa','topup'];if(payIsAdmin())tiles.push('tuma');return `<div class="bk-q">${tiles.map(payTile).join('')}</div>`}
