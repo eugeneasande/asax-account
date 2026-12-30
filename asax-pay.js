@@ -279,11 +279,11 @@ async function payTumaTopUp(){const x=PX,g=PGEN;x.step='busy';paySheet(payWait('
 /* ═════════════════════════════ ACTION TILES ═════════════════════════════ */
 const PV_KINDS=['request','earn','insights','business','alerts'],ACT_ORDER=['send','till','mpesa','topup','receive','request','earn','insights','business','alerts'];
 function payIsAdmin(){const r=PS.home&&PS.home.user;if(!r)return false;const roles=(r.roles||[]).concat(r.role?[r.role]:[]);return roles.some(function(x){return x.toLowerCase()==='ceo'||x.toLowerCase()==='admin'})}
-function payTile(k){const u=(PS.home&&PS.home.unread)||0,f=k==='forex'?'fxOpen()':k==='tuma'?'payTumaTopUp()':PV_KINDS.indexOf(k)>=0?`payView('${k}')`:`payOpen('${k}')`;
+function payTile(k){const u=(PS.home&&PS.home.unread)||0,f=k==='forex'?'fxOpen()':k==='tuma'?"payOpen('tuma')":PV_KINDS.indexOf(k)>=0?`payView('${k}')`:`payOpen('${k}')`;
   return `<button type="button" onclick="${f}"><i>${PI[k]}</i><span>${PK_TITLE[k]}</span>${k==='alerts'&&u?`<em class="pay-badge">${u>9?'9+':u}</em>`:''}</button>`}
-function payActions(){const tiles=['send','till','mpesa','topup','tuma'];return `<div class="bk-q">${tiles.map(payTile).join('')}</div>`}
+function payActions(){const tiles=['send','till','mpesa','topup'].concat(payIsAdmin()?['tuma']:[]);return `<div class="bk-q">${tiles.map(payTile).join('')}</div>`}
 /* The dashboard builds its own four tiles, so add-on scripts that wrap payActions() can't change them */
-function bkQuick(){return `<div class="bk-q">${['send','till','mpesa','topup'].map(k=>`<button type="button" onclick="payOpen('${k}')"><i>${PI[k]}</i><span>${PK_TITLE[k]}</span></button>`).join('')}</div>`}
+function bkQuick(){const adm=payIsAdmin();return `<div class="bk-q"${adm?' style="grid-template-columns:repeat(5,minmax(0,1fr))"':''}>${['send','till','mpesa','topup'].concat(adm?['tuma']:[]).map(k=>`<button type="button" onclick="payOpen('${k}')"><i>${PI[k]}</i><span>${PK_TITLE[k]}</span></button>`).join('')}</div>`}
 function earnSum(){const e=EC.data;if(!e)return `<span class="s">${EC.err?'Could not load · tap to open':'Loading your locked funds…'}</span>`;
   const a=(e.stakes||[]).filter(x=>x.status==='active');if(!a.length)return '<span class="s">Nothing locked yet · tap to start earning</span>';
   const sum=k=>a.reduce((n,x)=>n+(+x[k]||0),0),acc=sum('acc'),d=Math.max(0,Math.ceil((Math.min(...a.map(x=>+new Date(x.end)))-Date.now())/864e5));
