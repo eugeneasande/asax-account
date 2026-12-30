@@ -108,13 +108,13 @@ function payCard(){
 let PS={token:null,home:null},PX=null,PGEN=0,PPOLL=0,PSEQ=0,PDONE=0,PVC={ins:{},biz:null};
 let EC={data:null,at:0,busy:0,err:'',cki:0},WM={busy:0,at:0};   /* EC = Earn / check-in data from ASAX FINANCE, WM = background warm-up */
 function ecReset(){LN={data:null};EC={data:null,at:0,busy:0,err:'',cki:0};WM.at=0;PVC={ins:{},biz:null}}
-const PK_TITLE={send:'Send money',till:'Pay a till',mpesa:'Send to M‑Pesa',topup:'Top up',receive:'Receive money',request:'Request money',earn:'Earn',insights:'Insights',business:'My business',alerts:'Alerts',receipt:'Receipt',card:'ASAX Volt'};
+const PK_TITLE={send:'Send money',till:'Pay a till',mpesa:'Send to M‑Pesa',topup:'Top up',tuma:'Tuma Top-up',receive:'Receive money',request:'Request money',earn:'Earn',insights:'Insights',business:'My business',alerts:'Alerts',receipt:'Receipt',card:'ASAX Volt'};
 /* M-PESA logo. Falls back to a phone icon if it can't load. */
 const MPESA_LOGO='https://upload.wikimedia.org/wikipedia/commons/1/15/M-PESA_LOGO-01.svg';
 const PHONE_IC='<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="3"/><path d="M11 18.5h2"/></svg>';
 const MPI=`<img class="mp-logo" src="${MPESA_LOGO}" alt="M-PESA" onerror="this.outerHTML=PHONE_IC">`;
 const PI={card:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg>',send:'<svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>',till:'<svg viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>',
-  mpesa:MPI,topup:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',receive:'<svg viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M5 21h14"/></svg>',
+  mpesa:MPI,topup:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',tuma:'<svg viewBox="0 0 24 24"><path d="M12 3L3 12l2.83 2.83L12 14.66l6.17-1.83L21 12l-2.83-2.83L12 5.34z"/><path d="M12 15l-2-3h4l-2 3z"/></svg>',receive:'<svg viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M5 21h14"/></svg>',
   request:'<svg viewBox="0 0 24 24"><path d="M12 20V8M6 13l6-6 6 6M5 3h14"/></svg>',
   earn:'<svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>',
   insights:'<svg viewBox="0 0 24 24"><path d="M5 20V11M11 20V4M17 20v-6M3 21h18"/></svg>',
@@ -177,9 +177,9 @@ function payForm(){const x=PX,k=x.kind,c=PS.home.cfg||{};x.step='form';
   if(k==='receive'){const u=PS.home.user||{},id=fmtPayId(u.payId),em=ME.email;
     return paySheet(`<p class="sub">Share either of these with the person paying you.</p><div class="pay-id">${esc(id)}</div><div class="mono" style="text-align:center">Your Pay ID</div>
     <div style="margin-top:18px">${payRows([['Name',u.name||ME.name],['Email',em]])}</div><div class="pay-b"><button class="btn ghost" data-v="${esc(em)}" onclick="copy(this.dataset.v,this)">Copy email</button><button class="btn primary" data-v="${esc(u.payId||'')}" onclick="copy(this.dataset.v,this)">Copy Pay ID</button></div>`)}
-  const lab={send:['Pay ID, ASAX email or staff code','4821 7305 or name@example.com','text'],till:['Till number','7 digits','numeric'],mpesa:['Safaricom number','0712 345 678','tel'],topup:['M-Pesa number to charge','0712 345 678','tel']}[k];
+  const lab={send:['Pay ID, ASAX email or staff code','4821 7305 or name@example.com','text'],till:['Till number','7 digits','numeric'],mpesa:['Safaricom number','0712 345 678','tel'],topup:['M-Pesa number to charge','0712 345 678','tel'],tuma:['Safaricom number to charge','0712 345 678','tel']}[k];
   const rc=rcList().filter(r=>r.k===k);
-  const hint={send:'Free between ASAX PAY accounts.',till:'No charge to you. The business pays the till fee.',mpesa:(c.b2cFee!=null?c.b2cFee+'% M-Pesa fee applies. ':'')+'Whole shillings, KES 10 or more.',topup:'You’ll get an M-Pesa prompt on that phone. Enter your M-Pesa PIN there.'}[k];
+  const hint={send:'Free between ASAX PAY accounts.',till:'No charge to you. The business pays the till fee.',mpesa:(c.b2cFee!=null?c.b2cFee+'% M-Pesa fee applies. ':'')+'Whole shillings, KES 10 or more.',topup:'You’ll get an M-Pesa prompt on that phone. Enter your M-Pesa PIN there.',tuma:'You’ll get an M-Pesa prompt on that phone. Enter your M-Pesa PIN there.'}[k];
   paySheet(`${k==='mpesa'||k==='topup'?'<div class="mp-band">'+MPI+'</div>':''}<div class="pay-bal"><span class="mono">Available</span><b>${esc(FHIDE?'••••••':kes(FIN.data?FIN.data.bal:0))}</b></div>
   <form onsubmit="payReview(event)">${rc.length?`<div class="tabs">${rc.map((r,i)=>`<button type="button" onclick="payPick(${i})">${esc(r.name)}</button>`).join('')}</div>`:''}
   <label for="pyTo">${lab[0]}</label><input id="pyTo" inputmode="${lab[2]}" placeholder="${lab[1]}" autocomplete="off" value="${esc(x.to)}" ${x.to?'':'data-focus'}>
@@ -190,15 +190,16 @@ function payPick(i){const r=rcList().filter(r=>r.k===PX.kind)[i];if(!r)return;pa
 function payRead(){const g=id=>{const e=document.getElementById(id);return e?e.value.trim():''};PX.to=g('pyTo');PX.amt=g('pyAmt').replace(/,/g,'');PX.note=g('pyNote')}
 
 async function payReview(ev){ev.preventDefault();const x=PX;if(!x||x.step!=='form')return;payRead();x.err='';
-  const k=x.kind,c=PS.home.cfg||{},a=Number(x.amt),whole=k==='mpesa'||k==='topup',min=k==='mpesa'?10:(c.min||1),max=c.max||250000;
+  const k=x.kind,c=PS.home.cfg||{},a=Number(x.amt),whole=k==='mpesa'||k==='topup'||k==='tuma',min=k==='mpesa'?10:(k==='tuma'?1:(c.min||1)),max=c.max||250000;
   const fee=k==='mpesa'?Math.round(a*(c.b2cFee||0))/100:0,fail=m=>{x.err=m;payForm()};
   if(!x.to)return fail('Enter who you’re paying.');
   if(whole&&!phoneOk(x.to))return fail('Enter a valid Safaricom number, e.g. 0712 345 678.');
   if(k==='till'&&!/^\d{7}$/.test(x.to.replace(/[\s-]/g,'')))return fail('A till number has 7 digits.');
   if(!/^\d+(\.\d{1,2})?$/.test(x.amt)||!(a>=min)||a>max)return fail('Enter an amount from '+kes(min)+' to '+kes(max)+'.');
   if(whole&&!Number.isInteger(a))return fail('M-Pesa only takes whole shillings.');
-  if(k!=='topup'&&FIN.data&&a+fee>FIN.data.bal)return fail('Not enough balance'+(fee?' for the amount plus the '+kes(fee)+' fee':'')+'.');
+  if(k!=='topup'&&k!=='tuma'&&FIN.data&&a+fee>FIN.data.bal)return fail('Not enough balance'+(fee?' for the amount plus the '+kes(fee)+' fee':'')+'.');
   x.a=a;x.fee=fee;if(k==='topup')return payTopUp();
+  if(k==='tuma')return payTumaTopUp();
   if(k==='mpesa'){x.who={name:'M-Pesa '+x.to,sub:x.to};return payConfirm()}
   x.step='busy';paySheet(payWait('Checking the recipient…'));
   try{if(k==='send'){const r=await payCall('payLookup',{code:x.to});x.who={name:r.name,sub:r.payId?'Pay ID '+fmtPayId(r.payId):r.email||x.to}}
@@ -260,11 +261,27 @@ async function payTopUp(){const x=PX,g=PGEN;x.step='busy';paySheet(payWait('Cont
   if(good){payApply(res.kian,true);ok(title,text)}else if(res)bad(title,text);else island('info',title,text);
   if(PX===x){x.step='done';paySheet(`<h3>${title}</h3><p class="sub">${esc(text)}</p><button class="btn primary block" onclick="payClose()">Done</button>`)}}
 
+/* top up via Tuma STK push: admin only, then poll until Tuma answers */
+async function payTumaTopUp(){const x=PX,g=PGEN;x.step='busy';paySheet(payWait('Contacting Tuma…'));let id;
+  try{const r=await payCall('tumaTopup',{phone:x.to.replace(/[\s-]/g,''),amount:x.a});id=r.checkoutId}
+  catch(e){if(g!==PGEN||PX!==x)return;x.step='form';x.err=(e.message||'Tuma could not start the payment.')+(e.code==='NET'?' Check your phone before trying again.':'');return payForm()}
+  if(g!==PGEN)return;rcSave({k:'tuma',v:x.to,name:x.to});x.step='wait';
+  const show=()=>{if(PX===x)paySheet(payWait('Approve '+kes(x.a)+' on '+x.to+' by entering your M-Pesa PIN. You can close this and we’ll tell you the result.'))};show();
+  PPOLL++;let res=null;
+  try{for(let i=0;i<35&&!res&&g===PGEN;i++){await sleep(3000);if(g!==PGEN)break;try{const s=await payCall('tumaTopupStatus',{checkoutId:id});if(s.status&&s.status!=='PENDING')res=s}catch(e){}}}
+  finally{PPOLL--}
+  if(g!==PGEN)return;
+  const good=res&&res.status==='SUCCESS',title=!res?'Still waiting':good?'Top-up received':res.status==='CANCELLED'?'Top-up cancelled':'Top-up failed';
+  const text=!res?'Tuma hasn’t answered yet. If you approved it, your balance will update shortly.':good?kes(x.a)+' added'+(res.receipt?' · '+res.receipt:''):res.desc||'Tuma did not complete it.';
+  if(good){payApply(res.kian,true);ok(title,text)}else if(res)bad(title,text);else island('info',title,text);
+  if(PX===x){x.step='done';paySheet(`<h3>${title}</h3><p class="sub">${esc(text)}</p><button class="btn primary block" onclick="payClose()">Done</button>`)}}
+
 /* ═════════════════════════════ ACTION TILES ═════════════════════════════ */
 const PV_KINDS=['request','earn','insights','business','alerts'],ACT_ORDER=['send','till','mpesa','topup','receive','request','earn','insights','business','alerts'];
-function payTile(k){const u=(PS.home&&PS.home.unread)||0,f=k==='forex'?'fxOpen()':PV_KINDS.indexOf(k)>=0?`payView('${k}')`:`payOpen('${k}')`;
+function payIsAdmin(){const r=PS.home&&PS.home.user;return r&&(r.roles||[]).some(function(x){return x==='CEO'||x==='Admin'})}
+function payTile(k){const u=(PS.home&&PS.home.unread)||0,f=k==='forex'?'fxOpen()':k==='tuma'?'payTumaTopUp()':PV_KINDS.indexOf(k)>=0?`payView('${k}')`:`payOpen('${k}')`;
   return `<button type="button" onclick="${f}"><i>${PI[k]}</i><span>${PK_TITLE[k]}</span>${k==='alerts'&&u?`<em class="pay-badge">${u>9?'9+':u}</em>`:''}</button>`}
-function payActions(){return `<div class="bk-q">${['send','till','mpesa','topup'].map(payTile).join('')}</div>`}
+function payActions(){const tiles=['send','till','mpesa','topup'];if(payIsAdmin())tiles.push('tuma');return `<div class="bk-q">${tiles.map(payTile).join('')}</div>`}
 /* The dashboard builds its own four tiles, so add-on scripts that wrap payActions() can't change them */
 function bkQuick(){return `<div class="bk-q">${['send','till','mpesa','topup'].map(k=>`<button type="button" onclick="payOpen('${k}')"><i>${PI[k]}</i><span>${PK_TITLE[k]}</span></button>`).join('')}</div>`}
 function earnSum(){const e=EC.data;if(!e)return `<span class="s">${EC.err?'Could not load · tap to open':'Loading your locked funds…'}</span>`;
