@@ -106,6 +106,6 @@ RV.apps=()=>{const{top}=ranked(),P=J('asax_apps_pins',[]),all=appsAll();
  </div></div>`;
 };
 
-new MutationObserver(()=>{const c=document.querySelector('#mini .mn-cap:not([data-name])'),f=document.getElementById('mnF');if(c&&f)c.dataset.name=f.title;miniDock()}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{const c=document.querySelector('#mini .mn-cap:not([data-name])'),f=document.getElementById('mnF');if(c&&f)c.dataset.name=f.title;if(typeof miniDock==='function')miniDock()}).observe(document.body,{childList:true,subtree:true});
 addEventListener('load',()=>{if(location.hash==='#apps')route()});
 })();
