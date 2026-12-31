@@ -82,7 +82,7 @@ asax-account-main/
 ## Tech Stack
 
 - Frontend: Vanilla HTML/CSS/JS, Inter + JetBrains Mono fonts
-- Backend: Google Apps Script
+- Backend: ASAX CLOUD
 - Domain: `accounts.asax.co.ke` (CNAME)
 
 ## License
