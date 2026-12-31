@@ -1,10 +1,14 @@
 # ASAX ACCOUNT
 
-ASAX CLOUD digital account platform — web wallet, payments, and account management tools.
+ASAX Account is where you manage all your ASAX account systems from one place. A single entry point to access, configure, and operate across the ASAX ecosystem.
 
-## Overview
+## What It Is
 
-ASAX ACCOUNT is a customer-facing web application for managing digital accounts, payments, and financial services. It includes a launcher dashboard, payment wallet, transaction history, security controls, and admin tooling.
+ASAX Account gives you unified access to all ASAX systems. Whether you're managing your own account or integrating ASAX into your own product, everything starts here.
+
+## For Developers
+
+Developers can use ASAX Account as a login feature in their own systems. Integrate ASAX Account authentication so your users can sign in with their ASAX credentials — one account, works everywhere ASAX is used.
 
 ## Repository Structure
 
@@ -13,7 +17,7 @@ asax-account-main/
 ├── index.html              # Main dashboard / shell with app router and pickers
 ├── admin.html              # Admin console
 ├── vault.html              # Wallet / card view
-├── tuma-test.html          # Tuma sandbox test checkout page (KES 1–99)
+├── tuma-test.html          # Tuma sandbox test page
 ├── magic-admin.html        # Magic link admin
 ├── mail.html               # Mail interface
 ├── location.html           # Location services
@@ -58,7 +62,7 @@ asax-account-main/
 │   ├── sw.js               # Service worker
 │   └── tuma-test.js
 ├── icons/                  # PNG/SVG asset icons
-├── Finance.gs              # Google Apps Script backend (Finance API)
+├── Finance.gs              # Google Apps Script backend
 ├── Code.gs                 # Google Apps Script main
 ├── AdminPlus.gs            # Admin Apps Script
 ├── MagicLink.gs            # Magic link Apps Script
@@ -67,27 +71,18 @@ asax-account-main/
 └── .gitignore
 ```
 
-## Key Features
+## Key Areas
 
-- **Dashboard** — App launcher with category chips and app pickers (`axPick`, `axList`)
-- **Wallet** — ASAX PAY metal card, balance, top-up, transaction history
-- **Payments** — M-Pesa STK push integration via Tuma sandbox (KES 1–99 test amounts)
-- **Security** — MFA, magic links, secure sessions
+- **Dashboard** — Unified access to all ASAX systems from one shell
+- **Account** — Manage your ASAX profile, settings, and access
 - **Admin** — Admin console, user management, controls
+- **Security** — MFA, magic links, secure sessions
 - **PWA** — Service worker, offline fallback, installable app
-
-## Tuma Sandbox Test
-
-A public test page at `https://accounts.asax.co.ke/tuma-test.html` lets Tuma support verify the payment integration without login:
-- Test item priced at KES 1 (sandbox amounts KES 1–99)
-- Test ASAX Pay PIN: `1234`
-- Honest wait → poll → resolve flow matching production `asax-pay.js`
-- No wallet or account is credited
 
 ## Tech Stack
 
 - Frontend: Vanilla HTML/CSS/JS, Inter + JetBrains Mono fonts
-- Backend: Google Apps Script (Finance.gs API)
+- Backend: Google Apps Script
 - Domain: `accounts.asax.co.ke` (CNAME)
 
 ## License
