@@ -46,9 +46,9 @@
   }
 
   function setStep(name) {
-    Object.values(steps).forEach(function (el) { el.classList.remove('active', 'done'); });
+    Object.values(steps).forEach(function (el) { if (el) el.classList.remove('active', 'done'); });
     if (steps[name]) steps[name].classList.add('active');
-    card.classList.toggle('card-active', name === 'phone' || name === 'done');
+    if (card) card.classList.toggle('card-active', name === 'phone' || name === 'done');
   }
 
   function markDone(name) {
@@ -59,22 +59,28 @@
   }
 
   function setStatus(title, copy, stateName, receiptText) {
-    status.dataset.state = stateName || 'idle';
-    statusTitle.textContent = title;
-    statusCopy.textContent = copy;
-    status.classList.remove('status-in');
-    void status.offsetHeight;
-    status.classList.add('status-in');
-    status.addEventListener('animationend', function () { status.classList.remove('status-in'); }, { once: true });
-    checkmark.classList.remove('show');
-    phoneBuzz.classList.remove('show');
+    if (status) {
+      status.dataset.state = stateName || 'idle';
+    }
+    if (statusTitle) statusTitle.textContent = title;
+    if (statusCopy) statusCopy.textContent = copy;
+    if (status) {
+      status.classList.remove('status-in');
+      void status.offsetHeight;
+      status.classList.add('status-in');
+      status.addEventListener('animationend', function () { status.classList.remove('status-in'); }, { once: true });
+    }
+    if (checkmark) checkmark.classList.remove('show');
+    if (phoneBuzz) phoneBuzz.classList.remove('show');
     setStep(stateName);
-    if (receiptText) {
-      receipt.hidden = false;
-      receiptText.textContent = receiptText;
-    } else {
-      receipt.hidden = true;
-      receiptText.textContent = '';
+    if (receipt) {
+      if (receiptText) {
+        receipt.hidden = false;
+        if (receiptText) receiptText.textContent = receiptText;
+      } else {
+        receipt.hidden = true;
+        if (receiptText) receiptText.textContent = '';
+      }
     }
   }
 
@@ -96,13 +102,15 @@
   }
 
   function setBusy(value) {
-    submit.disabled = value;
-    submit.textContent = value ? 'Sending…' : 'Buy now KES 1';
-    submit.classList.toggle('btn-sending', value);
-    amountInput.disabled = value;
-    phoneInput.disabled = value;
-    consentInput.disabled = value;
-    rail.classList.toggle('running', value);
+    if (submit) {
+      submit.disabled = value;
+      submit.textContent = value ? 'Sending…' : 'Buy now KES 1';
+      submit.classList.toggle('btn-sending', value);
+    }
+    if (amountInput) amountInput.disabled = value;
+    if (phoneInput) phoneInput.disabled = value;
+    if (consentInput) consentInput.disabled = value;
+    if (rail) rail.classList.toggle('running', value);
   }
 
   function finish() {
@@ -110,17 +118,17 @@
     timer = null;
     active = null;
     setBusy(false);
-    reset.hidden = false;
+    if (reset) reset.hidden = false;
   }
 
   function showResult(result) {
     const amount = Number(result.amount || 0);
-    price.textContent = amount || amountInput.value || '1';
+    if (price) price.textContent = amount || (amountInput ? amountInput.value : '1') || '1';
     if (result.status === 'SUCCESS') {
       state = 'success';
       setStatus('Order complete', 'Payment landed. ASAX Sandbox Test Item · KES 1', 'success', result.receipt);
-      checkmark.classList.add('show');
-      price.classList.add('price-hit');
+      if (checkmark) checkmark.classList.add('show');
+      if (price) price.classList.add('price-hit');
       finish();
     } else if (result.status === 'CANCELLED') {
       state = 'error';
@@ -133,8 +141,8 @@
     } else {
       state = 'phone';
       setStatus('Check your phone', 'Your phone is buzzing. Approve the STK prompt for KES 1.', 'phone', null);
-      phoneBuzz.classList.add('show');
-      phoneCopy.textContent = 'Check your phone for the STK prompt';
+      if (phoneBuzz) phoneBuzz.classList.add('show');
+      if (phoneCopy) phoneCopy.textContent = 'Check your phone for the STK prompt';
       if (active) poll(0);
     }
   }
@@ -166,18 +174,22 @@
   }
 
   function showPin() {
-    pinErr.hidden = true;
-    pinInput.value = '';
-    pinModal.hidden = false;
-    pinInput.focus();
+    if (pinErr) pinErr.hidden = true;
+    if (pinInput) pinInput.value = '';
+    if (pinModal) pinModal.hidden = false;
+    if (pinInput) pinInput.focus();
   }
 
   function closePin() {
-    pinModal.hidden = true;
-    pinErr.hidden = true;
+    if (pinModal) pinModal.hidden = true;
+    if (pinErr) pinErr.hidden = true;
   }
 
   function startCheckout() {
+    if (!amountInput || !phoneInput || !consentInput) {
+      setStatus('Checkout not ready', 'Page elements missing. Please refresh and try again.', 'error');
+      return;
+    }
     const amount = Number(amountInput.value);
     const phone = normalizePhone(phoneInput.value);
     if (!Number.isInteger(amount) || amount < 1 || amount > 99) {
@@ -199,15 +211,15 @@
     active = null;
     state = 'send';
     setBusy(true);
-    price.textContent = amount;
+    if (price) price.textContent = amount;
     setStatus('Sending prompt', 'Contacting the Tuma gateway…', 'send');
     post('tumaTestStart', { phone: phone, amount: amount, consent: true })
       .then(function (result) {
         active = { checkoutId: result.checkoutId, statusToken: result.statusToken };
         markDone('send');
         setStatus('Check your phone', 'Your phone is buzzing. Approve the STK prompt for KES 1.', 'phone', null);
-        phoneBuzz.classList.add('show');
-        phoneCopy.textContent = 'Check your phone for the STK prompt';
+        if (phoneBuzz) phoneBuzz.classList.add('show');
+        if (phoneCopy) phoneCopy.textContent = 'Check your phone for the STK prompt';
         poll(0);
       })
       .catch(function (error) {
@@ -225,14 +237,18 @@
 
   pinForm.addEventListener('submit', function (event) {
     event.preventDefault();
-    const pin = String(pinInput.value || '');
+    const pin = String(pinInput ? pinInput.value : '');
     if (pin !== TEST_PIN) {
-      pinErr.hidden = false;
-      pinModal.classList.remove('shake');
-      void pinModal.offsetHeight;
-      pinModal.classList.add('shake');
-      pinInput.value = '';
-      pinInput.focus();
+      if (pinErr) pinErr.hidden = false;
+      if (pinModal) {
+        pinModal.classList.remove('shake');
+        void pinModal.offsetHeight;
+        pinModal.classList.add('shake');
+      }
+      if (pinInput) {
+        pinInput.value = '';
+        pinInput.focus();
+      }
       return;
     }
     markDone('pin');
@@ -244,18 +260,20 @@
     clearTimeout(timer);
     active = null;
     state = 'idle';
-    form.reset();
-    amountInput.value = '1';
-    price.textContent = '1';
-    price.classList.remove('price-hit');
-    checkmark.classList.remove('show');
-    phoneBuzz.classList.remove('show');
-    reset.hidden = true;
-    Object.values(steps).forEach(function (el) { el.classList.remove('active', 'done'); });
+    if (form) form.reset();
+    if (amountInput) amountInput.value = '1';
+    if (price) {
+      price.textContent = '1';
+      price.classList.remove('price-hit');
+    }
+    if (checkmark) checkmark.classList.remove('show');
+    if (phoneBuzz) phoneBuzz.classList.remove('show');
+    if (reset) reset.hidden = true;
+    Object.values(steps).forEach(function (el) { if (el) el.classList.remove('active', 'done'); });
     if (steps.details) steps.details.classList.add('active');
-    card.classList.remove('card-active');
+    if (card) card.classList.remove('card-active');
     setStatus('Ready for your purchase', 'Enter a Safaricom number and buy the KES 1 test item.', 'idle');
-    phoneInput.focus();
+    if (phoneInput) phoneInput.focus();
   });
 
   // Initial step state
