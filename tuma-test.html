@@ -55,33 +55,14 @@
     .eyebrow { color: var(--cyan); font: 11px var(--mono); letter-spacing: .07em; text-transform: uppercase; }
     h1 { max-width: 640px; margin: 16px 0 18px; font-size: clamp(38px, 5.5vw, 70px); line-height: .98; letter-spacing: -.065em; font-weight: 600; }
     .lead { max-width: 530px; margin: 0; color: var(--muted); font-size: 17px; line-height: 1.7; }
-    .steps { display: flex; gap: 14px; margin: 30px 0 44px; font: 11px var(--mono); letter-spacing: .05em; }
-    .step { position: relative; display: flex; align-items: center; gap: 10px; color: var(--quiet); padding-bottom: 6px; border-bottom: 2px solid transparent; }
-    .step .dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--rim); background: transparent; z-index: 2; }
-    .step .label { color: var(--quiet); }
-    .step.done .dot { background: var(--mint); border-color: var(--mint); box-shadow: 0 0 0 4px rgba(155,230,180,.15); }
-    .step.done .label { color: var(--text); font-weight: 600; }
-    .step.active .dot { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 0 5px rgba(130,217,231,.25); }
-    .step.active .label { color: var(--text); font-weight: 600; }
-    .step.done .dot::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 1px solid var(--mint); opacity: 0; animation: pulse 2s infinite; }
-    @keyframes pulse { 0% { transform: scale(1); opacity: 1; } 70% { transform: scale(2.2); opacity: 0; } 100% { transform: scale(2.2); opacity: 0; } }
-    .step.connect { position: absolute; left: 50%; top: 4px; width: calc(100% - 20px); height: 2px; background: var(--rim); z-index: 1; transform: translateX(-50%); }
-    .step.done .connect { background: linear-gradient(90deg, var(--mint), var(--cyan)); }
-    .rail { display: flex; align-items: center; gap: 12px; max-width: 460px; margin-top: 34px; color: var(--quiet); font: 11px var(--mono); letter-spacing: .02em; }
-    .rail-line { position: relative; flex: 1; height: 1px; overflow: hidden; background: linear-gradient(90deg, var(--mint), var(--cyan)); opacity: .72; }
-    .rail-line::after { content: ''; position: absolute; inset: -2px auto -2px -30px; width: 30px; background: white; filter: blur(7px); opacity: .8; }
-    .rail.running .rail-line::after { animation: travel 1.3s linear infinite; }
-    @keyframes travel { to { left: 100%; } }
     .details { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 34px; }
     .detail { padding: 8px 11px; border: 1px solid var(--rim); border-radius: 999px; color: var(--muted); background: rgba(255,255,255,.025); font-size: 12px; }
-    .card { border: 1px solid var(--rim-hi); border-radius: 20px; padding: 26px; background: linear-gradient(145deg, rgba(255,255,255,.08), rgba(255,255,255,.025) 36%, rgba(255,255,255,.02)); box-shadow: 0 24px 70px rgba(0,0,0,.34), inset 0 1px rgba(255,255,255,.04); transition: transform .3s, box-shadow .3s, border-color .3s; }
-    .card.card-active { border-color: var(--cyan); box-shadow: 0 24px 70px rgba(0,0,0,.45), 0 0 40px rgba(130,217,231,.12), inset 0 1px rgba(255,255,255,.04); }
+    .card { border: 1px solid var(--rim-hi); border-radius: 20px; padding: 26px; background: linear-gradient(145deg, rgba(255,255,255,.08), rgba(255,255,.025) 36%, rgba(255,255,255,.02)); box-shadow: 0 24px 70px rgba(0,0,0,.34), inset 0 1px rgba(255,255,255,.04); }
     .card-head { display: flex; justify-content: space-between; gap: 20px; align-items: start; padding-bottom: 22px; border-bottom: 1px solid var(--rim); }
     .card-kicker { color: var(--quiet); font: 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
     h2 { margin: 5px 0 0; font-size: 19px; letter-spacing: -.025em; }
-    .price { color: var(--text); font-size: 28px; font-weight: 600; letter-spacing: -.05em; white-space: nowrap; transition: color .3s; }
+    .price { color: var(--text); font-size: 28px; font-weight: 600; letter-spacing: -.05em; white-space: nowrap; }
     .price small { color: var(--quiet); font: 11px var(--mono); letter-spacing: 0; }
-    .price.price-hit { color: var(--mint); text-shadow: 0 0 20px rgba(155,230,180,.35); }
     form { padding-top: 22px; }
     label { display: block; margin: 0 0 8px; color: var(--muted); font-size: 12px; font-weight: 500; }
     .field { margin-bottom: 18px; }
@@ -99,50 +80,96 @@
     .btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent); transform: translateX(-100%); transition: transform .6s; }
     .btn:active:not(:disabled) { transform: translateY(0) scale(.98); }
     .btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
-    .btn.btn-sending::after { animation: shine 1.6s infinite; }
+    .btn.sending::after { animation: shine 1.6s infinite; }
     @keyframes shine { 0% { transform: translateX(-100%); } 60% { transform: translateX(120%); } 100% { transform: translateX(-100%); } }
     .btn:disabled { cursor: wait; opacity: .5; }
     .btn.ghost { width: auto; background: transparent; border: 1px solid var(--rim); color: var(--muted); box-shadow: none; padding: 10px 16px; }
     .btn.ghost:hover:not(:disabled) { color: var(--text); border-color: var(--rim-hi); background: rgba(255,255,255,.04); }
     .reset { width: 100%; margin-top: 12px; border: 0; padding: 8px; cursor: pointer; color: var(--muted); background: transparent; font-size: 12px; }
     .reset[hidden] { display: none; }
-    .status { min-height: 92px; margin-top: 18px; padding: 15px; border: 1px solid var(--rim); border-radius: 12px; background: rgba(0,0,0,.15); transition: all .3s, border-color .3s, background .3s, box-shadow .3s; position: relative; overflow: hidden; }
-    .status::before { content: ''; position: absolute; inset: 0 0 0 -60%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.03), transparent); transform: translateX(-100%); transition: transform .6s; }
-    .status[data-state="success"]::before { animation: statusShine 2s infinite; }
+    /* Wait panel - asax-pay.js style honest wait state */
+    .wait { margin-top: 18px; padding: 20px; border: 1px solid var(--rim); border-radius: 12px; background: rgba(0,0,0,.15); position: relative; overflow: hidden; }
+    .wait.wait-sending::before { content: ''; position: absolute; inset: 0 0 0 -60%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.03), transparent); transform: translateX(-100%); animation: statusShine 2s infinite; }
+    .wait.wait-done::before { content: ''; position: absolute; inset: 0 0 0 -60%; background: linear-gradient(90deg, transparent, rgba(155,230,180,.06), transparent); transform: translateX(-100%); animation: statusShine 2s infinite; }
     @keyframes statusShine { 0% { transform: translateX(-100%); } 40% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
-    .status[data-state="success"] { border-color: rgba(155,230,180,.45); background: rgba(155,230,180,.09); box-shadow: 0 0 30px rgba(155,230,180,.15); }
-    .status[data-state="error"] { border-color: rgba(255,155,155,.45); background: rgba(255,155,155,.07); box-shadow: 0 0 30px rgba(255,155,155,.12); }
-    .status-title { margin: 0 0 4px; font-weight: 600; letter-spacing: -.01em; }
-    .status-copy { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
-    .receipt { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--mint); font: 11px var(--mono); }
-    .receipt .tick { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--mint); border-radius: 50%; position: relative; }
-    .receipt .tick::after { content: ''; position: absolute; left: 4px; top: 1px; width: 4px; height: 7px; border: solid var(--void); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-    .status[data-state="idle"] .status-title { color: var(--muted); font-weight: 500; }
-    /* Phone buzz visual */
-    .phone-buzz { display: none; align-items: center; gap: 10px; margin-top: 14px; padding: 14px; border: 1px dashed var(--rim); border-radius: 10px; background: rgba(130,217,231,.06); animation: buzz 2.5s infinite; }
-    @keyframes buzz { 0%,100% { transform: translateY(0); } 25% { transform: translateY(-4px); } 50% { transform: translateY(4px); } 75% { transform: translateY(-2px); } }
-    .phone-buzz .phone-icon { width: 26px; height: 26px; border: 2px solid var(--cyan); border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; position: relative; display: flex; align-items: center; justify-content: center; animation: ring 1.2s infinite alternate; }
-    @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(130,217,231,.4); } 100% { box-shadow: 0 0 0 10px rgba(130,217,231,0); } }
-    .phone-buzz .phone-icon::after { content: 'STK'; font: 8px var(--mono); color: var(--cyan); letter-spacing: .04em; }
-    .phone-buzz.show { display: flex; }
-    .phone-buzz p { margin: 0; color: var(--text); font: 12px var(--mono); letter-spacing: .03em; }
-    .checkmark { display: none; margin: 14px auto 0; width: 56px; height: 56px; border: 3px solid var(--mint); border-radius: 50%; position: relative; animation: checkPop .6s cubic-bezier(.175,.885,.32,1.275) both; }
+    .wait-title { margin: 0 0 4px; font-weight: 600; letter-spacing: -.01em; }
+    .wait-copy { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .wait-done { border-color: rgba(155,230,180,.45); background: rgba(155,230,180,.09); box-shadow: 0 0 30px rgba(155,230,180,.15); }
+    .wait-error { border-color: rgba(255,155,155,.45); background: rgba(255,155,155,.07); box-shadow: 0 0 30px rgba(255,155,155,.12); }
+    .checkmark { width: 40px; height: 40px; border: 3px solid var(--mint); border-radius: 50%; margin: 0 auto 12px; position: relative; animation: checkPop .6s cubic-bezier(.175,.885,.32,1.275) both; }
     @keyframes checkPop { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-    .checkmark::after { content: ''; position: absolute; left: 20px; top: 10px; width: 16px; height: 28px; border: solid var(--void); border-width: 0 3px 3px 0; transform: rotate(45deg); }
-    .checkmark.show { display: block; }
+    .checkmark::after { content: ''; position: absolute; left: 14px; top: 8px; width: 12px; height: 22px; border: solid var(--void); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+    .order-rows { margin-top: 14px; }
+    .order-row { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--rim); font-size: 12px; color: var(--muted); }
+    .order-row b { color: var(--text); font-weight: 600; }
+    .order-row .mono { font-family: var(--mono); font-size: 11px; }
+    .receipt { margin-top: 10px; color: var(--mint); font: 11px var(--mono); }
     footer { padding: 0 0 30px; text-align: center; color: var(--quiet); font-size: 12px; }
     footer b { color: var(--muted); font-weight: 600; }
     @media (max-width: 760px) {
-      .shell { width: min(100% - 32px, 560px); }
-      .topbar { min-height: 66px; }
+      .shell { width: min(100% - 20px, 560px); }
+      .topbar { min-height: 66px; gap: 8px; }
+      .tumalogo { height: 24px; }
+      .brand-name { font-size: 13px; }
       .top-note { display: none; }
-      main { padding: 40px 0 48px; }
-      .layout { display: block; }
-      .lead { font-size: 15px; }
-      .steps { margin: 24px 0 32px; gap: 10px; }
-      .rail { margin: 28px 0 24px; }
-      .details { margin-top: 20px; margin-bottom: 30px; }
-      .card { padding: 21px; border-radius: 16px; }
+      main { padding: 24px 0 30px; }
+      .layout { grid-template-columns: 1fr; gap: 22px; align-items: start; }
+      .eyebrow { margin-bottom: 10px; }
+      h1 { max-width: none; font-size: clamp(24px, 9vw, 34px); line-height: 1.1; margin: 10px 0 14px; }
+      .lead { font-size: 14px; line-height: 1.6; margin: 0 0 18px; }
+      .details { margin-top: 18px; margin-bottom: 24px; gap: 8px; }
+      .detail { padding: 6px 10px; font-size: 11px; }
+      .card { padding: 16px; border-radius: 12px; }
+      .card-head { padding-bottom: 14px; gap: 12px; }
+      .card-kicker { font-size: 9px; }
+      h2 { font-size: 17px; margin: 4px 0 6px; }
+      .price { font-size: 24px; }
+      .price small { font-size: 10px; }
+      form { padding-top: 14px; }
+      .field { margin-bottom: 14px; }
+      label { font-size: 11px; margin-bottom: 6px; }
+      input[type="number"], input[type="tel"], input[type="password"] { padding: 11px 12px; font-size: 14px; }
+      .amount-wrap span { font-size: 11px; top: 11px; left: 12px; }
+      .amount-wrap input { padding-left: 42px; }
+      .hint { font-size: 10.5px; margin: 5px 0 0; }
+      .consent { margin: 6px 0 14px; gap: 8px; }
+      .consent label { font-size: 11.5px; }
+      .consent input { width: 15px; height: 15px; }
+      .btn { padding: 12px 14px; font-size: 14px; }
+      .wait { margin-top: 14px; padding: 14px; }
+      .wait-title { font-size: 15px; margin: 0 0 3px; }
+      .wait-copy { font-size: 11.5px; line-height: 1.5; }
+      .order-rows { margin-top: 12px; }
+      .order-row { padding: 5px 0; font-size: 11px; gap: 12px; }
+      .order-row .mono { font-size: 10.5px; }
+      .receipt { font-size: 10px; margin-top: 8px; }
+      .checkmark { width: 34px; height: 34px; margin: 0 auto 10px; }
+      .reset { margin-top: 10px; padding: 9px; font-size: 12px; }
+      footer { padding-bottom: 24px; font-size: 11px; }
+    }
+    @media (max-width: 480px) {
+      .shell { width: 100%; padding: 0 14px; box-sizing: border-box; }
+      .topbar { min-height: 62px; gap: 8px; }
+      .tumalogo { height: 22px; }
+      .brand-name { font-size: 12px; }
+      main { padding: 20px 0 26px; }
+      h1 { font-size: clamp(20px, 10vw, 30px); margin: 10px 0 12px; }
+      .lead { font-size: 13.5px; margin-bottom: 16px; }
+      .card { padding: 14px; }
+      .card-head { padding-bottom: 12px; }
+      h2 { font-size: 16px; }
+      .price { font-size: 22px; }
+      form { padding-top: 12px; }
+      .field { margin-bottom: 12px; }
+      .btn { padding: 11px 13px; font-size: 13.5px; }
+      .wait { padding: 12px; }
+      .wait-title { font-size: 14px; }
+      .wait-copy { font-size: 11px; }
+      .order-row { padding: 4px 0; font-size: 10.5px; }
+      .receipt { font-size: 9.5px; margin-top: 7px; }
+      .checkmark { width: 32px; height: 32px; margin-bottom: 9px; }
+      .reset { margin-top: 9px; padding: 8px; font-size: 11.5px; }
+      footer { padding-bottom: 20px; font-size: 10.5px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
@@ -163,8 +190,6 @@
     .pin-actions .btn { width: auto; flex: 1; }
     .shake { animation: shake .4s cubic-bezier(.36,.07,.19,.97) both; }
     @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
-@keyframes statusIn { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
-.status-in { animation: statusIn .35s cubic-bezier(.175,.885,.32,1.275) both; }
   </style>
 </head>
 <body>
@@ -180,15 +205,6 @@
           <div class="eyebrow">Tuma sandbox checkout · KES 1 test item</div>
           <h1 id="page-title">Buy ASAX Sandbox Test Item KES 1</h1>
           <p class="lead">Standalone test checkout for Tuma support to verify the ASAX payment integration with a real sandbox M-Pesa prompt. No ASAX ACCOUNT login is required. This is ASAX CLOUD only. Purchase amount is whole KES 1-99 and no wallet or account is ever credited.</p>
-          <div class="steps" id="steps" aria-label="Checkout progress">
-            <div class="step connect"></div>
-            <div class="step active" id="step-details"><div class="dot"></div><span class="label">Details</span></div>
-            <div class="step" id="step-pin"><div class="dot"></div><span class="label">PIN</span></div>
-            <div class="step" id="step-send"><div class="dot"></div><span class="label">Sending</span></div>
-            <div class="step" id="step-phone"><div class="dot"></div><span class="label">Check phone</span></div>
-            <div class="step" id="step-done"><div class="dot"></div><span class="label">Complete</span></div>
-          </div>
-          <div class="rail" id="rail" aria-hidden="true"><span>ASAX CLOUD</span><span class="rail-line"></span><span>TUMA</span></div>
           <div class="details" aria-label="Checkout details">
             <span class="detail">Tuma sandbox only</span>
             <span class="detail">KES 1-99 whole shillings</span>
@@ -216,14 +232,12 @@
             <div class="consent"><input id="consent" type="checkbox" required><label for="consent">I understand this is a Tuma sandbox verification payment and will approve the prompt on the phone above.</label></div>
             <button class="btn" id="submit" type="submit">Buy now KES 1</button>
           </form>
-          <div class="status" id="status" data-state="idle" role="status" aria-live="polite">
-            <p class="status-title" id="status-title">Ready for your purchase</p>
-            <p class="status-copy" id="status-copy">Enter a Safaricom number and buy the KES 1 test item.</p>
-            <div class="phone-buzz" id="phone-buzz">
-              <div class="phone-icon"></div><p id="phone-copy">Check your phone for the STK prompt</p>
-            </div>
-            <span class="receipt" id="receipt" hidden><span class="tick"></span>Order #··· · ASAX Sandbox Test Item · KES 1 · <span id="receipt-text"></span></span>
+          <div class="wait" id="wait" hidden>
             <div class="checkmark" id="checkmark"></div>
+            <p class="wait-title" id="wait-title">Contacting Tuma</p>
+            <p class="wait-copy" id="wait-copy">Preparing your M-Pesa prompt...</p>
+            <div class="order-rows" id="order-rows" hidden></div>
+            <span class="receipt" id="receipt" hidden></span>
           </div>
           <button class="reset" id="reset" type="button" hidden>Start another purchase</button>
         </section>
@@ -252,6 +266,6 @@
       </form>
     </div>
   </div>
-  <script src="/tuma-test.js?v=2"></script>
+  <script src="/tuma-test.js?v=3"></script>
 </body>
 </html>
