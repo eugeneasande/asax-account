@@ -88,5 +88,5 @@ A.refresh=()=>{const s=A.sys[A.cur];s&&s.refresh&&s.refresh()};
 A.start=()=>{window.pal=A.pal;const h=location.hash.slice(1).split('/');A.go(A.sys[h[0]]?h[0]:'accounts',h[1]);A.list.forEach(id=>{const s=A.sys[id];if(!s._i){s._i=1;s.init&&s.init()}});addEventListener('hashchange',()=>{const x=location.hash.slice(1).split('/');if(A.sys[x[0]]&&(x[0]!==A.cur||x[1]!==A.tab))A.go(x[0],x[1])})};
 })();
 </script>
-<script src="/accounts.js"></script><script src="/asax-admin-ctl.js"></script><script src="/asax-admin-manage.js"></script><script src="/finance.js"></script>
+<script src="/js/accounts.js"></script><script src="/js/asax-admin-ctl.js"></script><script src="/js/asax-admin-manage.js"></script><script src="/js/finance.js"></script>
 <script>ADM.start()</script></body></html>
