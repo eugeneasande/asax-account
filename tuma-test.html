@@ -107,13 +107,69 @@
     footer { padding: 0 0 30px; text-align: center; color: var(--quiet); font-size: 12px; }
     footer b { color: var(--muted); font-weight: 600; }
     @media (max-width: 760px) {
-      .shell { width: min(100% - 32px, 560px); }
-      .topbar { min-height: 66px; }
+      .shell { width: min(100% - 20px, 560px); }
+      .topbar { min-height: 66px; gap: 8px; }
+      .tumalogo { height: 24px; }
+      .brand-name { font-size: 13px; }
       .top-note { display: none; }
-      main { padding: 40px 0 48px; }
-      .lead { font-size: 15px; }
-      .details { margin-top: 20px; margin-bottom: 30px; }
-      .card { padding: 21px; border-radius: 16px; }
+      main { padding: 24px 0 30px; }
+      .layout { grid-template-columns: 1fr; gap: 22px; align-items: start; }
+      .eyebrow { margin-bottom: 10px; }
+      h1 { max-width: none; font-size: clamp(24px, 9vw, 34px); line-height: 1.1; margin: 10px 0 14px; }
+      .lead { font-size: 14px; line-height: 1.6; margin: 0 0 18px; }
+      .details { margin-top: 18px; margin-bottom: 24px; gap: 8px; }
+      .detail { padding: 6px 10px; font-size: 11px; }
+      .card { padding: 16px; border-radius: 12px; }
+      .card-head { padding-bottom: 14px; gap: 12px; }
+      .card-kicker { font-size: 9px; }
+      h2 { font-size: 17px; margin: 4px 0 6px; }
+      .price { font-size: 24px; }
+      .price small { font-size: 10px; }
+      form { padding-top: 14px; }
+      .field { margin-bottom: 14px; }
+      label { font-size: 11px; margin-bottom: 6px; }
+      input[type="number"], input[type="tel"], input[type="password"] { padding: 11px 12px; font-size: 14px; }
+      .amount-wrap span { font-size: 11px; top: 11px; left: 12px; }
+      .amount-wrap input { padding-left: 42px; }
+      .hint { font-size: 10.5px; margin: 5px 0 0; }
+      .consent { margin: 6px 0 14px; gap: 8px; }
+      .consent label { font-size: 11.5px; }
+      .consent input { width: 15px; height: 15px; }
+      .btn { padding: 12px 14px; font-size: 14px; }
+      .wait { margin-top: 14px; padding: 14px; }
+      .wait-title { font-size: 15px; margin: 0 0 3px; }
+      .wait-copy { font-size: 11.5px; line-height: 1.5; }
+      .order-rows { margin-top: 12px; }
+      .order-row { padding: 5px 0; font-size: 11px; gap: 12px; }
+      .order-row .mono { font-size: 10.5px; }
+      .receipt { font-size: 10px; margin-top: 8px; }
+      .checkmark { width: 34px; height: 34px; margin: 0 auto 10px; }
+      .reset { margin-top: 10px; padding: 9px; font-size: 12px; }
+      footer { padding-bottom: 24px; font-size: 11px; }
+    }
+    @media (max-width: 480px) {
+      .shell { width: 100%; padding: 0 14px; box-sizing: border-box; }
+      .topbar { min-height: 62px; gap: 8px; }
+      .tumalogo { height: 22px; }
+      .brand-name { font-size: 12px; }
+      main { padding: 20px 0 26px; }
+      h1 { font-size: clamp(20px, 10vw, 30px); margin: 10px 0 12px; }
+      .lead { font-size: 13.5px; margin-bottom: 16px; }
+      .card { padding: 14px; }
+      .card-head { padding-bottom: 12px; }
+      h2 { font-size: 16px; }
+      .price { font-size: 22px; }
+      form { padding-top: 12px; }
+      .field { margin-bottom: 12px; }
+      .btn { padding: 11px 13px; font-size: 13.5px; }
+      .wait { padding: 12px; }
+      .wait-title { font-size: 14px; }
+      .wait-copy { font-size: 11px; }
+      .order-row { padding: 4px 0; font-size: 10.5px; }
+      .receipt { font-size: 9.5px; margin-top: 7px; }
+      .checkmark { width: 32px; height: 32px; margin-bottom: 9px; }
+      .reset { margin-top: 9px; padding: 8px; font-size: 11.5px; }
+      footer { padding-bottom: 20px; font-size: 10.5px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
